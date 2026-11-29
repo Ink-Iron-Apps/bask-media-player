@@ -740,7 +740,7 @@ class WatchNextProvider internal constructor(
       metadata.episodeNumber?.let(builder::setEpisodeNumber)
     }
     builder.setIntentUri(
-      Uri.Builder().scheme("plezy").authority("play")
+      Uri.Builder().scheme("bask").authority("play")
         .appendQueryParameter("content_id", metadata.contentId).build()
     )
     return builder.build()
