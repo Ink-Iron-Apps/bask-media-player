@@ -129,6 +129,12 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   final Map<String, String?> _clientScopeByServer = {};
   Future<void>? _profileScopedReloadFuture;
 
+  /// Collection refreshes in flight, and the ones asked for while they ran,
+  /// keyed by profile generation and server. A request arriving mid-refresh
+  /// folds into a single rerun rather than queueing a fetch per request.
+  final Set<String> _collectionRefreshesRunning = {};
+  final Set<String> _collectionRefreshesRequested = {};
+
   _QueueOwnership _captureQueueOwnership() => (profileId: _requireActiveProfileId(), generation: _profileGeneration);
 
   bool _isQueueOwnershipCurrent(_QueueOwnership ownership) =>
@@ -409,13 +415,9 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       if (_activeProfileId != profileId || generation != _profileGeneration) return;
       _downloadCollections.clear();
       for (final (:serverId, :collectionId, :memberIds) in stored) {
-        final globalKey = buildGlobalKey(ServerId(serverId), collectionId);
-        final collection = _resolvedMetadata(globalKey);
+        final collection = _resolvedMetadata(buildGlobalKey(ServerId(serverId), collectionId));
         if (collection == null) continue;
-        _downloadCollections[globalKey] = (
-          collection: collection.serverId == null ? collection.copyWith(serverId: serverId) : collection,
-          memberIds: memberIds,
-        );
+        _putDownloadedCollection(serverId, collection, memberIds);
       }
     } catch (e) {
       appLogger.w('Failed to load downloaded collections', error: e);
@@ -865,8 +867,19 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   /// Collections holding downloaded titles, keyed by the collection's global
-  /// key. Loaded per profile by [_loadDownloadCollections].
+  /// key. Loaded per profile by [_loadDownloadCollections] and refreshed from
+  /// the server by [syncDownloadCollections].
   final Map<String, DownloadedCollection> _downloadCollections = {};
+
+  /// Record [collection] as holding [memberIds], stamping its artwork so the
+  /// folder draws from the downloaded copy rather than reaching for the
+  /// server.
+  void _putDownloadedCollection(String serverId, MediaItem collection, List<String> memberIds) {
+    final withServer = collection.serverId == null ? collection.copyWith(serverId: serverId) : collection;
+    final globalKey = buildGlobalKey(ServerId(serverId), withServer.id);
+    _downloadCollections[globalKey] = (collection: withServer, memberIds: memberIds);
+    _artworkPaths[globalKey] = DownloadedArtwork(thumbPath: withServer.thumbPath);
+  }
 
   /// Per-item sort bookkeeping for [items]: when each was downloaded and how
   /// many bytes it holds, keyed by global key.
@@ -967,6 +980,118 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   /// folder. See [groupByDownloadedCollection].
   List<MediaItem> groupDownloadsByCollection(List<MediaItem> items) =>
       groupByDownloadedCollection(items, _downloadCollections.values);
+
+  /// The downloaded movies and shows of the collection at
+  /// [collectionGlobalKey], in the collection's own order.
+  List<MediaItem> downloadedCollectionItems(String collectionGlobalKey) {
+    final entry = _downloadCollections[collectionGlobalKey];
+    final serverId = serverIdOrNull(entry?.collection.serverId);
+    if (entry == null || serverId == null) return const [];
+    final titles = {
+      for (final title in [...downloadedMovies, ...downloadedShows]) title.globalKey: title,
+    };
+    return [for (final id in entry.memberIds) ?titles[buildGlobalKey(serverId, id)]];
+  }
+
+  /// The collection stored at [collectionGlobalKey], or null when this profile
+  /// holds no downloads from it.
+  MediaItem? downloadedCollection(String collectionGlobalKey) => _downloadCollections[collectionGlobalKey]?.collection;
+
+  /// How long a server's collection membership stays current before the next
+  /// connect refreshes it. Downloading a title the last refresh did not cover
+  /// refreshes it straight away.
+  static const _collectionRefreshInterval = Duration(hours: 24);
+
+  /// Refresh which collections hold the active profile's downloaded movies and
+  /// shows on each online server in [serverIds]. Run when servers connect;
+  /// servers refreshed within [_collectionRefreshInterval] that have gained no
+  /// title since are skipped.
+  Future<void> syncDownloadCollections(MultiServerManager serverManager, Iterable<String> serverIds) async {
+    if (!_downloadManager.downloadsSupported) return;
+    await ensureInitialized();
+    await _profileScopedReloadFuture;
+    for (final rawServerId in serverIds) {
+      final serverId = ServerId(rawServerId);
+      final client = serverManager.getClient(serverId);
+      if (client == null || !serverManager.isServerOnline(serverId)) continue;
+      await _refreshCollections(client);
+    }
+  }
+
+  /// Refresh the active profile's collection membership on [client]'s server
+  /// when it is stale or misses a downloaded title. A call arriving while one
+  /// runs for the same server folds into a single rerun. A failed refresh
+  /// keeps the stored membership.
+  Future<void> _refreshCollections(MediaServerClient client) async {
+    final profileId = _activeProfileId;
+    if (profileId == null || profileId.isEmpty || (_offlineSource?.isOffline ?? false)) return;
+    final generation = _profileGeneration;
+    final serverId = client.serverId;
+    final runKey = '$generation:$serverId';
+    if (!_collectionRefreshesRunning.add(runKey)) {
+      _collectionRefreshesRequested.add(runKey);
+      return;
+    }
+    bool isStale() => isDisposed || generation != _profileGeneration;
+    try {
+      do {
+        _collectionRefreshesRequested.remove(runKey);
+        await _refreshCollectionsOnce(client, profileId, serverId, isStale);
+      } while (_collectionRefreshesRequested.contains(runKey) && !isStale());
+    } catch (e, st) {
+      appLogger.w('Collection membership refresh failed for $serverId', error: e, stackTrace: st);
+    } finally {
+      _collectionRefreshesRunning.remove(runKey);
+      _collectionRefreshesRequested.remove(runKey);
+    }
+  }
+
+  Future<void> _refreshCollectionsOnce(
+    MediaServerClient client,
+    String profileId,
+    ServerId serverId,
+    bool Function() isStale,
+  ) async {
+    // Every owned movie, and the show of every owned episode, whatever its
+    // download state: a queued title is grouped the moment it completes.
+    final titleIds = <String>{
+      for (final entry in _metadata.entries)
+        if (_ownsDownloadKey(entry.key) && entry.value.serverId == serverId)
+          if (entry.value.isMovie) entry.value.id else if (entry.value.isEpisode) ?entry.value.grandparentId,
+    };
+    // A profile mid-hydration has no titles yet; refreshing then would erase
+    // membership that is still valid.
+    if (titleIds.isEmpty) return;
+    final previous = await _database.getDownloadCollectionSync(profileId: profileId, serverId: serverId);
+    final now = DateTime.now();
+    if (previous != null &&
+        previous.checkedIds.containsAll(titleIds) &&
+        now.difference(DateTime.fromMillisecondsSinceEpoch(previous.syncedAt)) < _collectionRefreshInterval) {
+      return;
+    }
+
+    final memberships = await client.fetchCollectionMemberships(titleIds);
+    if (isStale()) return;
+    final refreshed = <String, DownloadedCollection>{};
+    for (final (:collection, :memberIds) in memberships) {
+      final pinned = await _downloadManager.pinCollectionForOffline(collection.id, client);
+      if (isStale()) return;
+      if (pinned != null) refreshed[collection.id] = (collection: pinned, memberIds: memberIds);
+    }
+    await _database.replaceDownloadCollections(
+      profileId: profileId,
+      serverId: serverId,
+      membersByCollection: {for (final entry in refreshed.entries) entry.key: entry.value.memberIds},
+      checkedIds: titleIds,
+      syncedAt: now.millisecondsSinceEpoch,
+    );
+    if (isStale()) return;
+    _downloadCollections.removeWhere((_, entry) => entry.collection.serverId == serverId);
+    for (final (:collection, :memberIds) in refreshed.values) {
+      _putDownloadedCollection(serverId, collection, memberIds);
+    }
+    safeNotifyListeners();
+  }
 
   List<MediaItem> get downloadedMovies {
     return _metadata.entries
@@ -1897,6 +2022,25 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       if (notify) safeNotifyListeners();
       rethrow;
     }
+  }
+
+  /// Delete every downloaded title in the collection at [collectionGlobalKey]
+  /// — what a downloads folder's "delete downloads" action removes. Deletions
+  /// run as one batch, so the screen redraws once at the end rather than
+  /// flickering per title, and a profile switch mid-run stops the rest.
+  Future<void> deleteCollectionDownloads(String collectionGlobalKey) async {
+    final generation = _profileGeneration;
+    final titles = downloadedCollectionItems(collectionGlobalKey);
+    _batchDeletionDepth++;
+    try {
+      for (final title in titles) {
+        if (generation != _profileGeneration) return;
+        await _deleteDownload(title.globalKey, notify: true);
+      }
+    } finally {
+      _batchDeletionDepth--;
+    }
+    safeNotifyListeners();
   }
 
   Future<void> _deleteOwnedContainerDownloads(String globalKey, MediaItem container) async {
