@@ -20,7 +20,11 @@ final _palettes = {
   'dark': MonoPalette.dark,
   'oled': MonoPalette.oled,
   for (final palette in ThemePalette.values)
-    if (palette != ThemePalette.neutral) palette.name: palette.monoFor(dark: true, oled: false),
+    // Custom paints whatever the editor saved, so it has no fixed palette to
+    // check here; with nothing saved it falls back to the mode's own greys,
+    // which the three entries above already cover.
+    if (palette != ThemePalette.neutral && palette != ThemePalette.custom)
+      palette.name: palette.monoFor(dark: true, oled: false),
 };
 
 const _builtIns = {'light': MonoPalette.light, 'dark': MonoPalette.dark, 'oled': MonoPalette.oled};

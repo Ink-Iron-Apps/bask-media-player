@@ -16,10 +16,15 @@ import '../utils/app_logger.dart';
 /// [ThemePalette] for colour. The two are independent — "dark + plum" is a
 /// dark theme — and neither is ever gated: every palette is available in
 /// every build.
+///
+/// [ThemePalette.custom] is the exception to the independence: it is six
+/// colours a user picked by hand, so it owns brightness too and the mode
+/// only decides what happens if the saved palette goes missing.
 class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, WidgetsBindingObserver {
   late final SettingsBindingOwner _settingsBinding;
   settings.ThemeMode _themeMode = settings.ThemeMode.system;
   ThemePalette _themePalette = ThemePalette.neutral;
+  MonoPalette? _customPalette;
   late Brightness _systemBrightness;
   bool? _windowChromeDark;
 
@@ -32,12 +37,18 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
     if (loaded != null) {
       _themeMode = loaded.read(settings.SettingsService.themeMode);
       _themePalette = loaded.read(settings.SettingsService.themePalette);
+      _customPalette = loaded.read(settings.SettingsService.customThemePalette);
     }
     _settingsBinding = SettingsBindingOwner(
-      prefs: const [settings.SettingsService.themeMode, settings.SettingsService.themePalette],
+      prefs: [
+        settings.SettingsService.themeMode,
+        settings.SettingsService.themePalette,
+        settings.SettingsService.customThemePalette,
+      ],
       onRefresh: (service) => _syncTheme(
         service.read(settings.SettingsService.themeMode),
         service.read(settings.SettingsService.themePalette),
+        service.read(settings.SettingsService.customThemePalette),
       ),
     );
     unawaited(_settingsBinding.bind());
@@ -61,20 +72,37 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
     super.dispose();
   }
 
-  void _syncTheme(settings.ThemeMode mode, ThemePalette palette, {bool forceNotify = false}) {
-    final changed = _themeMode != mode || _themePalette != palette;
+  void _syncTheme(
+    settings.ThemeMode mode,
+    ThemePalette palette,
+    MonoPalette? customPalette, {
+    bool forceNotify = false,
+  }) {
+    final changed = _themeMode != mode || _themePalette != palette || _customPalette != customPalette;
     _themeMode = mode;
     _themePalette = palette;
+    _customPalette = customPalette;
     // The Android splash only has mode-named themes; a palette cannot reach it,
     // so the launch screen stays neutral and the palette appears with the
     // first Flutter frame.
-    _updateSplashTheme(mode);
+    _updateSplashTheme(mode, _activeCustomPalette);
     _syncWindowChrome();
     if (changed || forceNotify) safeNotifyListeners();
   }
 
   settings.ThemeMode get themeMode => _themeMode;
   ThemePalette get themePalette => _themePalette;
+
+  /// The hand-picked palette actually in force, or null whenever the mode's
+  /// own brightness still decides: any palette but Custom, or Custom with
+  /// nothing saved.
+  MonoPalette? get _activeCustomPalette => _themePalette == ThemePalette.custom ? _customPalette : null;
+
+  /// The hand-picked palette in force for [palette], or null when the mode
+  /// decides brightness. Static so startup can answer it before this provider
+  /// exists.
+  static MonoPalette? activeCustomPaletteFor(ThemePalette palette, MonoPalette? customPalette) =>
+      palette == ThemePalette.custom ? customPalette : null;
 
   /// Light-slot theme for [palette]. [mode] is taken for symmetry with
   /// [darkThemeFor] and because a mode that is never light still has to hand
@@ -83,38 +111,56 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
   /// Static so the pre-provider startup frame can resolve the same theme this
   /// provider will settle on, instead of guessing from platform brightness
   /// and flashing when the two disagree (#1833).
-  static ThemeData lightThemeFor(settings.ThemeMode mode, [ThemePalette palette = ThemePalette.neutral]) =>
-      monoTheme(palette.monoFor(dark: false, oled: false));
+  static ThemeData lightThemeFor(
+    settings.ThemeMode mode, [
+    ThemePalette palette = ThemePalette.neutral,
+    MonoPalette? customPalette,
+  ]) => monoTheme(palette.monoFor(dark: false, oled: false, custom: customPalette));
 
   /// Dark-slot theme for [palette], pure black under [settings.ThemeMode.oled].
-  static ThemeData darkThemeFor(settings.ThemeMode mode, [ThemePalette palette = ThemePalette.neutral]) =>
-      monoTheme(palette.monoFor(dark: true, oled: mode == settings.ThemeMode.oled));
+  static ThemeData darkThemeFor(
+    settings.ThemeMode mode, [
+    ThemePalette palette = ThemePalette.neutral,
+    MonoPalette? customPalette,
+  ]) => monoTheme(palette.monoFor(dark: true, oled: mode == settings.ThemeMode.oled, custom: customPalette));
 
   /// Material equivalent of the app's own [settings.ThemeMode].
-  static ThemeMode materialThemeModeFor(settings.ThemeMode mode) => switch (mode) {
-    settings.ThemeMode.light => ThemeMode.light,
-    settings.ThemeMode.dark => ThemeMode.dark,
-    settings.ThemeMode.oled => ThemeMode.dark,
-    settings.ThemeMode.system => ThemeMode.system,
-  };
+  ///
+  /// A hand-picked [customPalette] pins the slot to its own brightness: both
+  /// slots paint those colours, so letting the platform switch between them
+  /// would only swap one identical theme for another.
+  static ThemeMode materialThemeModeFor(settings.ThemeMode mode, [MonoPalette? customPalette]) {
+    if (customPalette != null) {
+      return customPalette.brightness == Brightness.light ? ThemeMode.light : ThemeMode.dark;
+    }
+    return switch (mode) {
+      settings.ThemeMode.light => ThemeMode.light,
+      settings.ThemeMode.dark => ThemeMode.dark,
+      settings.ThemeMode.oled => ThemeMode.dark,
+      settings.ThemeMode.system => ThemeMode.system,
+    };
+  }
 
-  ThemeData get lightTheme => lightThemeFor(_themeMode, _themePalette);
-  ThemeData get darkTheme => darkThemeFor(_themeMode, _themePalette);
+  ThemeData get lightTheme => lightThemeFor(_themeMode, _themePalette, _customPalette);
+  ThemeData get darkTheme => darkThemeFor(_themeMode, _themePalette, _customPalette);
 
-  ThemeMode get materialThemeMode => materialThemeModeFor(_themeMode);
+  ThemeMode get materialThemeMode => materialThemeModeFor(_themeMode, _activeCustomPalette);
 
   /// Whether [mode] paints dark when the platform reports [platformBrightness].
   ///
   /// Static so the startup frame, which runs before this provider exists, can
   /// theme the window frame with the same answer.
-  static bool isDarkFor(settings.ThemeMode mode, Brightness platformBrightness) => switch (mode) {
-    settings.ThemeMode.light => false,
-    settings.ThemeMode.dark => true,
-    settings.ThemeMode.oled => true,
-    settings.ThemeMode.system => platformBrightness == Brightness.dark,
-  };
+  static bool isDarkFor(settings.ThemeMode mode, Brightness platformBrightness, [MonoPalette? customPalette]) {
+    if (customPalette != null) return customPalette.brightness == Brightness.dark;
+    return switch (mode) {
+      settings.ThemeMode.light => false,
+      settings.ThemeMode.dark => true,
+      settings.ThemeMode.oled => true,
+      settings.ThemeMode.system => platformBrightness == Brightness.dark,
+    };
+  }
 
-  bool get isDarkMode => isDarkFor(_themeMode, _systemBrightness);
+  bool get isDarkMode => isDarkFor(_themeMode, _systemBrightness, _activeCustomPalette);
 
   /// Themes the native window frame, which Flutter does not paint, to match the app.
   ///
@@ -155,7 +201,7 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
     final service = _settingsBinding.settings ?? await settings.SettingsService.getInstance();
     if (service.read(settings.SettingsService.themeMode) == mode) return;
     await service.write(settings.SettingsService.themeMode, mode);
-    if (_settingsBinding.settings == null) _syncTheme(mode, _themePalette);
+    if (_settingsBinding.settings == null) _syncTheme(mode, _themePalette, _customPalette);
   }
 
   Future<void> reload() async {
@@ -165,14 +211,15 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
       _syncTheme(
         service.read(settings.SettingsService.themeMode),
         service.read(settings.SettingsService.themePalette),
+        service.read(settings.SettingsService.customThemePalette),
         forceNotify: true,
       );
     }
   }
 
-  void _updateSplashTheme(settings.ThemeMode mode) {
+  void _updateSplashTheme(settings.ThemeMode mode, MonoPalette? customPalette) {
     if (!Platform.isAndroid) return;
-    _themeChannel.invokeMethod('setSplashTheme', {'mode': nativeSplashMode(mode)});
+    _themeChannel.invokeMethod('setSplashTheme', {'mode': nativeSplashMode(mode, customPalette)});
   }
 
   /// Launch-screen mode the Android side understands. It only knows the
@@ -180,12 +227,17 @@ class ThemeProvider extends ChangeNotifier with DisposableChangeNotifierMixin, W
   /// styles), so a palette never reaches it: the launch screen is the mode's
   /// own, and the first Flutter frame paints the palette.
   @visibleForTesting
-  static String nativeSplashMode(settings.ThemeMode mode) => switch (mode) {
-    settings.ThemeMode.system => 'system',
-    settings.ThemeMode.light => 'light',
-    settings.ThemeMode.dark => 'dark',
-    settings.ThemeMode.oled => 'oled',
-  };
+  static String nativeSplashMode(settings.ThemeMode mode, [MonoPalette? customPalette]) {
+    // A hand-picked palette has no launch colour of its own, so the launch
+    // screen takes the nearest built-in: whichever brightness it painted.
+    if (customPalette != null) return customPalette.brightness == Brightness.light ? 'light' : 'dark';
+    return switch (mode) {
+      settings.ThemeMode.system => 'system',
+      settings.ThemeMode.light => 'light',
+      settings.ThemeMode.dark => 'dark',
+      settings.ThemeMode.oled => 'oled',
+    };
+  }
 
   IconData get themeModeIcon => switch (_themeMode) {
     settings.ThemeMode.light => Symbols.light_mode_rounded,

@@ -6,6 +6,8 @@ import 'package:bask/providers/theme_provider.dart';
 import 'package:bask/screens/settings/settings_utils.dart';
 import 'package:bask/services/base_shared_preferences_service.dart';
 import 'package:bask/services/settings_service.dart' as settings;
+import 'package:bask/theme/mono_theme.dart';
+import 'package:bask/theme/theme_palette.dart';
 
 import '../test_helpers/prefs.dart';
 
@@ -177,6 +179,64 @@ void main() {
       await Future.delayed(Duration.zero);
       p.dispose();
       await p.reload();
+    });
+
+    group('a hand-picked palette', () {
+      const light = MonoPalette(
+        bg: material.Color(0xFFFDFBF6),
+        surface: material.Color(0xFFFFFFFF),
+        outline: material.Color(0x1F000000),
+        text: material.Color(0xFF14110C),
+        textMuted: material.Color(0x9914110C),
+        accent: material.Color(0xFF8A4B10),
+      );
+
+      Future<ThemeProvider> provider(ThemePalette palette, {MonoPalette? saved}) async {
+        final service = await settings.SettingsService.getInstance();
+        await service.write(settings.SettingsService.themeMode, settings.ThemeMode.system);
+        await service.write(settings.SettingsService.themePalette, palette);
+        if (saved != null) await service.write(settings.SettingsService.customThemePalette, saved);
+        final p = ThemeProvider();
+        addTearDown(p.dispose);
+        await Future.delayed(Duration.zero);
+        return p;
+      }
+
+      test('pins both theme slots and the Material mode to its own brightness', () async {
+        final p = await provider(ThemePalette.custom, saved: light);
+        // System would otherwise hand brightness to the platform, which has
+        // no say over colours someone picked by hand.
+        expect(p.themeMode, settings.ThemeMode.system);
+        expect(p.materialThemeMode, material.ThemeMode.light);
+        expect(p.isDarkMode, isFalse);
+        expect(p.lightTheme.scaffoldBackgroundColor, light.bg);
+        expect(p.darkTheme.scaffoldBackgroundColor, light.bg);
+      });
+
+      test('is ignored while another palette is selected', () async {
+        final p = await provider(ThemePalette.plum, saved: light);
+        expect(p.materialThemeMode, material.ThemeMode.system);
+        expect(p.lightTheme.scaffoldBackgroundColor, isNot(light.bg));
+      });
+
+      test('Custom with nothing saved leaves the mode in charge', () async {
+        final p = await provider(ThemePalette.custom);
+        expect(p.materialThemeMode, material.ThemeMode.system);
+        expect(p.lightTheme.scaffoldBackgroundColor, MonoPalette.light.bg);
+        expect(p.darkTheme.scaffoldBackgroundColor, MonoPalette.dark.bg);
+      });
+
+      test('names the launch screen after its brightness, not the mode', () {
+        expect(ThemeProvider.nativeSplashMode(settings.ThemeMode.system), 'system');
+        expect(ThemeProvider.nativeSplashMode(settings.ThemeMode.system, light), 'light');
+        expect(ThemeProvider.nativeSplashMode(settings.ThemeMode.light, MonoPalette.dark), 'dark');
+      });
+
+      test('activeCustomPaletteFor answers only for Custom', () {
+        expect(ThemeProvider.activeCustomPaletteFor(ThemePalette.custom, light), light);
+        expect(ThemeProvider.activeCustomPaletteFor(ThemePalette.custom, null), isNull);
+        expect(ThemeProvider.activeCustomPaletteFor(ThemePalette.neutral, light), isNull);
+      });
     });
   });
 

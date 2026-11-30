@@ -16,7 +16,11 @@ import 'mono_theme.dart';
 /// other value, so the mode still decides light or dark: each one carries
 /// upstream's hand-tuned colours for the brightness it was drawn for, and the
 /// recipe below covers the other one.
-enum ThemePalette { neutral, navy, indigo, teal, plum, forest, amber, crimson, slate, ember, glacier, paper }
+/// [custom] is the one palette that is not a recipe: it is the six colours
+/// saved by the theme editor, used verbatim. It is also the one palette that
+/// owns brightness, because the user chose every colour — asking for light
+/// mode cannot lighten colours someone picked by hand.
+enum ThemePalette { neutral, navy, indigo, teal, plum, forest, amber, crimson, slate, ember, glacier, paper, custom }
 
 /// The colours a palette contributes to one brightness of the theme.
 @immutable
@@ -108,6 +112,9 @@ extension ThemePaletteColors on ThemePalette {
     ThemePalette.ember => (hue: 20, saturation: 0.22),
     ThemePalette.glacier => (hue: 207, saturation: 0.30),
     ThemePalette.paper => (hue: 43, saturation: 0.25),
+    // Custom has no recipe: [ThemePaletteMono.monoFor] returns its saved
+    // colours before any tint is computed.
+    ThemePalette.custom => null,
   };
 
   /// The accent's hue when it differs from the surfaces'. Only [paper] does:
@@ -145,6 +152,7 @@ extension ThemePaletteColors on ThemePalette {
     ThemePalette.ember => (saturation: 1.0, lightness: 0.67),
     ThemePalette.glacier => (saturation: 1.0, lightness: 0.74),
     ThemePalette.paper => (saturation: 0.55, lightness: 0.55),
+    ThemePalette.custom => null,
   };
 
   /// This palette's contribution for one brightness, or null when it has
@@ -189,12 +197,18 @@ extension ThemePaletteMono on ThemePalette {
   /// The mode owns brightness, so a palette never forces one: asking [paper]
   /// for a dark theme gives its teal on a dark page rather than switching the
   /// app to light.
-  MonoPalette monoFor({required bool dark, required bool oled}) {
+  /// [custom] is the palette saved by the theme editor. It is used verbatim
+  /// for [ThemePalette.custom] in every mode, and ignored by every other
+  /// value. Null — nothing saved yet, or a corrupt stored value — leaves
+  /// Custom painting the mode's own greys rather than guessing colours.
+  MonoPalette monoFor({required bool dark, required bool oled, MonoPalette? custom}) {
     final base = oled
         ? MonoPalette.oled
         : dark
         ? MonoPalette.dark
         : MonoPalette.light;
+
+    if (this == ThemePalette.custom) return custom ?? base;
 
     final tuned = _tuned;
     if (tuned != null && !oled && tuned.dark == dark) return tuned.palette;

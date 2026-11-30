@@ -39,6 +39,7 @@ String themePaletteLabel(settings.ThemePalette palette) => switch (palette) {
   settings.ThemePalette.ember => t.settings.paletteEmber,
   settings.ThemePalette.glacier => t.settings.paletteGlacier,
   settings.ThemePalette.paper => t.settings.palettePaper,
+  settings.ThemePalette.custom => t.themeEditor.custom,
 };
 
 /// Model for option selection dialogs.

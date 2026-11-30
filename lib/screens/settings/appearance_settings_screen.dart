@@ -18,6 +18,9 @@ import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_page.dart';
 import '../../widgets/settings_builder.dart';
 import '../../widgets/settings_section.dart';
+import '../../theme/mono_theme.dart';
+import '../../theme/theme_palette.dart';
+import 'custom_theme_editor_screen.dart';
 import 'settings_utils.dart';
 
 class AppearanceSettingsScreen extends StatelessWidget {
@@ -43,6 +46,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
           children: [
             _themeSelector(),
             _themePaletteSelector(),
+            _customThemeTile(),
             if (PlatformDetector.isAutomotive()) _displayScaleSelector(),
             if (Platform.isAndroid) _visualEffectsSelector(context),
           ],
@@ -207,6 +211,30 @@ class AppearanceSettingsScreen extends StatelessWidget {
     subtitleBuilder: (palette) => '${themePaletteLabel(palette)} · ${t.settings.themePaletteDescription}',
     options: ThemePalette.values.map((p) => DialogOption(value: p, title: themePaletteLabel(p))).toList(),
   );
+
+  /// Opens the theme editor, and says whether a hand-picked palette exists
+  /// yet. Saving in there also selects Custom above, so this is the only way
+  /// into that option — picking Custom with nothing saved would paint the
+  /// mode's own greys and look like the setting did nothing.
+  Widget _customThemeTile() => SettingValueBuilder<MonoPalette?>(
+    pref: SettingsService.customThemePalette,
+    builder: (context, palette, _) => SettingNavigationTile(
+      icon: Symbols.format_paint_rounded,
+      title: t.themeEditor.editCustom,
+      subtitle: palette == null ? t.themeEditor.customEmpty : t.themeEditor.editCustomDescription,
+      destinationBuilder: (_) => CustomThemeEditorScreen(initialPalette: palette ?? _customThemeSeed(context)),
+    ),
+  );
+
+  /// What a first-time editor opens on: the palette on screen right now, so
+  /// the first thing it shows is the app as it already looks.
+  static MonoPalette _customThemeSeed(BuildContext context) {
+    final provider = context.read<ThemeProvider>();
+    return provider.themePalette.monoFor(
+      dark: provider.isDarkMode,
+      oled: provider.themeMode == settings.ThemeMode.oled,
+    );
+  }
 
   // Same label-row-plus-control layout as SegmentedSetting so slider and
   // button-group tiles read as one family inside a SettingsGroup.

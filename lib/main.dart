@@ -250,13 +250,17 @@ Future<StartupThemeResolution> _resolveStartupTheme() async {
   await TvDetectionService.getInstance(forceTv: settings.read(SettingsService.forceTvMode));
   final mode = settings.read(SettingsService.themeMode);
   final palette = settings.read(SettingsService.themePalette);
+  final custom = settings.read(SettingsService.customThemePalette);
+  // Only Custom's own saved palette pins brightness; every other palette
+  // leaves that to the mode, so this is null for them.
+  final activeCustom = ThemeProvider.activeCustomPaletteFor(palette, custom);
   ThemeProvider.applyWindowChromeBrightness(
-    ThemeProvider.isDarkFor(mode, WidgetsBinding.instance.platformDispatcher.platformBrightness),
+    ThemeProvider.isDarkFor(mode, WidgetsBinding.instance.platformDispatcher.platformBrightness, activeCustom),
   );
   return (
-    themeMode: ThemeProvider.materialThemeModeFor(mode),
-    lightTheme: ThemeProvider.lightThemeFor(mode, palette),
-    darkTheme: ThemeProvider.darkThemeFor(mode, palette),
+    themeMode: ThemeProvider.materialThemeModeFor(mode, activeCustom),
+    lightTheme: ThemeProvider.lightThemeFor(mode, palette, custom),
+    darkTheme: ThemeProvider.darkThemeFor(mode, palette, custom),
   );
 }
 
