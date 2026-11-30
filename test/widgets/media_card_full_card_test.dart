@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:ui' as ui;
 
@@ -18,6 +19,7 @@ import 'package:bask/media/media_kind.dart';
 import 'package:bask/models/catalog/catalog_item.dart';
 import 'package:bask/models/catalog/catalog_metadata.dart';
 import 'package:bask/providers/multi_server_provider.dart';
+import 'package:bask/screens/media_detail_screen.dart';
 import 'package:bask/services/plex_api_cache.dart';
 import 'package:bask/services/settings_service.dart';
 import 'package:bask/theme/mono_theme.dart';
@@ -604,6 +606,53 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a Continue Watching card opens the show from its title and the season from S#', (tester) async {
+    // The card's title line reads "Linked Series" because an episode's
+    // displayTitle is its show's name, so the link has to open the show —
+    // opening the episode would contradict the words that were clicked.
+    final episode = testMediaItem(
+      id: 'episode-11',
+      kind: MediaKind.episode,
+      title: 'The Lodger',
+      index: 11,
+      parentId: 'season-5',
+      parentTitle: 'Season 5',
+      parentIndex: 5,
+      grandparentId: 'show-1',
+      grandparentTitle: 'Linked Series',
+    );
+
+    final recorder = _RouteRecorder();
+    await tester.pumpWidget(
+      _TestApp(
+        observer: recorder,
+        child: SizedBox(
+          width: 420,
+          height: 180,
+          child: MediaCard(item: episode, viewModeOverride: ViewMode.list, isOffline: true),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Linked Series'));
+    await tester.pump();
+    expect(recorder.pushed, hasLength(1));
+    final showScreen = _pushedDetailScreen(tester, recorder.pushed.single);
+    expect(showScreen.metadata.id, 'show-1');
+    expect(showScreen.metadata.kind, MediaKind.show);
+    expect(showScreen.initialSeasonId, 'season-5');
+    expect(showScreen.initialEpisodeId, 'episode-11');
+
+    recorder.pushed.clear();
+    await tester.tap(find.text('S5'));
+    await tester.pump();
+    expect(recorder.pushed, hasLength(1));
+    final seasonScreen = _pushedDetailScreen(tester, recorder.pushed.single);
+    expect(seasonScreen.metadata.id, 'season-5');
+    expect(seasonScreen.metadata.kind, MediaKind.season);
+    expect(seasonScreen.initialEpisodeId, 'episode-11');
+  });
+
   testWidgets('TV cards keep focus semantics only for accessible navigation', (tester) async {
     final semantics = tester.ensureSemantics();
     TvDetectionService.debugSetAppleTVOverride(true);
@@ -864,16 +913,37 @@ class _ReadCountingMap extends MapBase<String, Object?> {
   Object? remove(Object? key) => _values.remove(key);
 }
 
+/// Build the page a pushed detail route carries, without mounting it.
+MediaDetailScreen _pushedDetailScreen(WidgetTester tester, Route<dynamic> route) {
+  final context = tester.element(find.byType(MediaCard).first);
+  return (route as MaterialPageRoute).builder(context) as MediaDetailScreen;
+}
+
 class _TestApp extends StatelessWidget {
   final Widget child;
+  final NavigatorObserver? observer;
 
-  const _TestApp({required this.child});
+  const _TestApp({required this.child, this.observer});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: monoTheme(MonoPalette.dark),
+      navigatorObservers: [?observer],
       home: Scaffold(body: Center(child: child)),
     );
+  }
+}
+
+/// Keeps every route pushed under it and takes it straight back off, so a test
+/// can read what a link opened without the destination screen ever mounting.
+class _RouteRecorder extends NavigatorObserver {
+  final List<Route<dynamic>> pushed = [];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (previousRoute == null) return; // The app's own home route.
+    pushed.add(route);
+    scheduleMicrotask(() => navigator?.removeRoute(route));
   }
 }

@@ -730,7 +730,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
                 _ClickableText(
                   text: item.displayTitle,
                   style: MediaCard._gridTitleStyle,
-                  onTap: () => _navigateToFocusedDetail(context, item, isOffline: widget.isOffline),
+                  onTap: () => _navigateToTitleDetail(context, item, isOffline: widget.isOffline),
                 )
               else
                 ExcludeSemantics(
@@ -958,7 +958,7 @@ class _MediaCardList extends StatelessWidget {
                       _ClickableText(
                         text: (item as MediaItem).displayTitle,
                         style: TextStyle(fontWeight: .w600, fontSize: _titleFontSize, height: 1.2),
-                        onTap: () => _navigateToFocusedDetail(context, item as MediaItem, isOffline: isOffline),
+                        onTap: () => _navigateToTitleDetail(context, item as MediaItem, isOffline: isOffline),
                       )
                     else
                       ExcludeSemantics(
@@ -1550,7 +1550,7 @@ Widget _buildEpisodeSubtitleRow(
         _ClickableText(
           text: seasonLabel,
           style: style,
-          onTap: () => _navigateToFocusedDetail(context, mi, isOffline: isOffline),
+          onTap: () => _navigateToSeasonDetail(context, mi, isOffline: isOffline),
         )
       else
         ExcludeSemantics(child: Text(seasonLabel, style: style)),
@@ -1585,8 +1585,16 @@ bool _hasClickableTitle(MediaItem mi) {
   return false;
 }
 
-void _navigateToFocusedDetail(BuildContext context, MediaItem item, {bool isOffline = false}) {
-  navigateToMediaItemDetails(context, item, isOffline: isOffline);
+/// A card's title link: the show for an episode or season, the title itself
+/// for a movie. An episode card's title is its show's name, so the link has to
+/// follow the words rather than the item underneath them.
+void _navigateToTitleDetail(BuildContext context, MediaItem item, {bool isOffline = false}) {
+  navigateToTitleDetails(context, item, isOffline: isOffline);
+}
+
+/// The "S5" link on an episode card: its season.
+void _navigateToSeasonDetail(BuildContext context, MediaItem item, {bool isOffline = false}) {
+  navigateToSeasonDetails(context, item, isOffline: isOffline);
 }
 
 /// Text widget that shows hover underline + pointer cursor only in pointer mode.

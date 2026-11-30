@@ -53,6 +53,29 @@ class MediaDetailNavigationTarget {
   });
 }
 
+/// The season [episode] belongs to, as a standalone item, or null when the
+/// episode does not say which season it came from.
+///
+/// Cards carry a season's identity in the episode's parent fields, so a season
+/// link can open the season without a round trip to the server first.
+MediaItem? seasonItemForEpisode(MediaItem episode) {
+  final seasonId = episode.parentId;
+  if (!episode.isEpisode || seasonId == null) return null;
+  return MediaItem(
+    id: seasonId,
+    backend: episode.backend,
+    kind: MediaKind.season,
+    title: episode.parentTitle ?? t.common.seasonNumber(number: episode.parentIndex ?? ''),
+    index: episode.parentIndex,
+    thumbPath: episode.parentThumbPath,
+    parentId: episode.grandparentId,
+    libraryId: episode.libraryId,
+    libraryTitle: episode.libraryTitle,
+    serverId: episode.serverId,
+    serverName: episode.serverName,
+  );
+}
+
 MediaDetailNavigationTarget mediaDetailNavigationTargetFor(MediaItem item, {MediaItem? metadataOverride}) {
   if (item.isEpisode && item.grandparentId != null) {
     return MediaDetailNavigationTarget(
@@ -78,21 +101,7 @@ MediaDetailNavigationTarget mediaDetailNavigationTargetFor(MediaItem item, {Medi
 
   if (item.isEpisode && item.parentId != null) {
     return MediaDetailNavigationTarget(
-      metadata:
-          metadataOverride ??
-          MediaItem(
-            id: item.parentId!,
-            backend: item.backend,
-            kind: MediaKind.season,
-            title: item.parentTitle ?? t.common.seasonNumber(number: item.parentIndex ?? ''),
-            index: item.parentIndex,
-            thumbPath: item.parentThumbPath,
-            parentId: item.grandparentId,
-            libraryId: item.libraryId,
-            libraryTitle: item.libraryTitle,
-            serverId: item.serverId,
-            serverName: item.serverName,
-          ),
+      metadata: metadataOverride ?? seasonItemForEpisode(item)!,
       initialEpisodeId: item.id,
     );
   }
@@ -333,6 +342,7 @@ Future<MediaNavigationResult> navigateToMediaItemDetails(
   bool isOffline = false,
   void Function(MediaItem source)? onRefresh,
   MediaItem? metadataOverride,
+  MediaDetailNavigationTarget? targetOverride,
 }) async {
   // Catalog stand-ins (Explore tab) must never reach MediaDetailScreen — it
   // hard-requires a server id. Guarded here (not only in navigateToMediaItem)
@@ -344,7 +354,7 @@ Future<MediaNavigationResult> navigateToMediaItemDetails(
     return MediaNavigationResult.navigated;
   }
 
-  final target = detailSubjectTargetFor(mi, metadataOverride: metadataOverride);
+  final target = targetOverride ?? detailSubjectTargetFor(mi, metadataOverride: metadataOverride);
   final result = await Navigator.push<bool>(
     context,
     mediaDetailRoute(
@@ -359,6 +369,46 @@ Future<MediaNavigationResult> navigateToMediaItemDetails(
     onRefresh?.call(mi);
   }
   return MediaNavigationResult.navigated;
+}
+
+/// Open what a card's title link names: the show an episode or season belongs
+/// to, or the title itself for anything else.
+///
+/// An episode card's title *is* the show's name — [MediaItem.displayTitle]
+/// returns `grandparentTitle` — so sending that link to the episode's own
+/// detail screen contradicts the words the viewer clicked. Continue Watching
+/// is where this showed: every row there is an episode under its show's name.
+Future<MediaNavigationResult> navigateToTitleDetails(
+  BuildContext context,
+  MediaItem mi, {
+  bool isOffline = false,
+  void Function(MediaItem source)? onRefresh,
+}) => navigateToMediaItemDetails(
+  context,
+  mi,
+  isOffline: isOffline,
+  onRefresh: onRefresh,
+  targetOverride: mediaDetailNavigationTargetFor(mi),
+);
+
+/// Open the season an episode belongs to — what the "S5" link on an episode
+/// card names. Falls back to the title link when the episode carries no season
+/// of its own.
+Future<MediaNavigationResult> navigateToSeasonDetails(
+  BuildContext context,
+  MediaItem mi, {
+  bool isOffline = false,
+  void Function(MediaItem source)? onRefresh,
+}) {
+  final season = seasonItemForEpisode(mi);
+  if (season == null) return navigateToTitleDetails(context, mi, isOffline: isOffline, onRefresh: onRefresh);
+  return navigateToMediaItemDetails(
+    context,
+    season,
+    isOffline: isOffline,
+    onRefresh: onRefresh,
+    targetOverride: MediaDetailNavigationTarget(metadata: season, initialEpisodeId: mi.id),
+  );
 }
 
 /// Opens [ActorMediaScreen] — the filmography of the person [personId] on
