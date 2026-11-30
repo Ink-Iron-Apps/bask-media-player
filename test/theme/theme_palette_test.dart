@@ -13,6 +13,11 @@ double contrast(Color a, Color b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/// Every palette that works by tinting: not [ThemePalette.neutral], which
+/// contributes nothing, and not [ThemePalette.custom], whose colours are
+/// hand-picked rather than computed from a hue.
+final tinted = ThemePalette.values.where((p) => p != ThemePalette.neutral && p != ThemePalette.custom).toList();
+
 void main() {
   group('ThemePalette', () {
     test('neutral contributes nothing, so the mono theme is untouched', () {
@@ -41,7 +46,7 @@ void main() {
     });
 
     test('every coloured palette tints the surfaces and carries an accent', () {
-      for (final palette in ThemePalette.values.where((p) => p != ThemePalette.neutral)) {
+      for (final palette in tinted) {
         final colors = palette.colorsFor(dark: true, oled: false)!;
         final reason = palette.name;
 
@@ -65,7 +70,7 @@ void main() {
     });
 
     test('OLED keeps pure black and tints the cards instead', () {
-      for (final palette in ThemePalette.values.where((p) => p != ThemePalette.neutral)) {
+      for (final palette in tinted) {
         final colors = palette.colorsFor(dark: true, oled: true)!;
         expect(colors.bg, const Color(0xFF000000), reason: '${palette.name} must not spend the OLED black');
         expect(colors.surface, isNot(const Color(0xFF000000)), reason: '${palette.name} should tint its cards');
@@ -73,7 +78,7 @@ void main() {
     });
 
     test('light mode stays light and still carries a legible accent', () {
-      for (final palette in ThemePalette.values.where((p) => p != ThemePalette.neutral)) {
+      for (final palette in tinted) {
         final colors = palette.colorsFor(dark: false, oled: false)!;
         expect(colors.bg.computeLuminance(), greaterThan(0.8), reason: '${palette.name} light background');
         expect(
@@ -87,7 +92,7 @@ void main() {
 
     test('a palette reaches the accent roles of the built theme', () {
       final neutral = monoTheme(ThemePalette.neutral.monoFor(dark: true, oled: false));
-      for (final palette in ThemePalette.values.where((p) => p != ThemePalette.neutral)) {
+      for (final palette in tinted) {
         // Against the palette the theme is actually built from: ember,
         // glacier and paper carry upstream's tuned colours for the brightness
         // they were drawn for rather than the hue recipe.
@@ -98,6 +103,53 @@ void main() {
         expect(theme.scaffoldBackgroundColor, mono.bg, reason: palette.name);
         expect(theme.colorScheme.primary, isNot(neutral.colorScheme.primary), reason: palette.name);
       }
+    });
+
+    group('custom', () {
+      const saved = MonoPalette(
+        bg: Color(0xFF101820),
+        surface: Color(0xFF1B2733),
+        outline: Color(0x33FFFFFF),
+        text: Color(0xFFF2F2F2),
+        textMuted: Color(0xB3F2F2F2),
+        accent: Color(0xFFFFB000),
+      );
+
+      test('paints the saved colours verbatim in every mode', () {
+        // Hand-picked colours own brightness: light mode cannot lighten them,
+        // and OLED cannot force its black, because nothing in them was
+        // derived from a hue the way a tint is.
+        for (final (dark, oled) in [(true, false), (false, false), (true, true)]) {
+          expect(
+            ThemePalette.custom.monoFor(dark: dark, oled: oled, custom: saved),
+            saved,
+            reason: 'dark=$dark oled=$oled',
+          );
+        }
+      });
+
+      test('with nothing saved falls back to the mode own greys', () {
+        expect(ThemePalette.custom.monoFor(dark: false, oled: false), MonoPalette.light);
+        expect(ThemePalette.custom.monoFor(dark: true, oled: false), MonoPalette.dark);
+        expect(ThemePalette.custom.monoFor(dark: true, oled: true), MonoPalette.oled);
+      });
+
+      test('contributes no tint, so it never reaches the hue recipe', () {
+        for (final dark in [true, false]) {
+          expect(ThemePalette.custom.colorsFor(dark: dark, oled: false), isNull);
+        }
+      });
+
+      test('a saved palette is ignored by every other value', () {
+        for (final palette in ThemePalette.values) {
+          if (palette == ThemePalette.custom) continue;
+          expect(
+            palette.monoFor(dark: true, oled: false, custom: saved),
+            palette.monoFor(dark: true, oled: false),
+            reason: palette.name,
+          );
+        }
+      });
     });
   });
 }

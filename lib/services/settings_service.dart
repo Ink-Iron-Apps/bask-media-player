@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import '../models/hotkey_model.dart';
+import '../theme/mono_theme.dart' show MonoPalette;
 import '../theme/theme_palette.dart';
 
 // Re-exported so `themePalette`'s type is reachable wherever the pref is, the
@@ -1179,6 +1180,17 @@ class SettingsService extends BaseSharedPreferencesService {
     values: ThemePalette.values,
     defaultValue: ThemePalette.neutral,
   );
+
+  /// The colours [ThemePalette.custom] paints with, or null until the theme
+  /// editor first saves one. A partial or corrupt stored value also reads as
+  /// null, so Custom falls back to the [themeMode] greys rather than to a
+  /// palette with made-up colours.
+  static final customThemePalette = JsonPref<MonoPalette?>(
+    'custom_theme_palette',
+    defaultValue: null,
+    encode: (palette) => json.encode(palette?.toJson()),
+    decode: (raw) => raw == null ? null : MonoPalette.fromJson(raw),
+  );
   static const videoPlayerNavigationEnabled = BoolPref(
     'video_player_navigation_enabled',
     defaultValueProvider: PlatformDetector.isTV,
@@ -1776,6 +1788,7 @@ class SettingsService extends BaseSharedPreferencesService {
     scopedPlayerPrefValues,
     themeMode,
     themePalette,
+    customThemePalette,
     videoPlayerNavigationEnabled,
     diskCacheSizeGB,
     videoBrightness,
