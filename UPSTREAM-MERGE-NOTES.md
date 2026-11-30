@@ -53,9 +53,10 @@ Kept (upstream's version was declined, and its callers were adjusted):
   again.
 - **The theme system.** `ThemePalette` — a colour identity layered over
   light/dark/OLED — stays, and `ThemeMode` stays at four values. Upstream's
-  supporter-gated preset themes, its custom-theme editor and its alternate app
-  icons are gone, along with `lib/services/supporter/**` and the 24 icon sets:
-  nothing in Bask is gated behind a purchase, and the icon art is Plezy's.
+  alternate app icons are gone, along with `lib/services/supporter/**` and the
+  24 icon sets: nothing in Bask is gated behind a purchase, and the icon art is
+  Plezy's. Upstream's five preset themes and its custom-theme editor are both
+  here, as `ThemePalette` values rather than as `ThemeMode` values, and free.
 - **The source resolver's rule that a downloaded copy always wins**, with
   upstream's narrower `downloadOutranksQuality` parameter accepted so its
   callers compile.
@@ -70,7 +71,8 @@ Taken from upstream:
   paper are new `ThemePalette` values**, carrying upstream's tuned colours for
   the brightness they were drawn for, with the existing hue recipe covering the
   other one. The mode still owns brightness, so paper on a dark theme is a teal
-  accent on a dark page rather than a forced light theme.
+  accent on a dark page rather than a forced light theme. Plum and forest were
+  already `ThemePalette` hues, which accounts for all five upstream presets.
 - **The native build.** Upstream replaced the in-project `:libmpv` module with
   a prebuilt `mpv-android` AAR, so `mpv-build.lock.json`,
   `scripts/set_native_revision.sh`, `android/app/build.gradle.kts` and the six
@@ -175,10 +177,30 @@ because this fork has its own changes in that file. The context menu's
 downloads-folder branch came back with them; the merge had left its doc
 comments in place with the code stripped out.
 
-**The theme screens** — not restored. `custom_theme_editor_screen.dart` and
-`theme_settings_screen.dart` are both gone from `lib/screens/settings/`, while
-`settings_service.dart` still carries the custom-theme keys. The orphan this
-left behind, `monoThemeUncached`, has been removed because nothing in this tree
-can call it; the function is one line and comes back with the editor. Whether
-the Supporter theme editor should return is a product decision, not a merge
-repair.
+**The theme editor** — restored, reshaped around this fork's own theme model.
+`custom_theme_editor_screen.dart`, `palette_contrast.dart`,
+`monoThemeUncached` and `ColorDot` (from upstream's `palette_swatch.dart`) are
+all back, and the editor is free: there is no Supporter gate anywhere in it.
+
+Upstream's `theme_settings_screen.dart` is deliberately *not* back. It exists
+there to present nine `ThemeMode` values in one list, which is upstream's
+model; here brightness and colour are separate settings and the Appearance
+screen already shows both, so the editor hangs off a third tile beneath them.
+
+Two things changed in the port, both because Custom is a `ThemePalette` here
+rather than a `ThemeMode`:
+
+- **Save writes `themePalette`, not `themeMode`.** Selecting a hand-picked
+  palette never moves someone off Dark or OLED.
+- **A hand-picked palette owns brightness.** It is six colours a user chose,
+  so no mode can lighten or blacken them: `monoFor` returns them verbatim, and
+  `materialThemeModeFor`, `isDarkFor` and `nativeSplashMode` all take the
+  palette's own brightness while it is selected. Every other `ThemePalette`
+  still leaves brightness to the mode. With nothing saved, Custom paints the
+  mode's own greys rather than guessing colours — which is why the editor's
+  tile, not the palette list, is the only way in.
+
+The editor's "start from" list grew to cover every palette in both
+brightnesses (22 entries) instead of upstream's eight fixed themes, and the
+quick swatches show only sources matching the draft's brightness, so the row
+stays short enough for a D-pad to walk.
