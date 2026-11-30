@@ -500,23 +500,17 @@ class _DownloadsGridContentState extends State<_DownloadsGridContent>
   String get optionsSectionId => widget.type == DownloadType.tvShows ? 'downloads:tv' : 'downloads:movies';
 
   /// Shows can be browsed as shows, seasons or episodes; movies have one
-  /// level. Both split by library.
-  ///
-  /// Collections are deliberately absent: folding them needs the offline
-  /// collection screen and the membership sync that the upstream merge
-  /// dropped, and a folder that cannot be opened is worse than no folder. The
-  /// folding itself is ported and tested
-  /// ([DownloadProvider.groupDownloadsByCollection]); the option returns with
-  /// the screen.
+  /// level. Both fold into collections and split by library.
   @override
   List<String> get groupingOptions => switch (widget.type) {
     DownloadType.tvShows => const [
       browseGroupingShows,
       browseGroupingSeasons,
       browseGroupingEpisodes,
+      browseGroupingCollections,
       browseGroupingLibrary,
     ],
-    DownloadType.movies => const [browseGroupingMovies, browseGroupingLibrary],
+    DownloadType.movies => const [browseGroupingMovies, browseGroupingCollections, browseGroupingLibrary],
   };
 
   @override
@@ -543,7 +537,8 @@ class _DownloadsGridContentState extends State<_DownloadsGridContent>
   }
 
   /// The tab's items for the active grouping, filtered and sorted. The
-  /// library grouping works on the tab's own level — shows or movies.
+  /// collections and library groupings work on the tab's own level — shows or
+  /// movies.
   List<MediaItem> _items(DownloadProvider provider) {
     final raw = switch (widget.type) {
       DownloadType.tvShows => switch (selectedGrouping) {
@@ -553,7 +548,8 @@ class _DownloadsGridContentState extends State<_DownloadsGridContent>
       },
       DownloadType.movies => provider.downloadedMovies,
     };
-    return applyDownloadsOptions(provider, raw);
+    final items = applyDownloadsOptions(provider, raw);
+    return selectedGrouping == browseGroupingCollections ? groupDownloadsByCollection(provider, items) : items;
   }
 
   @override
