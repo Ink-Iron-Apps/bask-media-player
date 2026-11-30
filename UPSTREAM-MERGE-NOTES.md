@@ -46,13 +46,11 @@ Kept (upstream's version was declined, and its callers were adjusted):
   the reclaim pass are all local work and all interleaved. The cost is
   upstream's stacked multi-part downloads and its download-collections feature,
   which are not here; `downloads_options.dart`, `downloads_folder_actions.dart`
-  and the offline collection context menu were dropped with them. Dropping the
-  options surface was a mistake rather than a trade — it belonged to grouping,
-  sort and filter, not to collections — and it has since been restored; see
-  "Upstream screens the merge dropped" below. `downloads_folder_actions.dart`
-  and the context menu are still gone. The `DownloadCollections` tables are
-  still created by the migration, unused, so the feature can be picked up later
-  without another schema step.
+  and the offline collection context menu were dropped with them. All three
+  have since been restored — see "Upstream screens the merge dropped" below —
+  so what this fork actually gave up is upstream's stacked multi-part
+  downloads. The `DownloadCollections` tables the migration creates are in use
+  again.
 - **The theme system.** `ThemePalette` — a colour identity layered over
   light/dark/OLED — stays, and `ThemeMode` stays at four values. Upstream's
   supporter-gated preset themes, its custom-theme editor and its alternate app
@@ -168,14 +166,14 @@ options UI is back and wired into both grid tabs: sort, filters and grouping by
 shows, seasons, episodes or library, with the chips bar on desktop and TV and
 the sheet on mobile.
 
-Collections grouping is deliberately not offered yet. Folding is ported and
-tested in `DownloadProvider.groupDownloadsByCollection`, but opening a folder
-needs three more pieces the merge dropped: the offline mode of
-`collection_detail_screen.dart` (91 lines, and this fork has its own changes in
-that file to keep), `lib/utils/downloads_folder_actions.dart`, and
-`syncDownloadCollections` to fill `download_collections` when a server
-connects. Without the last one no folder would ever appear, so a partial port
-would only look finished.
+Collections grouping is restored too, with the three pieces a folder needs to
+be worth folding: `syncDownloadCollections` to fill `download_collections` when
+a server connects, `lib/utils/downloads_folder_actions.dart` for marking and
+deleting a folder's downloads, and the offline mode of
+`collection_detail_screen.dart` — ported line by line rather than taken whole,
+because this fork has its own changes in that file. The context menu's
+downloads-folder branch came back with them; the merge had left its doc
+comments in place with the code stripped out.
 
 **The theme screens** — not restored. `custom_theme_editor_screen.dart` and
 `theme_settings_screen.dart` are both gone from `lib/screens/settings/`, while
