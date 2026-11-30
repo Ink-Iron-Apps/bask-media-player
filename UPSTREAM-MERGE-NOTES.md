@@ -46,9 +46,13 @@ Kept (upstream's version was declined, and its callers were adjusted):
   the reclaim pass are all local work and all interleaved. The cost is
   upstream's stacked multi-part downloads and its download-collections feature,
   which are not here; `downloads_options.dart`, `downloads_folder_actions.dart`
-  and the offline collection context menu were dropped with them. The
-  `DownloadCollections` tables are still created by the migration, unused, so
-  the feature can be picked up later without another schema step.
+  and the offline collection context menu were dropped with them. Dropping the
+  options surface was a mistake rather than a trade — it belonged to grouping,
+  sort and filter, not to collections — and it has since been restored; see
+  "Upstream screens the merge dropped" below. `downloads_folder_actions.dart`
+  and the context menu are still gone. The `DownloadCollections` tables are
+  still created by the migration, unused, so the feature can be picked up later
+  without another schema step.
 - **The theme system.** `ThemePalette` — a colour identity layered over
   light/dark/OLED — stays, and `ThemeMode` stays at four values. Upstream's
   supporter-gated preset themes, its custom-theme editor and its alternate app
