@@ -1463,6 +1463,90 @@ void main() {
       expect(requests, isEmpty);
     });
 
+    testWidgets('toggleWatched marks an unwatched item without opening the menu', (tester) async {
+      final calls = <String>[];
+      final menuKey = await _pumpJellyfinItemMenu(
+        tester,
+        isAdministrator: false,
+        handler: (request) async {
+          calls.add('${request.method} ${request.url.path}');
+          return http.Response('{}', 200);
+        },
+        item: testMediaItem(
+          id: 'ep-watch-1',
+          backend: MediaBackend.jellyfin,
+          kind: MediaKind.episode,
+          title: 'Unwatched',
+          serverId: 'srv-1',
+        ),
+      );
+
+      await menuKey.currentState!.toggleWatched();
+      await tester.pumpAndSettle();
+
+      expect(calls.where((call) => call.startsWith('POST') && call.contains('PlayedItems')), hasLength(1));
+      expect(find.text(t.messages.markedAsWatched), findsOneWidget);
+      expect(
+        find.text(t.mediaMenu.markAsUnwatched),
+        findsNothing,
+        reason: 'the direct toggle must act, not present the menu it belongs to',
+      );
+    });
+
+    testWidgets('toggleWatched clears a watched item', (tester) async {
+      final calls = <String>[];
+      final menuKey = await _pumpJellyfinItemMenu(
+        tester,
+        isAdministrator: false,
+        handler: (request) async {
+          calls.add('${request.method} ${request.url.path}');
+          return http.Response('{}', 200);
+        },
+        item: testMediaItem(
+          id: 'ep-watch-2',
+          backend: MediaBackend.jellyfin,
+          kind: MediaKind.episode,
+          title: 'Watched',
+          serverId: 'srv-1',
+          viewCount: 1,
+        ),
+      );
+
+      await menuKey.currentState!.toggleWatched();
+      await tester.pumpAndSettle();
+
+      expect(calls.where((call) => call.startsWith('DELETE') && call.contains('PlayedItems')), hasLength(1));
+      expect(find.text(t.messages.markedAsUnwatched), findsOneWidget);
+    });
+
+    testWidgets('toggleWatched finishes a part-played item off rather than clearing it', (tester) async {
+      final calls = <String>[];
+      final menuKey = await _pumpJellyfinItemMenu(
+        tester,
+        isAdministrator: false,
+        handler: (request) async {
+          calls.add('${request.method} ${request.url.path}');
+          return http.Response('{}', 200);
+        },
+        item: testMediaItem(
+          id: 'ep-watch-3',
+          backend: MediaBackend.jellyfin,
+          kind: MediaKind.episode,
+          title: 'Halfway',
+          serverId: 'srv-1',
+          durationMs: 40 * 60 * 1000,
+          viewOffsetMs: 20 * 60 * 1000,
+        ),
+      );
+
+      await menuKey.currentState!.toggleWatched();
+      await tester.pumpAndSettle();
+
+      expect(calls.where((call) => call.startsWith('POST') && call.contains('PlayedItems')), hasLength(1));
+      expect(calls.where((call) => call.startsWith('DELETE')), isEmpty);
+      expect(find.text(t.messages.markedAsWatched), findsOneWidget);
+    });
+
     testWidgets('an item whose server has no client is never sent to another server', (tester) async {
       final requests = <Uri>[];
       final menuKey = await _pumpJellyfinItemMenu(

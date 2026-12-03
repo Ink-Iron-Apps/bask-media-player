@@ -2320,6 +2320,35 @@ void main() {
       expect(episodeRowWatched(tester, '2. Episode S1E2'), isTrue);
     });
 
+    testWidgets('the episodes heading marks the whole season in one press', (tester) async {
+      final show = buildShow();
+      final season1 = buildSeason(show, 1);
+      final season2 = buildSeason(show, 2);
+      final client = _FakeMediaServerClient(
+        show: show,
+        childrenByParent: {
+          show.id: [season1, season2],
+          season1.id: [buildEpisode(show, season1, 1), buildEpisode(show, season1, 2)],
+          season2.id: [buildEpisode(show, season2, 1)],
+        },
+      );
+
+      await pumpPhoneDetail(tester, client, season1);
+
+      expect(episodeRowWatched(tester, '1. Episode S1E1'), isFalse);
+
+      final markAll = find.byIcon(Symbols.done_all_rounded);
+      expect(markAll, findsOneWidget, reason: 'the episodes heading carries the season-wide mark');
+      await tester.tap(markAll);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(client.watchMarks, [(id: season1.id, watched: true)]);
+      expect(episodeRowWatched(tester, '1. Episode S1E1'), isTrue);
+      expect(episodeRowWatched(tester, '2. Episode S1E2'), isTrue);
+    });
+
     testWidgets('a container mark clears an episode row\'s progress', (tester) async {
       final show = buildShow();
       final season1 = buildSeason(show, 1);
@@ -2951,11 +2980,20 @@ class _FakeMediaServerClient implements MediaServerClient {
     Map<String, Map<String, dynamic>>? rawItems,
   }) : rawItems = rawItems ?? {};
 
+  /// Watch marks the screen asked for, newest last.
+  final watchMarks = <({String id, bool watched})>[];
+
   @override
   ServerId get serverId => ServerId('server_1');
 
   @override
   String? get serverName => 'Server';
+
+  @override
+  Future<void> markWatched(MediaItem item) async => watchMarks.add((id: item.id, watched: true));
+
+  @override
+  Future<void> markUnwatched(MediaItem item) async => watchMarks.add((id: item.id, watched: false));
 
   @override
   MediaBackend get backend => MediaBackend.jellyfin;

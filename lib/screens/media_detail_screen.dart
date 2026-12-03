@@ -674,6 +674,47 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     return changed ? updatedHubs : hubs;
   }
 
+  /// Marks or unmarks everything in this list in one press.
+  ///
+  /// The heading is where the eye already is when the job is "I watched this
+  /// season elsewhere", and the hero's watched icon sits among four others
+  /// where it reads as being about the poster rather than the episodes under
+  /// it. One mark on the season (or the show, when the server flattens its
+  /// episodes) reaches every descendant through the watch-state store, so
+  /// the rows below flip with it.
+  Widget _buildMarkAllWatchedButton(MediaItem subject) {
+    final watched = subject.isWatched;
+    return IconButton(
+      onPressed: () => unawaited(_toggleSubjectWatched(subject)),
+      icon: AppIcon(watched ? Symbols.remove_done_rounded : Symbols.done_all_rounded, fill: 1),
+      iconSize: 20,
+      visualDensity: VisualDensity.compact,
+      tooltip: watched ? t.tooltips.markAsUnwatched : t.tooltips.markAsWatched,
+    );
+  }
+
+  Future<void> _toggleSubjectWatched(MediaItem subject) async {
+    if (!_canUseDetail) return;
+    final watched = subject.isWatched;
+    try {
+      final outcome = await WatchActions.setWatched(context, subject, watched: !watched, offline: widget.isOffline);
+      if (!mounted || !_canUseDetail) return;
+      switch (outcome) {
+        case WatchMarkOutcome.queuedOffline:
+          showAppSnackBar(context, watched ? t.messages.markedAsUnwatchedOffline : t.messages.markedAsWatchedOffline);
+        case WatchMarkOutcome.marked:
+          _watchStateChanged = true;
+          showSuccessSnackBar(context, watched ? t.messages.markedAsUnwatched : t.messages.markedAsWatched);
+        case WatchMarkOutcome.skipped:
+          break;
+      }
+    } catch (e) {
+      if (mounted && _canUseDetail) {
+        showErrorSnackBar(context, t.messages.errorLoading(error: localizedErrorReason(e)));
+      }
+    }
+  }
+
   Future<void> _refreshItemInPlace(MediaItem source) async {
     if (!_canUseDetail) return;
     final serverId = source.serverId;
@@ -3542,7 +3583,18 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                 SizedBox(height: isTv ? 24 : 12),
                               ] else if ((isShow && _showEpisodesDirectly) || metadata.isSeason) ...[
                                 // Server says flatten — existing behavior unchanged
-                                Text(key: _seasonsSectionKey, t.libraries.groupings.episodes, style: sectionTitleStyle),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        key: _seasonsSectionKey,
+                                        t.libraries.groupings.episodes,
+                                        style: sectionTitleStyle,
+                                      ),
+                                    ),
+                                    _buildMarkAllWatchedButton(metadata),
+                                  ],
+                                ),
                                 const SizedBox(height: 12),
                                 if (_isLoadingSeasons || _isLoadingEpisodes)
                                   _sectionLoading
