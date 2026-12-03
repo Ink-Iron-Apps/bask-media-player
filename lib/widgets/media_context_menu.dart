@@ -325,6 +325,23 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     _showContextMenu(menuContext);
   }
 
+  /// Flip the item's watched state without opening the menu.
+  ///
+  /// The entry point for surfaces that offer watched state as a control of
+  /// its own — the episode row's watched badge — rather than leaving it
+  /// behind a long press. Routed here so those surfaces inherit the menu's
+  /// offline queueing, snackbars and refresh notification instead of
+  /// repeating them.
+  ///
+  /// A partially watched item counts as unwatched, so the first press
+  /// finishes it off, which is what a half-played episode in a list is
+  /// usually waiting for.
+  Future<void> toggleWatched() async {
+    final item = _mediaItem;
+    if (item == null) return;
+    await _handleSetWatched(context, item, watched: !item.isWatched);
+  }
+
   String? get _itemServerId => switch (widget.item) {
     MediaItem(:final serverId) => serverId,
     MediaPlaylist(:final serverId) => serverId,

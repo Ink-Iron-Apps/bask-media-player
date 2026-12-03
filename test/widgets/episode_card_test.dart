@@ -127,6 +127,95 @@ void main() {
 
     expect(find.byType(MediaProgressBar), findsOneWidget);
   });
+
+  testWidgets('an unwatched row offers the watched toggle in its corner', (tester) async {
+    await _pumpEpisodeCard(
+      tester,
+      testMediaItem(
+        id: 'toggle_unwatched',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        title: 'Not Yet Seen',
+        index: 1,
+        durationMs: 30 * 60 * 1000,
+      ),
+    );
+
+    expect(find.byTooltip(t.tooltips.markAsWatched), findsOneWidget);
+    expect(find.byTooltip(t.tooltips.markAsUnwatched), findsNothing);
+  });
+
+  testWidgets('a watched row offers the toggle the other way round', (tester) async {
+    await _pumpEpisodeCard(
+      tester,
+      testMediaItem(
+        id: 'toggle_watched',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        title: 'Seen It',
+        index: 2,
+        durationMs: 30 * 60 * 1000,
+        viewCount: 1,
+      ),
+    );
+
+    expect(find.byTooltip(t.tooltips.markAsUnwatched), findsOneWidget);
+    expect(find.byTooltip(t.tooltips.markAsWatched), findsNothing);
+  });
+
+  testWidgets('a part-played row offers to finish it, not to clear it', (tester) async {
+    await _pumpEpisodeCard(
+      tester,
+      testMediaItem(
+        id: 'toggle_partial',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        title: 'Halfway There',
+        index: 3,
+        durationMs: 40 * 60 * 1000,
+        viewOffsetMs: 20 * 60 * 1000,
+      ),
+    );
+
+    expect(find.byTooltip(t.tooltips.markAsWatched), findsOneWidget);
+  });
+
+  testWidgets('turning watched indicators off takes the toggle with them', (tester) async {
+    await SettingsService.instance.write(SettingsService.showWatchedIndicators, false);
+
+    await _pumpEpisodeCard(
+      tester,
+      testMediaItem(
+        id: 'toggle_hidden',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        title: 'Hidden State',
+        index: 4,
+        durationMs: 30 * 60 * 1000,
+      ),
+    );
+
+    expect(find.byTooltip(t.tooltips.markAsWatched), findsNothing);
+    expect(find.byTooltip(t.tooltips.markAsUnwatched), findsNothing);
+  });
+
+  testWidgets('TV keeps the row free of a toggle it cannot point at', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+
+    await _pumpEpisodeCard(
+      tester,
+      testMediaItem(
+        id: 'toggle_tv',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        title: 'On The Big Screen',
+        index: 5,
+        durationMs: 30 * 60 * 1000,
+      ),
+    );
+
+    expect(find.byTooltip(t.tooltips.markAsWatched), findsNothing);
+  });
 }
 
 Future<void> _pumpEpisodeCard(WidgetTester tester, MediaItem episode) async {

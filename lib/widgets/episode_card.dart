@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:bask/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import '../i18n/strings.g.dart';
 import '../focus/focus_theme.dart';
 import '../focus/focusable_wrapper.dart';
 import '../mixins/context_menu_tap_mixin.dart';
@@ -124,6 +126,7 @@ class _EpisodeCardState extends State<EpisodeCard> with ContextMenuTapMixin<Epis
 
   Widget _buildContent(BuildContext context, {required bool hideSpoilers}) {
     final episode = _effectiveEpisode(context);
+    final watchedToggle = _buildWatchedToggle(context, episode);
     final shouldBlur = hideSpoilers && episode.shouldHideSpoiler;
     final qualityLabels = [...buildMediaQualityLabels(episode), ?buildMediaSizeLabel(episode)];
 
@@ -214,8 +217,17 @@ class _EpisodeCardState extends State<EpisodeCard> with ContextMenuTapMixin<Epis
                           ),
 
                           Positioned.fill(
-                            child: WatchedIndicator(item: episode, size: WatchedIndicatorSize.compact),
+                            child: WatchedIndicator(
+                              item: episode,
+                              size: WatchedIndicatorSize.compact,
+                              // The toggle owns that corner where it is
+                              // offered, and reports the same state; where it
+                              // is not, the plain stamp still has to.
+                              showWatchedCheck: watchedToggle == null,
+                            ),
                           ),
+
+                          ?watchedToggle,
                         ],
                       ),
                     ),
@@ -308,6 +320,73 @@ class _EpisodeCardState extends State<EpisodeCard> with ContextMenuTapMixin<Epis
         ),
       ),
     );
+  }
+
+  /// The watched toggle in the thumbnail's top-right corner.
+  ///
+  /// Marking one episode watched used to mean opening it or finding the
+  /// long-press menu, so the badge that already reported watch state is now
+  /// the control for it: one press, either direction, from the season's
+  /// episode list. It routes through the row's context menu so the offline
+  /// queueing, the snackbar and the refresh are the menu's, not a second
+  /// copy of them.
+  ///
+  /// Left off TV, which has no pointer to put on a corner of a row and
+  /// reaches the same action by long-pressing the row itself. Hidden with
+  /// the watched indicators, since it is the one on this surface — a reader
+  /// who turned watch state off is not asking for a button that shows it.
+  Widget? _buildWatchedToggle(BuildContext context, MediaItem episode) {
+    if (PlatformDetector.isTV()) return null;
+    if (!SettingsService.instance.read(SettingsService.showWatchedIndicators)) return null;
+
+    // Read exactly as the press acts, so the ring and the tooltip can never
+    // promise one thing and do another. A part-played episode is unwatched
+    // here, so the first press finishes it off, which is what a half-watched
+    // row in a list is usually waiting for.
+    final watched = episode.isWatched;
+    final palette = tokens(context);
+
+    return Positioned(
+      top: 0,
+      right: 0,
+      child: Tooltip(
+        message: watched ? t.tooltips.markAsUnwatched : t.tooltips.markAsWatched,
+        // The row is one merged semantics node (see MergeSemantics above) and
+        // a second action inside it would collide; screen readers reach this
+        // action through the row's long-press menu.
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => unawaited(_toggleWatched()),
+            // Asymmetric: the badge stays in the corner it has always been
+            // in, and the slack grows inward to make the target pressable.
+            child: Padding(
+              padding: const EdgeInsets.only(top: 3, right: 3, bottom: 11, left: 11),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: watched ? palette.text : Colors.black.withValues(alpha: 0.55),
+                  shape: BoxShape.circle,
+                  border: watched ? null : Border.all(color: Colors.white.withValues(alpha: 0.7)),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 4)],
+                ),
+                // Watched fills the ring with the same check the indicator
+                // used to stamp here; unwatched leaves the ring empty, so
+                // the state still reads at a glance and the check never
+                // means anything but watched.
+                child: watched
+                    ? AppIcon(Symbols.check_rounded, fill: 1, size: 14, color: palette.bg)
+                    : const SizedBox.square(dimension: 14),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleWatched() async {
+    await contextMenuKey.currentState?.toggleWatched();
   }
 
   Widget _buildEpisodeThumbnail(MediaItem episode) {

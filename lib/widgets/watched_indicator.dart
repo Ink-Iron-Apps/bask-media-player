@@ -67,11 +67,18 @@ class WatchedIndicator extends StatelessWidget {
   /// visibility updates reactively with the caller's rebuilds.
   final bool? showUnwatchedCount;
 
+  /// Draws the watched checkmark. Pass `false` where the caller puts its own
+  /// control in that corner — the episode row's watched toggle, which has to
+  /// be pressable and so cannot be this plain stamp. The progress bars and
+  /// the unwatched-count pill are unaffected.
+  final bool showWatchedCheck;
+
   const WatchedIndicator({
     super.key,
     required this.item,
     this.size = WatchedIndicatorSize.standard,
     this.showUnwatchedCount,
+    this.showWatchedCheck = true,
   });
 
   @override
@@ -88,7 +95,7 @@ class WatchedIndicator extends StatelessWidget {
     return Stack(
       children: [
         // Watched checkmark
-        if (showWatched && item.isWatched && !hasActiveProgress)
+        if (showWatchedCheck && showWatched && item.isWatched && !hasActiveProgress)
           Positioned(
             top: size.checkInset,
             right: size.checkInset,
