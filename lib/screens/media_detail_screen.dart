@@ -4518,14 +4518,17 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     _tvDetailFocusedEpisode.value = null;
   }
 
+  /// The focused episode deliberately survives the action row taking focus:
+  /// the row acts on what the hero describes, so forgetting it on the way up
+  /// would leave Play and the watched toggle pointed at the show the moment
+  /// they became reachable. [_tvDetailActionRowHasFocus] still suppresses the
+  /// rail's own focus callbacks while the row holds focus.
   void _setTvDetailActionRowFocus(bool hasFocus) {
     _tvDetailActionRowHasFocus = hasFocus;
-    if (hasFocus) _clearTvDetailFocusedEpisode();
   }
 
   void _focusTvDetailActionRow() {
     _tvDetailActionRowHasFocus = true;
-    _clearTvDetailFocusedEpisode();
     _playButtonFocusNode.requestFocus();
   }
 
@@ -4962,6 +4965,19 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   /// focused episode, so Play must agree with what the hero describes (#2217);
   /// with nothing focused (and everywhere off TV) it is the on-deck episode.
   MediaItem? _showPlayEpisode() => _tvDetailFocusedEpisode.value ?? _onDeckEpisode;
+
+  /// The item the hero's watched toggle marks.
+  ///
+  /// The hero already describes the episode focused in a TV rail, and the rail
+  /// is a single focus node that cannot carry a per-card control, so this
+  /// button is the only way a remote has of marking one episode without
+  /// opening it. Off TV nothing is ever focused in a rail and this is the
+  /// page's own subject, unchanged. Resolved against the watch-state store so
+  /// the button reports the mark it just made rather than the rail's snapshot.
+  MediaItem _watchedToggleSubject(MediaItem metadata) {
+    final focused = _tvDetailFocusedEpisode.value;
+    return focused == null ? metadata : _fresh(focused);
+  }
 
   String _getPlayButtonLabel(MediaItem metadata) {
     // For TV shows - use compact S1E1 format
