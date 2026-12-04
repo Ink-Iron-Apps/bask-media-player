@@ -79,8 +79,19 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
           await _playFirstEpisode();
         }
       } else if (metadata.isSeason) {
-        // For seasons, play the first episode
-        if (_episodes.isNotEmpty) {
+        // A season's hero follows the rail's focused episode exactly as a
+        // show's does, so Play has to agree with it rather than restart the
+        // season from episode one.
+        final focused = _tvDetailFocusedEpisode.value;
+        if (focused != null) {
+          await navigateToVideoPlayerWithRefresh(
+            context,
+            metadata: focused,
+            isOffline: widget.isOffline,
+            onRefresh: _refreshWatchState,
+            isLaunchCurrent: () => _canUseDetail,
+          );
+        } else if (_episodes.isNotEmpty) {
           await navigateToVideoPlayerWithRefresh(
             context,
             metadata: _episodes.first,
@@ -301,11 +312,14 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
           )
         : null;
 
+    // The one action in this row that follows the rail instead of the page:
+    // see _watchedToggleSubject. Off TV it is the page subject either way.
+    final watchedSubject = _watchedToggleSubject(metadata);
     final watchedAction = FocusableAction(
       debugLabel: 'detail_watched',
-      onPressed: () => unawaited(_handleWatchedTogglePressed(metadata)),
+      onPressed: () => unawaited(_handleWatchedTogglePressed(watchedSubject)),
       builder: (context, state) =>
-          _buildWatchedToggleButton(metadata, actionButtonStyle, tvScale, showFocus: state.showFocus),
+          _buildWatchedToggleButton(watchedSubject, actionButtonStyle, tvScale, showFocus: state.showFocus),
     );
 
     // Watchlist toggle for the connected catalog sources (Trakt, MAL).
