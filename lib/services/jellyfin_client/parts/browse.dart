@@ -1842,6 +1842,58 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     return _pagedItems(response.data, offset: offset, requestedSize: pageSize, map: _mapItems);
   }
 
+  /// Ids per batched `/Items?Ids=` request. Item ids are 32-character GUIDs,
+  /// so 50 keeps the query string well under proxy URL limits.
+  static const int _personCharacterChunkSize = 50;
+
+  /// `People` is a [_detailFields] member and deliberately absent from list
+  /// calls (see [_baseBrowseFields]), so the character comes from a second
+  /// request that asks for nothing else. `GuestStar` counts as a credit here
+  /// exactly as it does in the item mapper: on an episode it is the normal
+  /// type for anyone outside the main cast, and dropping it would blank the
+  /// character on precisely the titles a guest appearance brings up.
+  @override
+  Future<Map<String, String>> fetchPersonCharacters(
+    String personId,
+    List<String> itemIds, {
+    AbortController? abort,
+  }) async {
+    if (itemIds.isEmpty) return const {};
+    final characters = <String, String>{};
+    for (var start = 0; start < itemIds.length; start += _personCharacterChunkSize) {
+      final end = start + _personCharacterChunkSize < itemIds.length
+          ? start + _personCharacterChunkSize
+          : itemIds.length;
+      final chunk = itemIds.sublist(start, end);
+      final response = await _http.get(
+        '/Items',
+        queryParameters: {
+          'userId': connection.userId,
+          'Ids': chunk.join(','),
+          'Fields': 'People',
+          'Limit': chunk.length.toString(),
+        },
+        abort: abort,
+      );
+      throwIfHttpError(response);
+      final rows = (response.data is Map<String, dynamic> ? response.data['Items'] : null);
+      if (rows is! List) continue;
+      for (final row in rows.whereType<Map<String, dynamic>>()) {
+        final itemId = row['Id'] as String?;
+        final cast = row['People'];
+        if (itemId == null || cast is! List) continue;
+        for (final credit in cast.whereType<Map<String, dynamic>>()) {
+          if (credit['Id'] != personId) continue;
+          if (credit['Type'] != 'Actor' && credit['Type'] != 'GuestStar') continue;
+          final character = (credit['Role'] as String?)?.trim();
+          if (character != null && character.isNotEmpty) characters[itemId] = character;
+          break;
+        }
+      }
+    }
+    return characters;
+  }
+
   /// Not cached: [fetchItem] is the single writer of this endpoint's cache
   /// row, and a person carries none of its detail fields.
   @override

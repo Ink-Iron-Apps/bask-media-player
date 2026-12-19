@@ -236,6 +236,12 @@ class MediaCard extends StatefulWidget {
   /// server/library footer. Continue Watching uses it to say a position was
   /// made on another device, which the item itself cannot know.
   final String? noteText;
+
+  /// Replaces the card's own metadata line, for a surface that knows something
+  /// about the item the item does not know about itself. A filmography uses it
+  /// for the character the person plays in this title: the card can read a
+  /// cast list, but only the page knows whose filmography it is.
+  final String? captionOverride;
   final EpisodePosterMode? episodePosterModeOverride;
   final bool fullBleedImage;
 
@@ -283,6 +289,7 @@ class MediaCard extends StatefulWidget {
     this.showServerName = false,
     this.libraryName,
     this.noteText,
+    this.captionOverride,
     this.episodePosterModeOverride,
     this.fullBleedImage = false,
     this.showTitleImplied = false,
@@ -519,6 +526,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
             showServerName: widget.showServerName,
             libraryName: widget.libraryName,
             noteText: widget.noteText,
+            captionOverride: widget.captionOverride,
             episodePosterModeOverride: widget.episodePosterModeOverride,
             cardShapeOverride: widget.cardShapeOverride,
             catalogItem: _catalogItem,
@@ -745,7 +753,9 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
                     style: MediaCard._gridTitleStyle,
                   ),
                 ),
-              if (item is MediaPlaylist)
+              if (widget.captionOverride case final character?)
+                _MediaCardHelpers._caption(context, character)
+              else if (item is MediaPlaylist)
                 _MediaCardHelpers.buildPlaylistMeta(context, item)
               else if (item is MediaItem)
                 _MediaCardHelpers.buildMetadataSubtitle(
@@ -780,6 +790,7 @@ class _MediaCardList extends StatelessWidget {
   final bool showServerName;
   final String? libraryName;
   final String? noteText;
+  final String? captionOverride;
   final EpisodePosterMode? episodePosterModeOverride;
   final CardShape? cardShapeOverride;
   final bool enableDetailLinks;
@@ -798,6 +809,7 @@ class _MediaCardList extends StatelessWidget {
     this.showServerName = false,
     this.libraryName,
     this.noteText,
+    this.captionOverride,
     this.episodePosterModeOverride,
     this.cardShapeOverride,
     this.catalogItem,
@@ -856,6 +868,7 @@ class _MediaCardList extends StatelessWidget {
   }
 
   String? _buildSubtitleText() {
+    if (captionOverride case final character?) return character;
     if (item is MediaPlaylist) {
       return null;
     } else if (item is MediaItem) {
