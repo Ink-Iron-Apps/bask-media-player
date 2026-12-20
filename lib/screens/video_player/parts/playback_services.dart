@@ -471,11 +471,11 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
       );
     }
 
-    // A video with no subtitles at all is the one case where the app can pick
-    // a subtitle without guessing: an OpenSubtitles hash match is timed to
-    // this exact file. Fire-and-forget and once per item — the server fetches
-    // asynchronously and the stream appears on a later metadata read, so the
-    // next playback picks it up through normal track selection.
+    // An OpenSubtitles hash match is timed to this exact file, which is the
+    // one case where the app can pick a subtitle without guessing — including
+    // for a video that already has one, since a sidecar cut for another
+    // release is the case the viewer otherwise corrects by hand every time.
+    // Fire-and-forget and once per item.
     if (mediaInfo != null && mediaClient is PlexClient && !_isOfflinePlayback) {
       final languageCode = resolveSubtitleSearchLanguageCode(
         savedLanguageCode: SettingsService.instance.read(SettingsService.subtitleSearchLanguage),
@@ -486,10 +486,10 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
         systemLocale: PlatformDispatcher.instance.locale,
       );
       unawaited(
-        ExactSubtitleFetcher.fetchIfMissing(
+        _applyExactSubtitleMatch(
           metadata: metadata,
           client: mediaClient,
-          hasSubtitleTracks: mediaInfo.subtitleTracks.isNotEmpty,
+          subtitleTracks: mediaInfo.subtitleTracks,
           languageCode: languageCode,
         ),
       );
@@ -508,6 +508,83 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
       }
       unawaited(TrackerCoordinator.instance.startPlayback(metadata, mediaClient, isLive: widget.isLive));
     }
+  }
+
+  /// How long to wait for a requested subtitle to land, and how often to look.
+  /// Plex's fetch is asynchronous: the request returns at once and the stream
+  /// appears in metadata seconds later. The same budget the search sheet uses.
+  static const Duration _exactSubtitlePollInterval = Duration(seconds: 2);
+  static const Duration _exactSubtitlePollBudget = Duration(seconds: 15);
+
+  /// Search for a subtitle cut for this exact file and, if the viewer is
+  /// already reading subtitles, put it on screen in place of the one they
+  /// have.
+  ///
+  /// Only ever switches when a source subtitle is currently selected.
+  /// Subtitles that are off are off on purpose, and a hash match is not a
+  /// reason to turn them on behind the viewer; the fetched file still lands in
+  /// the library and is there to pick.
+  Future<void> _applyExactSubtitleMatch({
+    required MediaItem metadata,
+    required PlexClient client,
+    required List<MediaSubtitleTrack> subtitleTracks,
+    required String languageCode,
+  }) async {
+    final itemKey = metadata.globalKey;
+    bool stillPlayingThisItem() => mounted && !_shuttingDown && _currentMetadata.globalKey == itemKey;
+
+    final outcome = await ExactSubtitleFetcher.fetchExactMatch(
+      metadata: metadata,
+      client: client,
+      subtitleTracks: subtitleTracks,
+      languageCode: languageCode,
+    );
+    if (!stillPlayingThisItem()) return;
+
+    switch (outcome.match) {
+      case ExactSubtitleMatch.none:
+        return;
+      case ExactSubtitleMatch.present:
+        final streamId = outcome.presentStreamId;
+        if (streamId != null) await _selectExactSubtitle(streamId, stillPlayingThisItem);
+      case ExactSubtitleMatch.requested:
+        final existingIds = subtitleTracks.map((track) => track.id).toSet();
+        final deadline = DateTime.now().add(_exactSubtitlePollBudget);
+        while (stillPlayingThisItem() && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(_exactSubtitlePollInterval);
+          if (!stillPlayingThisItem()) return;
+          try {
+            // forceRefresh: playback start left a fresh /library/metadata row
+            // in the cache, so a cache-eligible read would never see the new
+            // stream.
+            final data = await client.getVideoPlaybackData(
+              metadata.id,
+              position: player?.state.position ?? Duration.zero,
+              forceRefresh: true,
+            );
+            if (!stillPlayingThisItem()) return;
+            final tracks = data.mediaInfo?.subtitleTracks;
+            if (tracks == null) continue;
+            final fetched = ExactSubtitleFetcher.newExternalTrack(tracks, existingIds);
+            if (fetched == null) continue;
+            await _selectExactSubtitle(fetched.id, stillPlayingThisItem);
+            return;
+          } catch (e) {
+            appLogger.w('Exact-match subtitle poll failed', error: e);
+          }
+        }
+        appLogger.i('The exact-match subtitle for ${metadata.displayTitle} did not arrive in time');
+    }
+  }
+
+  /// Point playback at [streamId], unless subtitles are off or it is already
+  /// the one showing.
+  Future<void> _selectExactSubtitle(int streamId, bool Function() stillPlayingThisItem) async {
+    final selected = _playbackSession?.subtitleSelection.primarySourceStreamId;
+    if (!ExactSubtitleFetcher.shouldSwitchTo(selectedSourceStreamId: selected, exactStreamId: streamId)) return;
+    if (!stillPlayingThisItem()) return;
+    final outcome = await _switchPlaybackSource(newSubtitleChoice: PlaybackSourceSubtitleChoice.source(streamId));
+    appLogger.i('Switched to the exact-match subtitle $streamId: ${outcome.name}');
   }
 
   /// Media controls metadata. Fire-and-forget — the OS plugin downloads the

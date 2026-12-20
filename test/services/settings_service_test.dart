@@ -318,6 +318,42 @@ void main() {
       settings = await SettingsService.getInstance();
       expect(settings.read(SettingsService.defaultPlaybackSpeed), 1.25);
     });
+
+    test('the sync-offset default moving to per title clears what Everywhere left behind', () async {
+      // An install that never chose a scope ran under Everywhere and kept
+      // whatever the last correction left. Under the new default those values
+      // would become the fallback for every untuned title, which is the
+      // behaviour the change exists to end.
+      resetSharedPreferencesForTest(
+        initialAsync: {
+          SettingsService.subtitleSyncOffset.key: 2500,
+          SettingsService.audioSyncOffset.key: -400,
+          SettingsService.subtitleSpeed.key: 0.959,
+        },
+      );
+      var settings = await SettingsService.getInstance();
+
+      expect(settings.read(SettingsService.subtitleSyncOffset), 0);
+      expect(settings.read(SettingsService.audioSyncOffset), 0);
+      expect(settings.read(SettingsService.subtitleSpeed), 1.0);
+
+      // Once only: a fallback value written later (an item with no title
+      // identity) must survive every launch after it.
+      await settings.write(SettingsService.subtitleSyncOffset, 1200);
+      BaseSharedPreferencesService.resetForTesting();
+      SettingsService.resetForTesting();
+      settings = await SettingsService.getInstance();
+      expect(settings.read(SettingsService.subtitleSyncOffset), 1200);
+    });
+
+    test('a scope the viewer chose themselves keeps the values chosen under it', () async {
+      resetSharedPreferencesForTest(
+        initialAsync: {SettingsService.syncOffsetScope.key: 'global', SettingsService.subtitleSyncOffset.key: 2500},
+      );
+      final settings = await SettingsService.getInstance();
+
+      expect(settings.read(SettingsService.subtitleSyncOffset), 2500);
+    });
   });
 
   group('SettingsService music quality', () {

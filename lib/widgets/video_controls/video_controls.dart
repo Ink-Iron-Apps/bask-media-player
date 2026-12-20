@@ -3,6 +3,7 @@ import '../../media/transcode_explanation.dart';
 import 'dart:async' show StreamSubscription, Timer, unawaited;
 import 'dart:io' show Platform;
 
+import '../../services/exact_subtitle_fetcher.dart';
 import '../../services/video_equalizer.dart';
 import '../../utils/orientation_helper.dart';
 import '../../media/ids.dart';
@@ -156,14 +157,6 @@ List<MediaSubtitleTrack> selectableSourceSubtitleTracks(
         return CodecUtils.isTranscodableSubtitleCodec(track.codec);
       })
       .toList(growable: false);
-}
-
-@visibleForTesting
-MediaSubtitleTrack? findNewExternalSubtitleTrack(List<MediaSubtitleTrack> tracks, Set<int> existingSourceIds) {
-  for (final track in tracks) {
-    if (track.isExternal && !existingSourceIds.contains(track.id)) return track;
-  }
-  return null;
 }
 
 @visibleForTesting

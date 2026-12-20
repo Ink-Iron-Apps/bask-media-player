@@ -1,10 +1,24 @@
 import '../media/media_item.dart';
+import '../media/media_source_info.dart';
 import '../models/plex/plex_subtitle_search_result.dart';
 import '../utils/app_logger.dart';
 import 'plex_client.dart';
 import 'settings_service.dart';
 
-/// Fetches a subtitle timed to this exact file, for a video that has none.
+/// What the search found for an item, and what the caller should do with it.
+enum ExactSubtitleMatch {
+  /// No hash match on offer, or the search did not run. Nothing to apply.
+  none,
+
+  /// A download was requested. The server fetches asynchronously, so the new
+  /// stream appears on a later metadata read, not in this reply.
+  requested,
+
+  /// The library already holds the hash match.
+  present,
+}
+
+/// Fetches a subtitle timed to this exact file.
 ///
 /// Only a hash match qualifies. OpenSubtitles' moviehash says the subtitle was
 /// authored against a file with this file's hash, so it cannot drift; a merely
@@ -12,42 +26,62 @@ import 'settings_service.dart';
 /// a film, which is worse than showing nothing. When there is no hash match
 /// this does nothing and leaves the choice to the user, who can still search
 /// by hand and judge the results.
+///
+/// A file that already carries a subtitle is still worth searching. The common
+/// library has a sidecar beside nearly every video, and a sidecar authored for
+/// another release is exactly the case the viewer ends up correcting by hand:
+/// it was there, so nothing offered to replace it. A hash match is objective
+/// evidence that a better file exists, and it is the only evidence strong
+/// enough to act on without asking.
 class ExactSubtitleFetcher {
   ExactSubtitleFetcher._();
 
-  /// Keys already attempted this session, so a title with no exact match is
-  /// asked about once rather than on every replay.
+  /// Keys already attempted this session, so a title is searched once rather
+  /// than on every replay.
   static final Set<String> _attempted = <String>{};
 
   static void resetForTesting() => _attempted.clear();
 
-  /// Returns true when a subtitle was requested from the server.
+  /// Look for a subtitle cut for this exact file, and fetch it if it is not
+  /// already in the library.
   ///
-  /// The server downloads asynchronously and the new stream appears on a later
-  /// metadata read, so this deliberately does not wait for it or try to select
-  /// it: the next playback of the item picks it up through the normal
-  /// track-selection path.
-  static Future<bool> fetchIfMissing({
+  /// [subtitleTracks] are the item's current source subtitles, used to find
+  /// the local stream when the provider reports the hash match as already
+  /// downloaded. Selecting it is the caller's job: this has no player.
+  static Future<({ExactSubtitleMatch match, int? presentStreamId})> fetchExactMatch({
     required MediaItem metadata,
     required PlexClient client,
-    required bool hasSubtitleTracks,
+    required List<MediaSubtitleTrack> subtitleTracks,
     required String languageCode,
     SettingsService? settingsOverride,
   }) async {
-    if (hasSubtitleTracks) return false;
+    const nothing = (match: ExactSubtitleMatch.none, presentStreamId: null);
 
     final settings = settingsOverride ?? SettingsService.instanceOrNull;
-    if (settings == null || !settings.read(SettingsService.autoFetchExactSubtitles)) return false;
+    if (settings == null || !settings.read(SettingsService.autoFetchExactSubtitles)) return nothing;
 
     final key = metadata.globalKey;
-    if (!_attempted.add(key)) return false;
+    if (!_attempted.add(key)) return nothing;
 
     try {
       final results = await client.searchSubtitles(metadata.id, language: languageCode);
-      final exact = results.where((result) => result.perfectMatch).firstOrNull;
+      final exact = exactMatchIn(results);
       if (exact == null) {
         appLogger.d('No exact-match subtitle for ${metadata.displayTitle}');
-        return false;
+        return nothing;
+      }
+
+      // The provider says the library already has this one. Downloading it
+      // again would leave two copies of the same subtitle on the item, so the
+      // most that is wanted here is to point playback at the copy that exists.
+      if (exact.downloaded) {
+        final present = localTrackFor(exact, subtitleTracks);
+        appLogger.i(
+          present == null
+              ? 'Exact-match subtitle for ${metadata.displayTitle} is already downloaded, but no local stream matches it'
+              : 'Exact-match subtitle for ${metadata.displayTitle} is already in the library',
+        );
+        return (match: ExactSubtitleMatch.present, presentStreamId: present?.id);
       }
 
       final requested = await client.downloadSubtitle(
@@ -59,20 +93,59 @@ class ExactSubtitleFetcher {
         forced: exact.forced,
         providerTitle: exact.providerTitle ?? '',
       );
-      if (requested) {
-        appLogger.i('Requested an exact-match subtitle for ${metadata.displayTitle}');
-      }
-      return requested;
+      if (!requested) return nothing;
+      appLogger.i('Requested an exact-match subtitle for ${metadata.displayTitle}');
+      return (match: ExactSubtitleMatch.requested, presentStreamId: null);
     } catch (e, stackTrace) {
-      // Best-effort by design: a video with no subtitles is the state we were
-      // already in, so a failure here costs nothing and must not touch
+      // Best-effort by design: the subtitle the viewer already has is the
+      // state we were in, so a failure here costs nothing and must not touch
       // playback.
       appLogger.d('Exact-match subtitle fetch failed', error: e, stackTrace: stackTrace);
-      return false;
+      return nothing;
     }
   }
 
   /// Visible for the search sheet's own ranking, which applies the same rule.
   static PlexSubtitleSearchResult? exactMatchIn(List<PlexSubtitleSearchResult> results) =>
       results.where((result) => result.perfectMatch).firstOrNull;
+
+  /// Whether playback should be moved onto the hash match [exactStreamId].
+  ///
+  /// [selectedSourceStreamId] is the source subtitle on screen now, or null
+  /// when subtitles are off. Off stays off: subtitles are off on purpose, and
+  /// a hash match is not a reason to turn them on behind the viewer — the
+  /// fetched file is in the library and is there to pick. Already showing it
+  /// stays too, since a source switch restarts the stream and the viewer would
+  /// pay a visible hiccup for no change.
+  static bool shouldSwitchTo({required int? selectedSourceStreamId, required int exactStreamId}) =>
+      selectedSourceStreamId != null && selectedSourceStreamId != exactStreamId;
+
+  /// The first external track in [tracks] that is not in [existingSourceIds].
+  ///
+  /// A fetched subtitle is identified by being new: the request names a
+  /// provider result whose id is minted per search and never appears in the
+  /// library, so the only way to recognise what arrived is to compare against
+  /// the streams that were there before asking.
+  static MediaSubtitleTrack? newExternalTrack(List<MediaSubtitleTrack> tracks, Set<int> existingSourceIds) {
+    for (final track in tracks) {
+      if (track.isExternal && !existingSourceIds.contains(track.id)) return track;
+    }
+    return null;
+  }
+
+  /// The local stream holding [result], or null when none of [tracks] is it.
+  ///
+  /// Plex names a fetched subtitle's stream after the release it came from,
+  /// which is the same string the search result carries, and that is the only
+  /// link between the two: the search result's own id is minted per search and
+  /// does not survive into the library.
+  static MediaSubtitleTrack? localTrackFor(PlexSubtitleSearchResult result, List<MediaSubtitleTrack> tracks) {
+    final wanted = result.title?.trim().toLowerCase();
+    if (wanted == null || wanted.isEmpty) return null;
+    for (final track in tracks) {
+      if (!track.isExternal) continue;
+      if (track.title?.trim().toLowerCase() == wanted) return track;
+    }
+    return null;
+  }
 }
