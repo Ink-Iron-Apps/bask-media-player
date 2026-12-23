@@ -448,6 +448,24 @@ abstract class MediaServerClient {
   /// Page through media featuring a specific person/actor.
   Future<LibraryPage<MediaItem>> fetchPersonMediaPage(String personId, {int? start, int? size, AbortController? abort});
 
+  /// The character [personId] is credited as in each of [itemIds], keyed by
+  /// item id. Items the person is not credited as an actor in, and items whose
+  /// credit names no character, are left out rather than mapped to an empty
+  /// string.
+  ///
+  /// Separate from [fetchPersonMediaPage] because neither backend names the
+  /// character on a list row: Plex puts `Role` children on a detail row only,
+  /// and Jellyfin/Emby gate `People` behind a field selection heavy enough
+  /// that asking for it on every library page cost seconds on small servers.
+  /// Asking afterwards, per page of filmography, keeps that cost off the first
+  /// paint and off every other list in the app. One request per page covers
+  /// the whole page in both dialects.
+  ///
+  /// The default is empty: a backend that cannot name characters reports none
+  /// rather than failing, and the filmography simply shows no character line.
+  Future<Map<String, String>> fetchPersonCharacters(String personId, List<String> itemIds, {AbortController? abort}) =>
+      Future.value(const {});
+
   /// Biography, birth and death dates, and birthplace of the person
   /// [fetchPersonMediaPage] takes [personId] for. Fields the server has
   /// nothing for stay null; offline, the result is [MediaPersonDetails.empty].

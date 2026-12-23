@@ -642,7 +642,7 @@
     "content": "Content",
     "subtitlesAndConfig": "Subtitles & Configuration",
     "autoFetchSubtitles": "Fetch a Matching Subtitle",
-    "autoFetchSubtitlesDescription": "When a video has no subtitles, download the one timed to this exact file, if the provider has it",
+    "autoFetchSubtitlesDescription": "Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release",
     "subtitleSearchLanguage": "Subtitle Search Language",
     "subtitleSearchLanguageDescription": "The language to look for when searching or fetching subtitles",
     "subtitleSearchLanguageAutomatic": "Follow the account, then the device",

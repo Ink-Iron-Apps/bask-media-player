@@ -51,6 +51,10 @@ class FocusableMediaCard extends StatefulWidget {
   /// Show server name in list view (multi-server)
   final bool showServerName;
 
+  /// Replaces the card's own metadata line; see [MediaCard.captionOverride].
+  /// A filmography passes the character the page's person plays in this title.
+  final String? captionOverride;
+
   /// Library name to attribute the item with in list view, resolved by the
   /// caller (see `LibrariesProvider.libraryLabelFor`). Null renders nothing.
   final String? libraryName;
@@ -104,6 +108,7 @@ class FocusableMediaCard extends StatefulWidget {
     this.fullBleedImage = false,
     this.cardShapeOverride,
     this.showServerName = false,
+    this.captionOverride,
     this.libraryName,
     this.disableScale = false,
     this.focusNode,
@@ -150,6 +155,7 @@ class _FocusableMediaCardState extends State<FocusableMediaCard> {
       child: MediaCard(
         key: _mediaCardKey,
         item: widget.item,
+        captionOverride: widget.captionOverride,
         semanticValue: widget.semanticValue,
         onRefresh: widget.onRefresh,
         onRemoveFromContinueWatching: widget.onRemoveFromContinueWatching,

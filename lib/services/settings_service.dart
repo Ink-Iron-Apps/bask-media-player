@@ -251,6 +251,7 @@ const String _legacyAutoSkipCreditsKey = 'auto_skip_credits';
 const String _legacyAudioDownmixKey = 'audio_downmix';
 const String _legacyDeinterlaceKey = 'deinterlace';
 const String _playerScopeGlobalsResetKey = 'player_scope_globals_reset';
+const String _syncOffsetScopeDefaultResetKey = 'sync_offset_scope_default_reset';
 
 /// Migrates from the legacy enum-string format and clamps to 1..5.
 class _LibraryDensityPref extends Pref<int> {
@@ -711,13 +712,17 @@ class SettingsService extends BaseSharedPreferencesService {
   );
   static const subtitleSearchLanguage = NullableStringPref('subtitle_search_language');
 
-  /// Fetch a hash-matched subtitle for a video that has none.
+  /// Fetch a hash-matched subtitle, and prefer it to the one in hand.
   ///
   /// Only an exact match is taken: OpenSubtitles' moviehash says the subtitle
   /// was timed against this file, so it cannot drift. A merely high-scoring
   /// subtitle for another release can be minutes out by the end of a film,
   /// which is worse than no subtitle at all.
-  static const autoFetchExactSubtitles = BoolPref('auto_fetch_exact_subtitles');
+  ///
+  /// On by default. The rule it applies has no judgement in it — the provider
+  /// either states the subtitle was cut for this file or it does not — so the
+  /// only thing an off switch bought was the chore it exists to remove.
+  static const autoFetchExactSubtitles = BoolPref('auto_fetch_exact_subtitles', defaultValue: true);
   static const volume = DoublePref('volume', defaultValue: 100.0);
 
   /// Pins the player to landscape. Off by default so the picture follows the
@@ -1162,7 +1167,16 @@ class SettingsService extends BaseSharedPreferencesService {
 
   /// One scope for both sync offsets: they are tuned together and a user who
   /// wants per-title subtitle offsets wants per-title audio offsets too.
-  static final syncOffsetScope = PlayerSettingScopePref('sync_offset_scope', [audioSyncOffset, subtitleSyncOffset]);
+  /// Per title by default, unlike the other scoped player settings. A sync
+  /// offset or a subtitle rate describes one subtitle file's relationship to
+  /// one video; applied to the next film it is not a preference carried over
+  /// but a correct subtitle pushed out of sync, so every fix made the next
+  /// title need one too.
+  static final syncOffsetScope = PlayerSettingScopePref('sync_offset_scope', [
+    audioSyncOffset,
+    subtitleSyncOffset,
+    subtitleSpeed,
+  ], defaultValue: PlayerSettingScope.title);
   static final displaySwitchDelay = IntPref('display_switch_delay', transform: (v) => v.clamp(0, 10));
 
   static ThemeMode _tvAwareThemeModeDefault() => PlatformDetector.isTV() ? ThemeMode.oled : ThemeMode.system;
@@ -1378,6 +1392,7 @@ class SettingsService extends BaseSharedPreferencesService {
     // dropped rather than carried over, and nothing reads the old key.
     await prefs.remove(_legacyUseExoPlayerKey);
     await _resetGlobalsOfKeyedPlayerScopes();
+    await _resetSyncOffsetGlobalsForTitleDefault();
 
     // The custom relay of Bask's former Watch Together protocol: no Open
     // Watch Party relay answers there.
@@ -1402,6 +1417,20 @@ class SettingsService extends BaseSharedPreferencesService {
       if (read(scope).keysEntries) await scope.resetGlobals(this);
     }
     await prefs.setBool(_playerScopeGlobalsResetKey, true);
+  }
+
+  /// One-time repair for the sync-offset scope default moving to per title.
+  ///
+  /// An install that never chose a scope ran under Everywhere, so it carries
+  /// whatever offset and subtitle rate the last correction left. Under the new
+  /// default those values become the fallback for every title with no entry of
+  /// its own — the exact behaviour the change exists to end — so they are
+  /// cleared once. A scope the user set themselves is left alone, along with
+  /// the values they chose under it.
+  Future<void> _resetSyncOffsetGlobalsForTitleDefault() async {
+    if (prefs.containsKey(_syncOffsetScopeDefaultResetKey)) return;
+    if (!prefs.containsKey(syncOffsetScope.key)) await syncOffsetScope.resetGlobals(this);
+    await prefs.setBool(_syncOffsetScopeDefaultResetKey, true);
   }
 
   /// Raises [UnreadableSensitivePreferenceException] if any stored credential

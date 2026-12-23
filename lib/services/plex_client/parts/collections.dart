@@ -250,6 +250,45 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     );
   }
 
+  /// Plex names the character only on a detail row, where the cast arrives as
+  /// `Role` children. Batched exactly as [fetchCollectionMemberships] batches
+  /// its own detail lookup, so a filmography of any size costs one request per
+  /// [_membershipLookupChunkSize] titles rather than one per title.
+  @override
+  Future<Map<String, String>> fetchPersonCharacters(
+    String personId,
+    List<String> itemIds, {
+    AbortController? abort,
+  }) async {
+    if (itemIds.isEmpty) return const {};
+    final characters = <String, String>{};
+    for (var start = 0; start < itemIds.length; start += _membershipLookupChunkSize) {
+      final end = start + _membershipLookupChunkSize < itemIds.length
+          ? start + _membershipLookupChunkSize
+          : itemIds.length;
+      final chunk = itemIds.sublist(start, end);
+      final response = await _getWithFailover(
+        '/library/metadata/${chunk.join(',')}',
+        queryParameters: _buildPaginationParams(0, chunk.length),
+        abort: abort,
+      );
+      final rows = _getMediaContainer(response)?['Metadata'];
+      if (rows is! List) continue;
+      for (final row in rows.whereType<Map<String, dynamic>>()) {
+        final itemId = row['ratingKey']?.toString();
+        final cast = row['Role'];
+        if (itemId == null || cast is! List) continue;
+        for (final credit in cast.whereType<Map<String, dynamic>>()) {
+          if (credit['id']?.toString() != personId) continue;
+          final character = credit['role']?.toString().trim();
+          if (character != null && character.isNotEmpty) characters[itemId] = character;
+          break;
+        }
+      }
+    }
+    return characters;
+  }
+
   @override
   Future<MediaPersonDetails> fetchPersonDetails(String personId, {AbortController? abort}) async {
     final accountToken = plexAccountToken;

@@ -226,4 +226,37 @@ void main() {
       expect(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.playbackSpeed, movie(id: 'movie-new')), 3.0);
     });
   });
+
+  group('sync offsets and subtitle rate', () {
+    // These describe one subtitle file against one video, not a taste. Carried
+    // to the next title they do not express a preference, they put a correct
+    // subtitle out of sync — so every correction made the following title need
+    // one of its own, which is the complaint this default answers.
+    test('are kept per title by default, not applied to everything', () async {
+      expect(settings.read(SettingsService.syncOffsetScope), PlayerSettingScope.title);
+
+      await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, movie(id: 'movie-1'), 2500);
+      await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSpeed, movie(id: 'movie-1'), 0.959);
+
+      expect(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, movie(id: 'movie-1')), 2500);
+      expect(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, movie(id: 'movie-2')), 0);
+      expect(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSpeed, movie(id: 'movie-2')), 1.0);
+      expect(settings.prefs.containsKey(SettingsService.subtitleSyncOffset.key), isFalse);
+    });
+
+    test('an audio delay set on one episode stays on that show', () async {
+      await ScopedPlayerPrefs.write(ScopedPlayerPrefs.audioSyncOffset, episode(series: 'show-1'), -400);
+
+      expect(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.audioSyncOffset, episode(id: 'ep-9', series: 'show-1')), -400);
+      expect(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.audioSyncOffset, episode(series: 'show-2')), 0);
+    });
+
+    test('switching to Everywhere restores the old carry-everything behaviour', () async {
+      await settings.write(SettingsService.syncOffsetScope, PlayerSettingScope.global);
+
+      await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, movie(id: 'movie-1'), 2500);
+
+      expect(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, movie(id: 'movie-2')), 2500);
+    });
+  });
 }

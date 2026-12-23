@@ -65,6 +65,17 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   static const double _biographyMaxWidth = 800;
 
   final AbortController _detailsAbort = AbortController();
+  final AbortController _charactersAbort = AbortController();
+
+  /// Character per item id, filled in per page after the page itself renders.
+  /// An item absent from the map is one whose character has not arrived or
+  /// whose credit names none; either way the card keeps its own metadata line.
+  final Map<String, String> _characters = {};
+
+  /// Item ids already asked about, so a page that loads twice — a re-render,
+  /// an eviction and refetch — does not ask again.
+  final Set<String> _charactersRequested = {};
+
   late final FocusNode _biographyFocusNode = FocusNode(debugLabel: 'person_biography');
   MediaPersonDetails _details = MediaPersonDetails.empty;
 
@@ -99,6 +110,7 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   @override
   void dispose() {
     _detailsAbort.abort();
+    _charactersAbort.abort();
     _biographyFocusNode.dispose();
     disposePagination();
     disposeFocusResources();
@@ -157,6 +169,37 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   @override
   Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) {
     return _mediaClient.fetchPersonMediaPage(widget.personId, start: start, size: size, abort: abort);
+  }
+
+  /// Neither backend names the character on a list row, so each page's cards
+  /// appear first and name their character a moment later. Fetched per page
+  /// rather than per card: one request covers a whole page, where one per card
+  /// would be a request per poster.
+  @override
+  void onPageLoaded(int start, List<MediaItem> pageItems) {
+    super.onPageLoaded(start, pageItems);
+    final pending = [
+      for (final item in pageItems)
+        if (_charactersRequested.add(item.id)) item.id,
+    ];
+    if (pending.isEmpty) return;
+    unawaited(_loadCharacters(pending));
+  }
+
+  /// Best-effort, like the biography: a filmography whose characters cannot be
+  /// read is still a filmography, so a failure leaves the cards as they are
+  /// rather than showing an error over the grid.
+  Future<void> _loadCharacters(List<String> itemIds) async {
+    final client = _mediaClientOrNull;
+    if (client == null) return;
+    try {
+      final characters = await client.fetchPersonCharacters(widget.personId, itemIds, abort: _charactersAbort);
+      if (!mounted || characters.isEmpty) return;
+      setState(() => _characters.addAll(characters));
+    } catch (error, stackTrace) {
+      if (_charactersAbort.isAborted) return;
+      appLogger.w('Characters unavailable for ${widget.actorName}', error: error, stackTrace: stackTrace);
+    }
   }
 
   @override
@@ -291,6 +334,7 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
             onRefresh: updateItem,
             onSkeletonVisible: (index) => ensureIndexLoaded(index, pageSize: _pageSize),
             onFirstRowNavigateUp: _biographyExpandable ? _focusBiography : null,
+            captionFor: (item) => _characters[item.id],
           ),
       ],
     );

@@ -3893,6 +3893,74 @@ void main() {
       expect(captured!.queryParameters['ImageTypeLimit'], '3');
     });
 
+    test('fetchPersonCharacters asks only for People and matches the credit by id', () async {
+      Uri? captured;
+      final scoped = JellyfinClient.forTesting(
+        connection: _conn(),
+        httpClient: MockClient((req) async {
+          captured = req.url;
+          return jsonResponse({
+            'Items': [
+              {
+                'Id': 'movie-1',
+                'People': [
+                  {'Id': 'other-person', 'Name': 'Someone Else', 'Role': 'Not This One', 'Type': 'Actor'},
+                  {'Id': 'person-1', 'Name': 'The Actor', 'Role': 'Captain Nemo', 'Type': 'Actor'},
+                ],
+              },
+              // A guest appearance is the normal credit type outside an
+              // episode's main cast, so it has to count as one.
+              {
+                'Id': 'episode-1',
+                'People': [
+                  {'Id': 'person-1', 'Name': 'The Actor', 'Role': 'The Stranger', 'Type': 'GuestStar'},
+                ],
+              },
+              // Credited, but as crew: not a character.
+              {
+                'Id': 'movie-2',
+                'People': [
+                  {'Id': 'person-1', 'Name': 'The Actor', 'Role': 'Director', 'Type': 'Director'},
+                ],
+              },
+              // Credited as an actor, but the credit names no character.
+              {
+                'Id': 'movie-3',
+                'People': [
+                  {'Id': 'person-1', 'Name': 'The Actor', 'Role': '   ', 'Type': 'Actor'},
+                ],
+              },
+            ],
+          });
+        }),
+      );
+      addTearDown(scoped.close);
+
+      final characters = await scoped.fetchPersonCharacters('person-1', ['movie-1', 'episode-1', 'movie-2', 'movie-3']);
+
+      expect(characters, {'movie-1': 'Captain Nemo', 'episode-1': 'The Stranger'});
+      expect(captured!.path, '/Items');
+      expect(captured!.queryParameters['Ids'], 'movie-1,episode-1,movie-2,movie-3');
+      // The point of a second request is that the first one stays cheap, so
+      // this one must not drag the rest of the detail field set back in.
+      expect(captured!.queryParameters['Fields'], 'People');
+    });
+
+    test('fetchPersonCharacters asks nothing when there are no items', () async {
+      var requests = 0;
+      final scoped = JellyfinClient.forTesting(
+        connection: _conn(),
+        httpClient: MockClient((_) async {
+          requests++;
+          return jsonResponse({'Items': []});
+        }),
+      );
+      addTearDown(scoped.close);
+
+      expect(await scoped.fetchPersonCharacters('person-1', const []), isEmpty);
+      expect(requests, 0);
+    });
+
     test('fetchItemWithOnDeck keeps resumable NextUp semantics for show detail lookup', () async {
       Uri? capturedNextUp;
       final scoped = JellyfinClient.forTesting(

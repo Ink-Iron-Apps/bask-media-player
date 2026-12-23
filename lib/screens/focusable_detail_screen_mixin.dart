@@ -221,7 +221,9 @@ mixin FocusableDetailScreenMixin<T extends StatefulWidget> on State<T>, GridFocu
   /// instead of jumping to the app bar. [onFirstRowNavigateUp] replaces that
   /// app-bar handoff for a screen with focusable content between the two.
   /// [isOffline] renders downloaded items from local artwork and opens them
-  /// offline.
+  /// offline. [captionFor] replaces a card's metadata line with something only
+  /// this surface knows — a filmography names the character the person plays
+  /// in that title; returning null leaves the card's own line alone.
   Widget buildSparseFocusableGrid({
     required int totalItems,
     required MediaItem? Function(int index) itemAt,
@@ -234,6 +236,7 @@ mixin FocusableDetailScreenMixin<T extends StatefulWidget> on State<T>, GridFocu
     int indexOffset = 0,
     bool isOffline = false,
     VoidCallback? onFirstRowNavigateUp,
+    String? Function(MediaItem item)? captionFor,
   }) {
     return SettingsBuilder(
       prefs: const [SettingsService.viewMode, SettingsService.libraryDensity, SettingsService.tvFullCardLayout],
@@ -257,6 +260,7 @@ mixin FocusableDetailScreenMixin<T extends StatefulWidget> on State<T>, GridFocu
             key: Key(item.id),
             item: item,
             focusNode: focusNode,
+            captionOverride: captionFor?.call(item),
             semanticValue: _semanticPosition(position),
             disableScale: position.disableScale,
             onRefresh: onRefresh,

@@ -127,7 +127,7 @@ extension _PlexVideoControlsNavigationMethods on _PlexVideoControlsState {
           if (!targetIsCurrent()) return SubtitleDownloadApplyOutcome.superseded;
           if (data.mediaInfo == null) continue;
 
-          newTrack = findNewExternalSubtitleTrack(data.mediaInfo!.subtitleTracks, existingSourceIds);
+          newTrack = ExactSubtitleFetcher.newExternalTrack(data.mediaInfo!.subtitleTracks, existingSourceIds);
           if (newTrack != null) break;
         } catch (e) {
           appLogger.w('Subtitle download poll iteration failed', error: e);

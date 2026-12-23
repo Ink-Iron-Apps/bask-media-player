@@ -746,6 +746,72 @@ void main() {
     expect(requestUri!.queryParameters['X-Plex-Container-Size'], '10');
   });
 
+  test('person characters read the batched detail rows and match the credit by id', () async {
+    final requests = <Uri>[];
+    final client = makeClient((request) async {
+      requests.add(request.url);
+      if (request.url.path == '/library/metadata/1,2,3,4') {
+        return http.Response(
+          jsonEncode({
+            'MediaContainer': {
+              'size': 4,
+              'Metadata': [
+                {
+                  'ratingKey': '1',
+                  'type': 'movie',
+                  'Role': [
+                    {'id': 999, 'tag': 'Someone Else', 'role': 'Not This One'},
+                    {'id': 42, 'tag': 'The Actor', 'role': 'Captain Nemo'},
+                  ],
+                },
+                // Credited, but the credit names no character.
+                {
+                  'ratingKey': '2',
+                  'type': 'movie',
+                  'Role': [
+                    {'id': 42, 'tag': 'The Actor'},
+                  ],
+                },
+                // In the filmography, but carrying no cast at all.
+                {'ratingKey': '3', 'type': 'show'},
+                {
+                  'ratingKey': '4',
+                  'type': 'show',
+                  'Role': [
+                    {'id': 42, 'tag': 'The Actor', 'role': 'The Stranger'},
+                  ],
+                },
+              ],
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('not found', 404);
+    });
+    addTearDown(client.close);
+
+    final characters = await client.fetchPersonCharacters('42', ['1', '2', '3', '4']);
+
+    expect(characters, {'1': 'Captain Nemo', '4': 'The Stranger'});
+    // One request for the whole page, not one per title: the cost of naming
+    // characters has to stay flat as a filmography grows.
+    expect(requests, hasLength(1));
+  });
+
+  test('person characters ask nothing when there are no items', () async {
+    var requests = 0;
+    final client = makeClient((request) async {
+      requests++;
+      return http.Response('not found', 404);
+    });
+    addTearDown(client.close);
+
+    expect(await client.fetchPersonCharacters('42', const []), isEmpty);
+    expect(requests, 0);
+  });
+
   group('person details', () {
     http.Response json(Object body) =>
         http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});

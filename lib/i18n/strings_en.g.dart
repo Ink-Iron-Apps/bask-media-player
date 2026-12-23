@@ -1876,8 +1876,8 @@ class Translations$settings$en {
 	/// en: 'Fetch a Matching Subtitle'
 	String get autoFetchSubtitles => 'Fetch a Matching Subtitle';
 
-	/// en: 'When a video has no subtitles, download the one timed to this exact file, if the provider has it'
-	String get autoFetchSubtitlesDescription => 'When a video has no subtitles, download the one timed to this exact file, if the provider has it';
+	/// en: 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release'
+	String get autoFetchSubtitlesDescription => 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release';
 
 	/// en: 'Subtitle Search Language'
 	String get subtitleSearchLanguage => 'Subtitle Search Language';
@@ -9654,7 +9654,7 @@ extension on Translations {
 			'settings.content' => 'Content',
 			'settings.subtitlesAndConfig' => 'Subtitles & Configuration',
 			'settings.autoFetchSubtitles' => 'Fetch a Matching Subtitle',
-			'settings.autoFetchSubtitlesDescription' => 'When a video has no subtitles, download the one timed to this exact file, if the provider has it',
+			'settings.autoFetchSubtitlesDescription' => 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release',
 			'settings.subtitleSearchLanguage' => 'Subtitle Search Language',
 			'settings.subtitleSearchLanguageDescription' => 'The language to look for when searching or fetching subtitles',
 			'settings.subtitleSearchLanguageAutomatic' => 'Follow the account, then the device',
