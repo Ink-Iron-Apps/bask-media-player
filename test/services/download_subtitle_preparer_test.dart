@@ -109,7 +109,13 @@ class _FakePlexClient implements PlexClient {
 }
 
 void main() {
-  final MediaItem movie = testMediaItem(id: 'movie-1', libraryId: 'lib-1', serverId: 'server-a');
+  final MediaItem movie = testMediaItem(
+    id: 'movie-1',
+    title: 'Film',
+    year: 2001,
+    libraryId: 'lib-1',
+    serverId: 'server-a',
+  );
 
   setUp(() async {
     resetSharedPreferencesForTest();

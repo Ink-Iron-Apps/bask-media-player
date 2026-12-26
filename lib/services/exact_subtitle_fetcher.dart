@@ -2,6 +2,7 @@ import '../media/media_item.dart';
 import '../media/media_source_info.dart';
 import '../models/plex/plex_subtitle_search_result.dart';
 import '../utils/app_logger.dart';
+import '../utils/release_name_matcher.dart';
 import 'plex_client.dart';
 import 'settings_service.dart';
 
@@ -26,6 +27,10 @@ enum ExactSubtitleMatch {
 /// a film, which is worse than showing nothing. When there is no hash match
 /// this does nothing and leaves the choice to the user, who can still search
 /// by hand and judge the results.
+///
+/// The hash is only as good as the upload it was filed with: OpenSubtitles
+/// carries subtitles for one film registered against the hash of another. So
+/// the release name has to name this title as well.
 ///
 /// A file that already carries a subtitle is still worth searching. The common
 /// library has a sidecar beside nearly every video, and a sidecar authored for
@@ -69,7 +74,7 @@ class ExactSubtitleFetcher {
 
     try {
       final results = await client.searchSubtitles(metadata.id, language: languageCode);
-      final exact = exactMatchIn(results);
+      final exact = exactMatchIn(results, metadata);
       if (exact == null) {
         appLogger.d('No exact-match subtitle for ${metadata.displayTitle}');
         return nothing;
@@ -109,9 +114,9 @@ class ExactSubtitleFetcher {
     }
   }
 
-  /// Visible for the search sheet's own ranking, which applies the same rule.
-  static PlexSubtitleSearchResult? exactMatchIn(List<PlexSubtitleSearchResult> results) =>
-      results.where((result) => result.perfectMatch).firstOrNull;
+  /// The first hash match in [results] whose release name is for [metadata].
+  static PlexSubtitleSearchResult? exactMatchIn(List<PlexSubtitleSearchResult> results, MediaItem metadata) =>
+      results.where((result) => result.perfectMatch && releaseNamesItem(result.title, metadata)).firstOrNull;
 
   /// Whether playback should be moved onto the hash match [exactStreamId].
   ///
