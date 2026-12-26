@@ -1254,8 +1254,14 @@ class TrackSelectionService {
       await subtitleMutation;
       if (!canMutatePlayer()) return false;
 
-      // Save to Plex if this was user's navigation preference (Priority 1)
-      if (subtitleResult.priority == TrackSelectionPriority.navigation && onSubtitleTrackChanged != null) {
+      // Save to Plex if this was user's navigation preference (Priority 1).
+      // Never an off: a saved off outranks the account's "Always enabled" mode
+      // for that title on every device, so only the viewer turning subtitles
+      // off on this very title may write one, and that goes through
+      // TrackManager.onSubtitleTrackSelectedByUser.
+      if (subtitleResult.priority == TrackSelectionPriority.navigation &&
+          selectedSubtitleTrack.id != SubtitleTrack.off.id &&
+          onSubtitleTrackChanged != null) {
         onSubtitleTrackChanged(selectedSubtitleTrack);
       }
     } else {
