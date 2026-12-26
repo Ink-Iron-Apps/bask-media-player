@@ -251,6 +251,10 @@ bool playerChromeStartsVisible({required bool isTv}) => !isTv;
 /// [declinedPreference] is the committed selection's unserved carry: its off
 /// is fallout from a metadata mismatch, not a viewer choice, so it must not
 /// harden into an explicit off on the next item (#1785).
+///
+/// Only [sessionPreference] can carry an off. A committed or native off just
+/// says this item played without subtitles, often because it had none, and the
+/// next item's own server selection decides for it.
 SubtitlePreference? subtitlePreferenceForItemChange({
   required bool hasCommittedSelection,
   required SubtitleTrack? committedTrack,
@@ -260,32 +264,23 @@ SubtitlePreference? subtitlePreferenceForItemChange({
 }) {
   final sessionIntent = SubtitlePreference.demoteToIntent(sessionPreference);
   if (sessionIntent != null) return sessionIntent;
-  SubtitlePreference? normalize(SubtitleTrack? track, {required bool preserveOff}) {
-    if (track == null) return null;
-    if (track.id == SubtitleTrack.off.id) return preserveOff ? const SubtitlePreference.off() : null;
-
+  SubtitlePreference? normalize(SubtitleTrack? track) {
     final intent = SubtitleIntent.fromTrack(track);
     return intent == null ? null : SubtitlePreference.intent(intent);
   }
 
-  if (!hasCommittedSelection) {
-    return normalize(nativeTrack, preserveOff: true);
-  }
+  if (!hasCommittedSelection) return normalize(nativeTrack);
 
   final committedIsOff = committedTrack == null || committedTrack.id == SubtitleTrack.off.id;
-  if (declinedPreference != null && committedIsOff) {
-    // Live native state wins — a late native pass may have served the
-    // declined carry — otherwise the declined preference itself keeps
-    // crossing item boundaries until the viewer or a richer catalog
-    // settles it.
-    return normalize(nativeTrack, preserveOff: false) ?? SubtitlePreference.demoteToIntent(declinedPreference);
+  if (committedIsOff) {
+    // Live native state wins over a declined carry — a late native pass may
+    // have served it — otherwise the declined preference itself keeps crossing
+    // item boundaries until the viewer or a richer catalog settles it.
+    if (declinedPreference == null) return null;
+    return normalize(nativeTrack) ?? SubtitlePreference.demoteToIntent(declinedPreference);
   }
 
-  if (committedTrack == null) return const SubtitlePreference.off();
-
-  final committedPreference = normalize(committedTrack, preserveOff: true);
-  if (committedPreference != null) return committedPreference;
-  return normalize(nativeTrack, preserveOff: false);
+  return normalize(committedTrack) ?? normalize(nativeTrack);
 }
 
 /// Builds the committed [PlaybackSubtitleSelection] for a user's subtitle

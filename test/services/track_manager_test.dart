@@ -1306,6 +1306,33 @@ void main() {
       expect(writes, [(trackType: 'subtitle', streamID: 10)]);
     });
 
+    test('an automatic pass applies a carried off without writing it to the server', () async {
+      await SettingsService.getInstance();
+      final player = _FakePlayer(
+        tracks: const Tracks(
+          audio: audioTracks,
+          subtitle: [SubtitleTrack(id: '1', language: 'eng')],
+        ),
+      );
+      final writes = <({String trackType, int streamID})>[];
+      final mgr = _make(
+        player: player,
+        mediaInfo: _writableMediaInfo(selected: true),
+        preferredSubtitleTrack: SubtitleTrack.off,
+        persister: ({required int partId, required String trackType, required int streamID}) async {
+          writes.add((trackType: trackType, streamID: streamID));
+          return true;
+        },
+      );
+      addTearDown(mgr.dispose);
+
+      await mgr.applyTrackSelection();
+      await _drainAsync();
+
+      expect(player.selectedSubtitle.map((track) => track.id), [SubtitleTrack.off.id]);
+      expect(writes, isEmpty);
+    });
+
     test("an automatic pass never writes the server's own pick back (#2323)", () async {
       await SettingsService.getInstance();
       final player = _FakePlayer(

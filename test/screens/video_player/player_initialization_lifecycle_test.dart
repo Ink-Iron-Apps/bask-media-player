@@ -126,22 +126,25 @@ void main() {
     expect((result! as SubtitleIntentPreference).intent.forced, isTrue);
   });
 
-  test('item-change subtitle preference preserves committed off and empty secondary slots', () {
+  test('an off the viewer never chose stays behind at an item boundary', () {
+    // A film with no subtitles must not switch them off for the next one.
+    for (final committedTrack in [SubtitleTrack.off, null]) {
+      expect(
+        subtitlePreferenceForItemChange(
+          hasCommittedSelection: true,
+          committedTrack: committedTrack,
+          nativeTrack: const SubtitleTrack(id: '7', language: 'eng'),
+        ),
+        isNull,
+      );
+    }
     expect(
       subtitlePreferenceForItemChange(
-        hasCommittedSelection: true,
-        committedTrack: SubtitleTrack.off,
-        nativeTrack: const SubtitleTrack(id: '7', language: 'eng'),
-      ),
-      const SubtitlePreference.off(),
-    );
-    expect(
-      subtitlePreferenceForItemChange(
-        hasCommittedSelection: true,
+        hasCommittedSelection: false,
         committedTrack: null,
-        nativeTrack: const SubtitleTrack(id: '8', language: 'swe'),
+        nativeTrack: SubtitleTrack.off,
       ),
-      const SubtitlePreference.off(),
+      isNull,
     );
   });
 
