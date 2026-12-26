@@ -78,16 +78,38 @@ void main() {
   MediaSubtitleTrack track(int id, {bool external = false, String? title}) =>
       MediaSubtitleTrack(id: id, external: external, title: title, selected: false, forced: false);
 
-  final MediaItem movie = testMediaItem(id: 'movie-1', libraryId: 'lib-1', serverId: 'server-a');
+  final MediaItem movie = testMediaItem(
+    id: 'movie-1',
+    title: 'Film',
+    year: 2001,
+    libraryId: 'lib-1',
+    serverId: 'server-a',
+  );
 
   group('exactMatchIn', () {
     test('takes only a hash match, whatever the scores say', () {
       // Anchor: a high-scoring subtitle for another release can be minutes out
       // by the end of a film. Only the moviehash match is timed to this file,
       // so "best available" is the wrong rule here — it is hash or nothing.
-      expect(ExactSubtitleFetcher.exactMatchIn([result('a', score: 99), result('b', perfect: true)])?.key, 'b');
-      expect(ExactSubtitleFetcher.exactMatchIn([result('a', score: 99), result('c', score: 80)]), isNull);
-      expect(ExactSubtitleFetcher.exactMatchIn(const []), isNull);
+      expect(
+        ExactSubtitleFetcher.exactMatchIn([
+          result('a', score: 99, title: 'Film.2001'),
+          result('b', perfect: true, title: 'Film.2001'),
+        ], movie)?.key,
+        'b',
+      );
+      expect(ExactSubtitleFetcher.exactMatchIn([result('a', score: 99), result('c', score: 80)], movie), isNull);
+      expect(ExactSubtitleFetcher.exactMatchIn(const [], movie), isNull);
+    });
+
+    test('passes over a hash match filed under the wrong film', () {
+      // Seen live: the hash of The Day After Tomorrow is registered on
+      // OpenSubtitles against a subtitle for The Mountain Between Us.
+      final wrong = result('wrong', perfect: true, title: 'The.Mountain.Between.Us.2017.720p.BluRay.x264-DRONES');
+      final right = result('right', perfect: true, title: 'Film.2001.720p.BluRay');
+
+      expect(ExactSubtitleFetcher.exactMatchIn([wrong], movie), isNull);
+      expect(ExactSubtitleFetcher.exactMatchIn([wrong, right], movie)?.key, 'right');
     });
   });
 
@@ -199,7 +221,7 @@ void main() {
     });
 
     test('searches one title once a session, however often it is replayed', () async {
-      final client = _StubPlexClient([result('hash', perfect: true, title: 'T')]);
+      final client = _StubPlexClient([result('hash', perfect: true, title: 'Film.2001')]);
 
       for (var i = 0; i < 3; i++) {
         await ExactSubtitleFetcher.fetchExactMatch(
@@ -216,7 +238,7 @@ void main() {
 
     test('does nothing at all when the setting is off', () async {
       await settings.write(SettingsService.autoFetchExactSubtitles, false);
-      final client = _StubPlexClient([result('hash', perfect: true, title: 'T')]);
+      final client = _StubPlexClient([result('hash', perfect: true, title: 'Film.2001')]);
 
       final outcome = await ExactSubtitleFetcher.fetchExactMatch(
         metadata: movie,
