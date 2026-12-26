@@ -48,12 +48,16 @@ class ExactSubtitleFetcher {
   /// [subtitleTracks] are the item's current source subtitles, used to find
   /// the local stream when the provider reports the hash match as already
   /// downloaded. Selecting it is the caller's job: this has no player.
+  ///
+  /// [oncePerSession] keeps replays from searching again. A download is asked
+  /// for once and must not be refused because the title was played earlier.
   static Future<({ExactSubtitleMatch match, int? presentStreamId})> fetchExactMatch({
     required MediaItem metadata,
     required PlexClient client,
     required List<MediaSubtitleTrack> subtitleTracks,
     required String languageCode,
     SettingsService? settingsOverride,
+    bool oncePerSession = true,
   }) async {
     const nothing = (match: ExactSubtitleMatch.none, presentStreamId: null);
 
@@ -61,7 +65,7 @@ class ExactSubtitleFetcher {
     if (settings == null || !settings.read(SettingsService.autoFetchExactSubtitles)) return nothing;
 
     final key = metadata.globalKey;
-    if (!_attempted.add(key)) return nothing;
+    if (!_attempted.add(key) && oncePerSession) return nothing;
 
     try {
       final results = await client.searchSubtitles(metadata.id, language: languageCode);

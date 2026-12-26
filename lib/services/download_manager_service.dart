@@ -23,8 +23,10 @@ import '../media/media_server_client.dart';
 import 'api_cache.dart';
 import 'download_artwork_helpers.dart';
 import 'download_artwork_service.dart';
+import 'download_subtitle_preparer.dart';
 import 'jellyfin_cache_resolver.dart';
 import 'plex_api_cache.dart';
+import 'plex_client.dart';
 import 'settings_service.dart';
 import 'saf_storage_service.dart';
 import 'package:saf_util/saf_util_platform_interface.dart' show SafDocumentFile;
@@ -231,6 +233,11 @@ class DownloadManagerService {
   // running drain replays one more full pass before releasing the guard.
   bool _queueRerunRequested = false;
   bool _isRepairingArtwork = false;
+  bool _isBackfillingSubtitles = false;
+
+  // Downloads whose subtitles were brought up to date since launch, so each
+  // reconnect does not ask the server about every one of them again.
+  final Set<String> _subtitleBackfilledKeys = {};
   bool _disposed = false;
   bool _queueBlockedByStorageFailure = false;
   bool _loggedDownloadsUnsupported = false;
@@ -1768,7 +1775,7 @@ class DownloadManagerService {
       return;
     }
 
-    unawaited(repairPendingSupplementaryDownloads());
+    unawaited(repairPendingSupplementaryDownloads().whenComplete(backfillSubtitlesForDownloads));
     unawaited(repairMissingArtworkForDownloads());
 
     unawaited(
@@ -1827,6 +1834,82 @@ class DownloadManagerService {
     } finally {
       _isRepairingArtwork = false;
     }
+  }
+
+  /// Bring the subtitles of finished downloads up to date with the server.
+  ///
+  /// The pending-work queue only covers downloads this install made and could
+  /// not finish. A library adopted from a previous version has no queue rows,
+  /// and a subtitle chosen after the download is not recorded there either, so
+  /// both would play offline with no subtitle to pick.
+  Future<void> backfillSubtitlesForDownloads() async {
+    if (_isBackfillingSubtitles || _disposed || _isOffline) return;
+    _isBackfillingSubtitles = true;
+    try {
+      final pendingKeys = {for (final item in await _database.getPendingSupplementaryQueueItems()) item.mediaGlobalKey};
+      for (final row in await _database.select(_database.downloadedMedia).get()) {
+        if (_disposed || _isOffline) return;
+        final globalKey = row.globalKey;
+        if (row.status != DownloadStatus.completed.index || row.videoFilePath == null) continue;
+        if (_subtitleBackfilledKeys.contains(globalKey) || pendingKeys.contains(globalKey)) continue;
+        try {
+          final client = await _getClientForDownloadKey(globalKey);
+          if (client == null) continue;
+          final metadata = await _resolveMetadata(globalKey);
+          if (metadata == null || !(metadata.isMovie || metadata.isEpisode)) continue;
+
+          final showYear = metadata.isEpisode && metadata.grandparentId != null && metadata.serverId != null
+              ? await _fetchShowYear(
+                  ServerId(metadata.serverId!),
+                  metadata.grandparentId,
+                  clientScopeId: row.clientScopeId,
+                )
+              : null;
+          final settled = await _runSupplementaryDownloads(
+            globalKey,
+            metadata,
+            client,
+            isRepair: true,
+            downloadArtwork: false,
+            downloadSubtitles: true,
+            record: row,
+            showYear: showYear,
+            // A copy that already has subtitles only follows the server's
+            // list; searching the provider for all of them on every launch
+            // would spend its request allowance for nothing.
+            searchForMatchedSubtitle: !await _hasSidecarSubtitles(row),
+          );
+          if (settled.subtitles) _subtitleBackfilledKeys.add(globalKey);
+        } catch (e, st) {
+          appLogger.w('Subtitle backfill failed for $globalKey', error: e, stackTrace: st);
+        }
+      }
+    } catch (e, st) {
+      appLogger.w('Subtitle backfill failed', error: e, stackTrace: st);
+    } finally {
+      _isBackfillingSubtitles = false;
+    }
+  }
+
+  /// The sidecar directory offline playback reads for [record], or null when
+  /// its video is not a plain file on disk.
+  ///
+  /// Derived from the stored path rather than from the title: an adopted
+  /// library, or a title renamed on the server since, keeps the file name it
+  /// had, and sidecars written under any other name are never found.
+  Future<Directory?> _sidecarDirectoryFor(DownloadedMediaItem? record) async {
+    final storedPath = record?.videoFilePath;
+    if (storedPath == null || _storageService.isSafUri(storedPath)) return null;
+    final videoPath = await _storageService.ensureAbsolutePath(storedPath);
+    if (!await File(videoPath).exists()) return null;
+    return Directory(_storageService.sidecarSubtitlesDirectoryPath(videoPath));
+  }
+
+  Future<bool> _hasSidecarSubtitles(DownloadedMediaItem record) async {
+    final directory =
+        await _sidecarDirectoryFor(record) ??
+        await _storageService.getSubtitlesDirectory(ServerId(record.serverId), record.ratingKey);
+    return await directory.exists() && !await directory.list().isEmpty;
   }
 
   Future<void> _repairParentArtwork(
@@ -3195,6 +3278,7 @@ class DownloadManagerService {
     required DownloadedMediaItem? record,
     required int? showYear,
     List<DownloadSubtitleSpec>? preresolvedSubtitles,
+    bool searchForMatchedSubtitle = true,
   }) async {
     var artworkSettled = !downloadArtwork;
     if (downloadArtwork) {
@@ -3209,6 +3293,19 @@ class DownloadManagerService {
     if (downloadSubtitles) {
       try {
         var subtitles = preresolvedSubtitles;
+        var matchSettled = true;
+        if (client is PlexClient && (metadata.isMovie || metadata.isEpisode)) {
+          matchSettled = await DownloadSubtitlePreparer.prepare(
+            metadata: metadata,
+            client: client,
+            mediaIndex: record?.mediaIndex ?? 0,
+            mediaSourceId: record?.mediaSourceId,
+            searchForMatch: searchForMatchedSubtitle,
+          );
+          // Resolved when the transfer was queued, so it cannot name a
+          // subtitle that was fetched or chosen since.
+          subtitles = null;
+        }
         if (subtitles == null) {
           final resolution = await client.resolveDownload(
             metadata,
@@ -3230,6 +3327,7 @@ class DownloadManagerService {
             isRepair: isRepair,
             showYear: showYear,
           );
+          subtitlesSettled = subtitlesSettled && matchSettled;
         }
       } catch (e, st) {
         appLogger.w('Could not resolve subtitles for $globalKey', error: e, stackTrace: st);
@@ -3342,12 +3440,17 @@ class DownloadManagerService {
       _emitProgress(globalKey, DownloadStatus.downloading, 0, currentFile: 'subtitles');
     }
     var allSettled = true;
+    // Read again rather than taken from the caller: on completion the caller's
+    // row predates the stored video path.
+    final sidecarDirectory = await _sidecarDirectoryFor(await _database.getDownloadedMedia(globalKey));
 
     for (final subtitle in subtitles) {
       try {
         final extension = CodecUtils.getSubtitleExtension(subtitle.codec);
         final String subtitlePath;
-        if (_storageService.isUsingSaf) {
+        if (sidecarDirectory != null) {
+          subtitlePath = path.join(sidecarDirectory.path, '${subtitle.id}.$extension');
+        } else if (_storageService.isUsingSaf) {
           subtitlePath = await _storageService.getSubtitlePath(
             ServerId(metadata.serverId!),
             metadata.id,
