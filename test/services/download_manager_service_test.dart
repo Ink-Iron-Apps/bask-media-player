@@ -1386,6 +1386,56 @@ void main() {
       expect(await fixture.db.getNextQueueItem(), isNull);
     });
 
+    test('backfills a finished download with no queue row, beside the file it actually has', () async {
+      final fixture = await _createSupplementaryFixture();
+      final httpClient = _ScriptedSubtitleClient(failuresRemaining: {2: 1});
+      final client = _SupplementaryClient(
+        metadata: fixture.metadata,
+        resolution: () => const DownloadResolution(
+          videoUrl: 'https://example.test/video',
+          externalSubtitles: [
+            DownloadSubtitleSpec(id: 1, url: 'https://example.test/subtitle/1', codec: 'srt'),
+            DownloadSubtitleSpec(id: 2, url: 'https://example.test/subtitle/2', codec: 'srt'),
+          ],
+        ),
+      );
+      // Named by the install the library was adopted from, not by this one.
+      final video = File(p.join(fixture.tempDir.path, 'adopted', 'Old Name [1080p].mkv'));
+      await video.create(recursive: true);
+      await fixture.db.insertDownload(
+        serverId: ServerId('srv'),
+        ratingKey: fixture.metadata.id,
+        globalKey: fixture.metadata.globalKey,
+        type: 'movie',
+        status: DownloadStatus.completed.index,
+      );
+      await fixture.db.updateVideoFilePath(fixture.metadata.globalKey, video.path);
+      final manager = DownloadManagerService(
+        database: fixture.db,
+        storageService: fixture.storage,
+        clientResolver: (serverId, {clientScopeId}) => client,
+        http: MediaServerHttpClient(client: httpClient),
+        downloadsSupportedOverride: false,
+      );
+      addTearDown(manager.dispose);
+      File sidecar(int id) => File(p.join(fixture.tempDir.path, 'adopted', 'Old Name [1080p]_subs', '$id.srt'));
+
+      await manager.backfillSubtitlesForDownloads();
+      expect(sidecar(1).existsSync(), isTrue);
+      expect(sidecar(2).existsSync(), isFalse);
+
+      // The failed one is retried; the one on disk is not fetched again.
+      await manager.backfillSubtitlesForDownloads();
+      expect(sidecar(2).existsSync(), isTrue);
+      expect(httpClient.trackRequests, [1, 2, 2]);
+
+      // Settled: a further reconnect asks for nothing.
+      client.lastMediaSourceId = 'untouched';
+      await manager.backfillSubtitlesForDownloads();
+      expect(client.lastMediaSourceId, 'untouched');
+      expect((await fixture.db.getDownloadedMedia(fixture.metadata.globalKey))?.status, DownloadStatus.completed.index);
+    });
+
     test('retains unresolved subtitle enrichment and settles a later authoritative empty list', () async {
       final fixture = await _createSupplementaryFixture();
       var enrichmentResolved = false;

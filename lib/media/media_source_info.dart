@@ -191,6 +191,10 @@ class MediaSubtitleTrack with _TrackLabelMixin {
   final bool external;
   final bool usesExternalDelivery;
 
+  /// Fetched from a subtitle provider through the server, as opposed to a file
+  /// that sits beside the video or a track inside it.
+  final bool fromProvider;
+
   MediaSubtitleTrack({
     required this.id,
     this.index,
@@ -204,6 +208,7 @@ class MediaSubtitleTrack with _TrackLabelMixin {
     this.key,
     this.external = false,
     this.usesExternalDelivery = false,
+    this.fromProvider = false,
   });
 
   TrackLabel get label {
@@ -255,6 +260,7 @@ class MediaSubtitleTrack with _TrackLabelMixin {
       key: dropSidecarIdentity ? null : key,
       external: external,
       usesExternalDelivery: dropSidecarIdentity ? false : usesExternalDelivery,
+      fromProvider: fromProvider,
     );
   }
 }
