@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../services/cast/cast_discovery.dart';
+import '../../services/companion_remote/lan_discovery_service.dart';
 import '../../services/settings_service.dart';
 import '../../utils/dialogs.dart';
 import '../app_icon.dart';
@@ -15,12 +16,18 @@ import '../overlay_sheet.dart';
 
 typedef CastScan = Stream<List<CastDevice>> Function();
 
-/// Lists the televisions that answer, and those added by address. Closes with
-/// the [CastDevice] picked.
+/// A device running Bask. [host] is null for the one already connected.
+typedef BaskDevice = ({String name, DiscoveredHost? host});
+
+/// Lists the devices running Bask, the televisions that answer, and those
+/// added by address. Closes with the [BaskDevice] or [CastDevice] picked.
 class CastDeviceSheet extends StatefulWidget {
-  const CastDeviceSheet({super.key, this.scan = CastDiscovery.scan});
+  const CastDeviceSheet({super.key, this.scan = CastDiscovery.scan, this.baskDevices});
 
   final CastScan scan;
+
+  /// Null where playback cannot be moved to another Bask.
+  final Stream<List<BaskDevice>> Function()? baskDevices;
 
   @override
   State<CastDeviceSheet> createState() => _CastDeviceSheetState();
@@ -28,6 +35,8 @@ class CastDeviceSheet extends StatefulWidget {
 
 class _CastDeviceSheetState extends State<CastDeviceSheet> {
   StreamSubscription<List<CastDevice>>? _scan;
+  StreamSubscription<List<BaskDevice>>? _baskScan;
+  List<BaskDevice> _bask = const [];
   List<CastDevice> _found = const [];
   bool _searching = true;
 
@@ -38,11 +47,13 @@ class _CastDeviceSheetState extends State<CastDeviceSheet> {
       (devices) => setState(() => _found = devices),
       onDone: () => setState(() => _searching = false),
     );
+    _baskScan = widget.baskDevices?.call().listen((devices) => setState(() => _bask = devices));
   }
 
   @override
   void dispose() {
     unawaited(_scan?.cancel());
+    unawaited(_baskScan?.cancel());
     super.dispose();
   }
 
@@ -81,6 +92,13 @@ class _CastDeviceSheetState extends State<CastDeviceSheet> {
       child: ListView(
         shrinkWrap: true,
         children: [
+          for (final device in _bask)
+            FocusableListTile(
+              leading: const AppIcon(Symbols.devices_rounded),
+              title: Text(device.name),
+              subtitle: Text(t.cast.runsBask),
+              onTap: () => OverlaySheetController.closeAdaptive(context, device),
+            ),
           for (final device in _found) _tile(device, subtitle: device.model),
           for (final address in added)
             _tile(
@@ -93,7 +111,7 @@ class _CastDeviceSheetState extends State<CastDeviceSheet> {
             ),
           if (_searching)
             ListTile(leading: const LoadingIndicatorBox(), title: Text(t.cast.searching))
-          else if (_found.isEmpty && added.isEmpty)
+          else if (_bask.isEmpty && _found.isEmpty && added.isEmpty)
             ListTile(title: Text(t.cast.noneFound)),
           FocusableListTile(
             leading: const AppIcon(Symbols.add_rounded),

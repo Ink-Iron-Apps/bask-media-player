@@ -61,6 +61,41 @@ void main() {
     expect(picked(), device);
   });
 
+  testWidgets('offers the devices running Bask', (tester) async {
+    Object? picked;
+    const den = (name: 'Den PC', host: null);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: InputModeTracker(
+          child: MaterialApp(
+            theme: monoTheme(MonoPalette.dark),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => picked = await Navigator.of(context).push<Object>(
+                  MaterialPageRoute(
+                    builder: (_) => Material(
+                      child: CastDeviceSheet(
+                        scan: () => const Stream.empty(),
+                        baskDevices: () => Stream.value(const [den]),
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.cast.noneFound), findsNothing);
+    await tester.tap(find.text('Den PC'));
+    await tester.pumpAndSettle();
+    expect(picked, den);
+  });
+
   testWidgets('says what to do when nothing answers', (tester) async {
     await open(tester, const Stream.empty());
     expect(find.text(t.cast.searching), findsNothing);

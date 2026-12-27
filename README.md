@@ -122,6 +122,7 @@ published for them. Build those yourself with the instructions below.
 - Trakt, MyAnimeList, AniList, and Simkl — ratings, watched sync, and real-time scrobbling[^rt]
 - Scores from connected trackers on detail pages — Trakt, Simkl, MyAnimeList, and AniList, plus Rotten Tomatoes, Metacritic, Letterboxd, IMDb, and TMDB through MDBList
 - Bask Remote — control desktop and TV from mobile
+- Move what is playing between a phone and a TV or computer running Bask, in either direction, from the same second
 - Watch Next row and tvOS Top Shelf[^shelf]
 - [`bask://` links](#bask-links) to open a profile, play a title, or tune a channel from Home Assistant, launchers, or an NFC tag; any movie, show, or episode menu shows its link[^links]
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -10,11 +11,16 @@ import '../../models/companion_remote/remote_command.dart';
 import '../../models/companion_remote/remote_session.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
+import '../../media/ids.dart';
+import '../../media/media_item.dart';
 import '../../providers/companion_remote_provider.dart';
 import '../../utils/platform_detector.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/dialogs.dart';
+import '../../utils/provider_extensions.dart';
+import '../../utils/snackbar_helper.dart';
+import '../../utils/video_player_navigation.dart';
 import '../../widgets/companion_remote/discovery_view.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/overlay_sheet.dart';
@@ -162,6 +168,40 @@ class _RemoteControlContentState extends State<_RemoteControlContent> {
     ).show(showDragHandle: true, builder: (_) => _SearchBottomSheet(provider: provider));
   }
 
+  bool _takingOver = false;
+
+  /// Carry on here with what the other device is playing, from the same second.
+  Future<void> _continueHere() async {
+    final provider = context.read<CompanionRemoteProvider>();
+    setState(() => _takingOver = true);
+    try {
+      final playing = await provider.takeOver();
+      if (playing == null) {
+        if (mounted) showErrorSnackBar(context, t.companionRemote.continueHereFailed);
+        return;
+      }
+      MediaItem? item;
+      try {
+        if (mounted) {
+          item = await context
+              .tryGetMediaClientForServer(serverIdOrNull(playing.serverId))
+              ?.fetchItem(playing.ratingKey);
+        }
+      } catch (e, stackTrace) {
+        appLogger.w('Could not open what was handed over', error: e, stackTrace: stackTrace);
+      }
+      if (item == null || !mounted) {
+        // It has stopped over there by now. Give it back.
+        await provider.handTo(playing);
+        if (mounted) showErrorSnackBar(context, t.companionRemote.continueHereFailed);
+        return;
+      }
+      unawaited(navigateToVideoPlayer(context, metadata: item, initialPosition: playing.position));
+    } finally {
+      if (mounted) setState(() => _takingOver = false);
+    }
+  }
+
   void _sendCommand(RemoteCommandType type) {
     HapticFeedback.lightImpact();
     appLogger.d('MobileRemoteScreen: Sending command: $type');
@@ -243,6 +283,14 @@ class _RemoteControlContentState extends State<_RemoteControlContent> {
                 onSelectionChanged: (Set<int> selection) => widget.onTabSelected(selection.first),
               ),
               const SizedBox(height: 24),
+              if (context.watch<CompanionRemoteProvider>().canTakeOver) ...[
+                FilledButton.icon(
+                  onPressed: _takingOver ? null : () => unawaited(_continueHere()),
+                  icon: const AppIcon(Symbols.mobile_arrow_down_rounded),
+                  label: Text(t.companionRemote.continueHere),
+                ),
+                const SizedBox(height: 24),
+              ],
               if (widget.selectedTab == 0) _buildNavigationTab(),
               if (widget.selectedTab == 1) _buildPlaybackTab(),
               if (widget.selectedTab == 2) _buildQuickActionsTab(),

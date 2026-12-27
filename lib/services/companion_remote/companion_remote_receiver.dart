@@ -40,9 +40,12 @@ class CompanionRemoteReceiver {
   VoidCallback? onVolumeDown;
   VoidCallback? onVolumeMute;
 
-  /// Start an item the paired phone picked. The host resolves the position
-  /// from the server, which holds it for the same account.
-  void Function(String serverId, String ratingKey)? onPlayMedia;
+  /// Start an item the paired phone picked. Without a position the host
+  /// resolves it from the server, which holds it for the same account.
+  void Function(String serverId, String ratingKey, Duration? position)? onPlayMedia;
+
+  /// Give what is playing here to the paired phone.
+  VoidCallback? onHandOver;
   VoidCallback? onSubtitles;
   VoidCallback? onAudioTracks;
   VoidCallback? onFullscreen;
@@ -136,8 +139,12 @@ class CompanionRemoteReceiver {
         if (serverId == null || ratingKey == null) {
           appLogger.w('CompanionRemoteReceiver: playMedia without serverId/ratingKey');
         } else {
-          onPlayMedia?.call(serverId, ratingKey);
+          final positionMs = command.data?['positionMs'];
+          onPlayMedia?.call(serverId, ratingKey, positionMs is int ? Duration(milliseconds: positionMs) : null);
         }
+
+      case RemoteCommandType.handOver:
+        onHandOver?.call();
 
       case RemoteCommandType.subtitles:
         onSubtitles?.call();
@@ -220,5 +227,6 @@ bool _isViewerInput(RemoteCommandType type) => switch (type) {
   RemoteCommandType.audioTracks ||
   RemoteCommandType.qualitySettings ||
   RemoteCommandType.playMedia ||
+  RemoteCommandType.handOver ||
   RemoteCommandType.fullscreen => true,
 };

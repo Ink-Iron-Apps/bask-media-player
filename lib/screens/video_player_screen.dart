@@ -1,4 +1,5 @@
 import '../widgets/video_controls/sheets/subtitle_search_sheet.dart';
+import '../services/companion_remote/companion_remote_host_controller.dart';
 import '../services/connectivity_probe.dart';
 import '../services/network_metered_probe.dart';
 import '../services/subtitle_sync/subtitle_auto_sync.dart';
@@ -1101,6 +1102,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     onCycleSubtitles: () => _cycleSubtitleTrack(),
     onCycleAudio: () => _cycleAudioTrack(),
     onHome: () => _handleHomeButton(),
+    canHandOver: () => _canMoveToAnotherDevice,
+    nowPlaying: _playbackToMove,
     readProvider: () => context.read<CompanionRemoteProvider>(),
   );
 

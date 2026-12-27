@@ -18,16 +18,82 @@ extension _VideoPlayerCastingMethods on VideoPlayerScreenState {
       _watchTogetherRoom() == null &&
       _castClient() != null;
 
+  /// Whether another Bask can carry on with this: not a live channel or a room,
+  /// and not something only this device can reach.
+  bool get _canMoveToAnotherDevice =>
+      !widget.isLive && _currentMetadata.isVideoContent && _watchTogetherRoom() == null && _castClient() != null;
+
+  RemotePlayback? _playbackToMove() {
+    final serverId = _currentMetadata.serverId;
+    final currentPlayer = player;
+    if (serverId == null || currentPlayer == null || !_canMoveToAnotherDevice) return null;
+    return (serverId: serverId, ratingKey: _currentMetadata.id, position: currentPlayer.state.position);
+  }
+
+  /// The devices running Bask that answer. The one already connected comes
+  /// first, and needs no search.
+  Stream<List<BaskDevice>> _baskDevices(CompanionRemoteProvider remote) async* {
+    final connected = remote.isRemote && remote.isConnected ? remote.connectedDevice?.name : null;
+    final known = <BaskDevice>[if (connected != null) (name: connected, host: null)];
+    yield known;
+    try {
+      if (!mounted || !await ensureCompanionRemoteCryptoFromContext(context)) return;
+    } catch (e, stackTrace) {
+      appLogger.w('Could not look for other devices', error: e, stackTrace: stackTrace);
+      return;
+    }
+    final hosts = remote.discoverHosts();
+    if (hosts == null) return;
+    await for (final found in hosts) {
+      yield [
+        ...known,
+        for (final host in found)
+          if (host.name != connected) (name: host.name, host: host),
+      ];
+    }
+  }
+
+  Future<void> _moveToBask(BaskDevice device, CompanionRemoteProvider remote) async {
+    final currentPlayer = player;
+    if (currentPlayer == null) return;
+    final wasPlaying = currentPlayer.state.isActive;
+    await currentPlayer.pause();
+    if (!mounted) return;
+    showAppSnackBar(context, t.cast.connecting(device: device.name));
+    var moved = false;
+    try {
+      if (device.host case final host?) await remote.connectToDiscoveredHost(host);
+      final playing = _playbackToMove();
+      moved = playing != null && await remote.handTo(playing);
+    } catch (e, stackTrace) {
+      appLogger.w('Could not move playback to another device', error: e, stackTrace: stackTrace);
+    }
+    if (!mounted) return;
+    if (moved) {
+      showAppSnackBar(context, t.cast.castingTo(device: device.name));
+      await _handleBackButton();
+    } else {
+      showErrorSnackBar(context, t.cast.failed(device: device.name));
+      if (wasPlaying && player == currentPlayer) await currentPlayer.play();
+    }
+  }
+
   Future<void> _castToDevice() async {
     final client = _castClient();
     final currentPlayer = player;
     if (client == null || currentPlayer == null) return;
     _chromeController.cancelAutoHide();
-    final device = await OverlaySheetController.showAdaptive<CastDevice>(
+    // Only a phone or tablet drives another device; the rest are driven.
+    final remote = PlatformDetector.shouldActAsRemoteHost(context) ? null : context.read<CompanionRemoteProvider?>();
+    final picked = await OverlaySheetController.showAdaptive<Object>(
       _sheetContext,
-      builder: (_) => const CastDeviceSheet(),
+      builder: (_) => CastDeviceSheet(baskDevices: remote == null ? null : () => _baskDevices(remote)),
     );
-    if (device == null || !mounted || player != currentPlayer) return;
+    remote?.stopDiscovery();
+    if (!mounted || player != currentPlayer) return;
+    if (picked is BaskDevice && remote != null) return _moveToBask(picked, remote);
+    if (picked is! CastDevice) return;
+    final device = picked;
 
     final item = _currentMetadata;
     final tracks = _sourceSubtitleTracksForControls();

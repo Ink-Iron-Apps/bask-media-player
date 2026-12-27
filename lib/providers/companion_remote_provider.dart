@@ -34,6 +34,9 @@ String _localizedRemoteError(Object error, String Function(String details) fallb
   return fallback(error.toString().replaceFirst('Exception: ', ''));
 }
 
+/// A point in an item, on its way from one device to another.
+typedef RemotePlayback = ({String serverId, String ratingKey, Duration position});
+
 class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin, WidgetsBindingObserver {
   CompanionRemoteProvider() : this._(CompanionRemotePeerService.new, LanDiscoveryService.new);
 
@@ -60,6 +63,11 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   // Whether this device's own video player is up, as last advertised to a
   // remote. Kept so a remote that pairs mid-playback is told on connect.
   bool _hostPlayerActive = false;
+  bool _hostCanHandOver = false;
+
+  /// What the connected host says about its player, as it says it.
+  final StreamController<Map<String, dynamic>> _hostStates = StreamController.broadcast();
+  bool _canTakeOver = false;
   // Listen addresses of a running host server (`ip:port`), surfaced so the
   // host UI can show what a phone's manual connection should target.
   List<String> _hostServerAddresses = const [];
@@ -131,6 +139,10 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   RemoteSessionStatus get status => _session?.status ?? RemoteSessionStatus.disconnected;
   RemoteDevice? get connectedDevice => _session?.connectedDevice;
   bool get isPlayerActive => _isPlayerActive;
+
+  /// Whether what the host is playing can be carried on with here. A host too
+  /// old to be asked never says so.
+  bool get canTakeOver => isRemote && isConnected && _canTakeOver;
   bool get isHostServerRunning => _peerService?.isServerRunning ?? false;
   List<String> get hostServerAddresses => _hostServerAddresses;
 
@@ -904,7 +916,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       // browse controls over a running player, or the player controls after
       // it closed while the remote was away.
       if (isHost) {
-        peer.sendCommand(RemoteCommand(type: RemoteCommandType.syncState, data: {'playerActive': _hostPlayerActive}));
+        peer.sendCommand(RemoteCommand(type: RemoteCommandType.syncState, data: _hostState));
       }
     });
 
@@ -975,11 +987,15 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   }
 
   void _handleSyncState(RemoteCommand command) {
-    final playerActive = command.data?['playerActive'] as bool? ?? false;
-    if (_isPlayerActive != playerActive) {
+    final data = command.data ?? const {};
+    final playerActive = data['playerActive'] == true;
+    final canTakeOver = playerActive && data['canHandOver'] == true;
+    if (_isPlayerActive != playerActive || _canTakeOver != canTakeOver) {
       _isPlayerActive = playerActive;
+      _canTakeOver = canTakeOver;
       safeNotifyListeners();
     }
+    if (!_hostStates.isClosed) _hostStates.add(data);
   }
 
   void _cleanupSubscriptions() {
@@ -997,11 +1013,69 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
 
   /// Advertise whether this device's video player is up to the connected
   /// remote, and remember it for a remote that connects later.
-  void setHostPlayerActive(bool active) {
+  void setHostPlayerActive(bool active, {bool canHandOver = false}) {
     _hostPlayerActive = active;
+    _hostCanHandOver = active && canHandOver;
     if (_peerService == null || !isConnected) return;
-    sendCommand(RemoteCommandType.syncState, data: {'playerActive': active});
+    sendCommand(RemoteCommandType.syncState, data: _hostState);
   }
+
+  Map<String, dynamic> get _hostState => {'playerActive': _hostPlayerActive, if (_hostCanHandOver) 'canHandOver': true};
+
+  /// Answer a [RemoteCommandType.handOver]; null when there is nothing to give.
+  void sendHandedOver(RemotePlayback? playing) {
+    sendCommand(
+      RemoteCommandType.syncState,
+      data: {
+        ..._hostState,
+        'handedOver': playing == null
+            ? null
+            : {
+                'serverId': playing.serverId,
+                'ratingKey': playing.ratingKey,
+                'positionMs': playing.position.inMilliseconds,
+              },
+      },
+    );
+  }
+
+  /// Ask the host to stop and hand over what it is playing. Null when it does
+  /// not answer in time or has nothing to give.
+  Future<RemotePlayback?> takeOver({Duration timeout = const Duration(seconds: 5)}) async {
+    final answer = _nextHostState((state) => state.containsKey('handedOver'), timeout);
+    sendCommand(RemoteCommandType.handOver);
+    final given = (await answer)?['handedOver'];
+    if (given case {
+      'serverId': final String serverId,
+      'ratingKey': final String ratingKey,
+      'positionMs': final int positionMs,
+    }) {
+      return (serverId: serverId, ratingKey: ratingKey, position: Duration(milliseconds: positionMs));
+    }
+    return null;
+  }
+
+  /// Move [playing] to the host. True once its player is up, so that this
+  /// device only lets go of something the other one has.
+  Future<bool> handTo(RemotePlayback playing, {Duration timeout = const Duration(seconds: 20)}) async {
+    if (!isConnected) return false;
+    final opened = _nextHostState((state) => state['playerActive'] == true, timeout);
+    sendCommand(
+      RemoteCommandType.playMedia,
+      data: {
+        'serverId': playing.serverId,
+        'ratingKey': playing.ratingKey,
+        'positionMs': playing.position.inMilliseconds,
+      },
+    );
+    return await opened != null;
+  }
+
+  Future<Map<String, dynamic>?> _nextHostState(bool Function(Map<String, dynamic> state) test, Duration timeout) =>
+      _hostStates.stream
+          .cast<Map<String, dynamic>?>()
+          .firstWhere((state) => state != null && test(state), orElse: () => null)
+          .timeout(timeout, onTimeout: () => null);
 
   void sendCommand(RemoteCommandType type, {Map<String, dynamic>? data}) {
     if (_peerService == null || !isConnected) {
@@ -1215,6 +1289,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
 
   @override
   void dispose() {
+    unawaited(_hostStates.close());
     WidgetsBinding.instance.removeObserver(this);
     _remoteGeneration++;
     _reconnectTimer?.cancel();

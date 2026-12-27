@@ -2773,11 +2773,14 @@ class Translations$cast$en {
 
 	// Translations
 
-	/// en: 'Cast to a TV'
-	String get button => 'Cast to a TV';
+	/// en: 'Play on another device'
+	String get button => 'Play on another device';
 
-	/// en: 'Cast to'
-	String get chooseDevice => 'Cast to';
+	/// en: 'Play on'
+	String get chooseDevice => 'Play on';
+
+	/// en: 'Bask is open here'
+	String get runsBask => 'Bask is open here';
 
 	/// en: 'Looking for TVs on this network'
 	String get searching => 'Looking for TVs on this network';
@@ -5877,6 +5880,12 @@ class Translations$companionRemote$en {
 
 	/// en: 'Sent to ${name}'
 	String playSentToDevice({required Object name}) => 'Sent to ${name}';
+
+	/// en: 'Continue on this device'
+	String get continueHere => 'Continue on this device';
+
+	/// en: 'That could not be continued here'
+	String get continueHereFailed => 'That could not be continued here';
 }
 
 // Path: videoSettings
@@ -10203,8 +10212,9 @@ extension on Translations {
 			'subtitleCheck.listenDescription' => 'Takes about 20 seconds each and reads part of every video. You can stop and carry on another time',
 			'subtitleCheck.noLibraries' => 'No Plex library with films or shows is connected',
 			'subtitleCheck.failed' => ({required Object error}) => 'The check stopped: ${error}',
-			'cast.button' => 'Cast to a TV',
-			'cast.chooseDevice' => 'Cast to',
+			'cast.button' => 'Play on another device',
+			'cast.chooseDevice' => 'Play on',
+			'cast.runsBask' => 'Bask is open here',
 			'cast.searching' => 'Looking for TVs on this network',
 			'cast.noneFound' => 'No TV answered. It has to be on the same network, or you can add its address',
 			'cast.addAddress' => 'Add a TV by address',
@@ -10306,9 +10316,9 @@ extension on Translations {
 			'videoControls.screenshotSaved' => 'Screenshot saved',
 			'videoControls.screenshotFailed' => 'Couldn\'t take a screenshot',
 			'videoControls.zoomPercent' => ({required Object percent}) => 'Zoom ${percent}%',
-			'videoControls.volumePercent' => ({required Object percent}) => 'Volume ${percent}%',
 			_ => null,
 		} ?? switch (path) {
+			'videoControls.volumePercent' => ({required Object percent}) => 'Volume ${percent}%',
 			'videoControls.pipErrors.androidVersion' => 'Requires Android 8.0 or newer',
 			'videoControls.pipErrors.iosVersion' => 'Requires iOS 15.0 or newer',
 			'videoControls.pipErrors.permissionDisabled' => 'Picture-in-picture is disabled. Enable it in system settings.',
@@ -10820,9 +10830,9 @@ extension on Translations {
 			'startup.restartRequiredBody' => 'Your data was repaired, but Bask has to start fresh before it can use it. Close Bask and open it again.',
 			'startup.quitBask' => 'Quit Bask',
 			'startup.repairFailed' => 'Repair failed',
-			'startup.repairKeptSignIns' => 'Your servers and profiles are still signed in.',
 			_ => null,
 		} ?? switch (path) {
+			'startup.repairKeptSignIns' => 'Your servers and profiles are still signed in.',
 			'startup.repairLostSignIns' => 'The key protecting your saved sign-ins could not be recovered. You will have to sign in to every server and profile again.',
 			'startup.repairLostSessions' => 'At least one tracker or Seerr connection was lost and has to be reconnected.',
 			'startup.backupTitle' => 'A copy of the damaged file was kept',
@@ -11334,9 +11344,9 @@ extension on Translations {
 			'downloads.deletingWithProgress' => ({required Object title, required Object current, required Object total}) => 'Deleting ${title}... (${current} of ${total})',
 			'downloads.queuedTooltip' => 'Queued',
 			'downloads.queuedFilesTooltip' => ({required Object files}) => 'Queued ${files}',
-			'downloads.downloadingTooltip' => 'Downloading...',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.downloadingTooltip' => 'Downloading...',
 			'downloads.downloadingFilesTooltip' => ({required Object files}) => 'Downloading ${files}',
 			'downloads.noDownloadsTree' => 'No downloads',
 			'downloads.pauseAll' => 'Pause all',
@@ -11527,6 +11537,8 @@ extension on Translations {
 			'companionRemote.closedBeforeAuth' => 'The connection closed before authentication',
 			'companionRemote.playOnDevice' => ({required Object name}) => 'Play on ${name}',
 			'companionRemote.playSentToDevice' => ({required Object name}) => 'Sent to ${name}',
+			'companionRemote.continueHere' => 'Continue on this device',
+			'companionRemote.continueHereFailed' => 'That could not be continued here',
 			'videoSettings.playbackSpeed' => 'Playback Speed',
 			'videoSettings.normalSpeed' => 'Normal',
 			'videoSettings.sleepTimerActive' => ({required Object duration}) => 'Active (${duration})',
@@ -11846,11 +11858,11 @@ extension on Translations {
 			'services.oauthProxy.body' => 'Scan this QR code or open the URL on any device.',
 			'services.oauthProxy.openToSignIn' => ({required Object service}) => 'Open ${service} to sign in',
 			'services.pendingAuth.copyUrl' => 'Copy sign-in URL',
+			_ => null,
+		} ?? switch (path) {
 			'services.pendingAuth.urlCopied' => 'URL copied',
 			'services.libraryFilter.title' => 'Library filter',
 			'services.libraryFilter.subtitleAllSyncing' => 'Syncing all libraries',
-			_ => null,
-		} ?? switch (path) {
 			'services.libraryFilter.subtitleNoneSyncing' => 'Nothing syncing',
 			'services.libraryFilter.subtitleBlocked' => ({required Object count}) => '${count} blocked',
 			'services.libraryFilter.subtitleAllowed' => ({required Object count}) => '${count} allowed',

@@ -34,6 +34,8 @@ class CompanionRemoteBinding {
     required this._onCycleSubtitles,
     required this._onCycleAudio,
     required this._onHome,
+    required this._canHandOver,
+    required this._nowPlaying,
     required this._readProvider,
   });
 
@@ -49,6 +51,8 @@ class CompanionRemoteBinding {
   final void Function() _onCycleSubtitles;
   final void Function() _onCycleAudio;
   final void Function() _onHome;
+  final bool Function() _canHandOver;
+  final RemotePlayback? Function() _nowPlaying;
   final CompanionRemoteProvider Function() _readProvider;
 
   CompanionRemoteProvider? _provider;
@@ -84,6 +88,13 @@ class CompanionRemoteBinding {
       if (_canControlPlayback()) _onCycleAudio();
     };
     receiver.onFullscreen = _toggleFullscreen;
+    receiver.onHandOver = () {
+      if (!_isMounted()) return;
+      final playing = _nowPlaying();
+      _provider?.sendHandedOver(playing);
+      // Only what was given away stops here.
+      if (playing != null) _onStop();
+    };
 
     // Override home to exit the player first. Replacements inherit the base
     // MainScreen callback rather than chaining through the outgoing player.
@@ -95,7 +106,7 @@ class CompanionRemoteBinding {
     // Store provider reference for use in dispose and notify remote
     try {
       _provider = _readProvider();
-      _provider!.setHostPlayerActive(true);
+      _provider!.setHostPlayerActive(true, canHandOver: _canHandOver());
     } catch (e) {
       appLogger.d('CompanionRemote provider unavailable', error: e);
     }
@@ -150,6 +161,7 @@ class CompanionRemoteBinding {
     receiver.onSubtitles = null;
     receiver.onAudioTracks = null;
     receiver.onFullscreen = null;
+    receiver.onHandOver = null;
     receiver.onHome = receiver.playerHomeFallback;
     receiver.playerHomeFallback = null;
     receiver.playerOwner = null;

@@ -979,8 +979,9 @@
     "failed": "The check stopped: ${error}"
   },
   "cast": {
-    "button": "Cast to a TV",
-    "chooseDevice": "Cast to",
+    "button": "Play on another device",
+    "chooseDevice": "Play on",
+    "runsBask": "Bask is open here",
     "searching": "Looking for TVs on this network",
     "noneFound": "No TV answered. It has to be on the same network, or you can add its address",
     "addAddress": "Add a TV by address",
@@ -2451,7 +2452,9 @@
     },
     "closedBeforeAuth": "The connection closed before authentication",
     "playOnDevice": "Play on ${name}",
-    "playSentToDevice": "Sent to ${name}"
+    "playSentToDevice": "Sent to ${name}",
+    "continueHere": "Continue on this device",
+    "continueHereFailed": "That could not be continued here"
   },
   "videoSettings": {
     "playbackSpeed": "Playback Speed",
