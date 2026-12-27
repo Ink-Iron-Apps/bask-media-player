@@ -733,6 +733,20 @@ class SettingsService extends BaseSharedPreferencesService {
   /// either states the subtitle was cut for this file or it does not — so the
   /// only thing an off switch bought was the chore it exists to remove.
   static const autoFetchExactSubtitles = BoolPref('auto_fetch_exact_subtitles', defaultValue: true);
+
+  /// Time subtitle files against the speech in the video.
+  ///
+  /// On by default for the same reason: it changes nothing unless the answer
+  /// is clear, and a viewer should not have to line subtitles up by hand.
+  static const autoSyncSubtitles = BoolPref('auto_sync_subtitles', defaultValue: true);
+
+  /// What was measured, by subtitle file. See SubtitleAutoSync.
+  static final subtitleSyncMeasurements = JsonPref<Map<String, dynamic>>(
+    'subtitle_sync_measurements',
+    defaultValue: const {},
+    encode: json.encode,
+    decode: (raw) => Map<String, dynamic>.from(raw as Map),
+  );
   static const volume = DoublePref('volume', defaultValue: 100.0);
 
   /// Pins the player to landscape. Off by default so the picture follows the
@@ -1792,6 +1806,8 @@ class SettingsService extends BaseSharedPreferencesService {
     subtitleSyncOffset,
     subtitleSpeed,
     subtitleRateCorrection,
+    autoSyncSubtitles,
+    subtitleSyncMeasurements,
     subtitleSearchLanguage,
     autoFetchExactSubtitles,
     volume,

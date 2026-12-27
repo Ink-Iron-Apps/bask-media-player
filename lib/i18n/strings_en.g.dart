@@ -1887,6 +1887,12 @@ class Translations$settings$en {
 	/// en: 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release'
 	String get autoFetchSubtitlesDescription => 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release';
 
+	/// en: 'Line Up Subtitles Automatically'
+	String get autoSyncSubtitles => 'Line Up Subtitles Automatically';
+
+	/// en: 'Listen to a few minutes of the video and move the subtitles to match the speech. Changes nothing when unsure, and waits for Wi-Fi'
+	String get autoSyncSubtitlesDescription => 'Listen to a few minutes of the video and move the subtitles to match the speech. Changes nothing when unsure, and waits for Wi-Fi';
+
 	/// en: 'Subtitle Search Language'
 	String get subtitleSearchLanguage => 'Subtitle Search Language';
 
@@ -3061,6 +3067,9 @@ class Translations$videoControls$en {
 
 	/// en: 'Removed a timing change. Still wrong? Press it again'
 	String get subtitleFixClearedTiming => 'Removed a timing change. Still wrong? Press it again';
+
+	/// en: 'Lined the subtitles up with the speech. Still wrong? Press it again'
+	String get subtitleFixAligned => 'Lined the subtitles up with the speech. Still wrong? Press it again';
 
 	/// en: 'Switched to another subtitle track. Still wrong? Press it again'
 	String get subtitleFixSwitched => 'Switched to another subtitle track. Still wrong? Press it again';
@@ -9824,6 +9833,8 @@ extension on Translations {
 			'settings.subtitlesAndConfig' => 'Subtitles & Configuration',
 			'settings.autoFetchSubtitles' => 'Fetch a Matching Subtitle',
 			'settings.autoFetchSubtitlesDescription' => 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release',
+			'settings.autoSyncSubtitles' => 'Line Up Subtitles Automatically',
+			'settings.autoSyncSubtitlesDescription' => 'Listen to a few minutes of the video and move the subtitles to match the speech. Changes nothing when unsure, and waits for Wi-Fi',
 			'settings.subtitleSearchLanguage' => 'Subtitle Search Language',
 			'settings.subtitleSearchLanguageDescription' => 'The language to look for when searching or fetching subtitles',
 			'settings.subtitleSearchLanguageAutomatic' => 'Follow the account, then the device',
@@ -10222,11 +10233,12 @@ extension on Translations {
 			'videoControls.subtitleFixUndo' => 'Go back to the previous subtitles',
 			'videoControls.subtitleFixWorking' => 'Trying another fix for the subtitles...',
 			'videoControls.subtitleFixClearedTiming' => 'Removed a timing change. Still wrong? Press it again',
+			'videoControls.subtitleFixAligned' => 'Lined the subtitles up with the speech. Still wrong? Press it again',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.subtitleFixSwitched' => 'Switched to another subtitle track. Still wrong? Press it again',
 			'videoControls.subtitleFixDownloaded' => 'Downloaded a different subtitle. Still wrong? Press it again',
 			'videoControls.subtitleFixExhausted' => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand',
-			_ => null,
-		} ?? switch (path) {
 			'videoControls.subtitleFixFailed' => 'That fix didn\'t work. Press it again to try the next one',
 			'videoControls.subtitleFixUndone' => 'Went back to the previous subtitles',
 			'videoControls.subtitleNoPerfectMatch' => 'No exact match for this file — pick one from the list',
@@ -10736,11 +10748,11 @@ extension on Translations {
 			'explore.rows.recommendedMovies' => 'Recommended Movies',
 			'explore.rows.recommendedShows' => 'Recommended Shows',
 			'explore.rows.trendingMovies' => 'Trending Movies',
+			_ => null,
+		} ?? switch (path) {
 			'explore.rows.trendingShows' => 'Trending Shows',
 			'explore.rows.popularMovies' => 'Popular Movies',
 			'explore.rows.popularShows' => 'Popular Shows',
-			_ => null,
-		} ?? switch (path) {
 			'explore.rows.trendingAnime' => 'Trending Anime',
 			'explore.rows.suggestedAnime' => 'Suggested Anime',
 			'explore.rows.airingAnime' => 'Top Airing Anime',
@@ -11250,11 +11262,11 @@ extension on Translations {
 			'downloads.editSyncRule' => 'Edit sync rule',
 			'downloads.removeSyncRule' => 'Remove sync rule',
 			'downloads.removeSyncRuleConfirm' => ({required Object title}) => 'Stop syncing "${title}"? Downloaded episodes will be kept.',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.removeListSyncRuleConfirm' => ({required Object title}) => 'Stop syncing "${title}"?',
 			'downloads.deleteSyncRuleDownloads' => 'Also delete associated downloads',
 			'downloads.deleteSyncRuleDownloadsDescription' => 'Downloads used by another sync rule or profile will be kept.',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleCreated' => ({required Object count}) => 'Sync rule created — keeping ${count} unwatched episodes',
 			'downloads.syncRuleUpdated' => 'Sync rule updated',
 			'downloads.syncRuleRemoved' => 'Sync rule removed',
@@ -11764,11 +11776,11 @@ extension on Translations {
 			'addServer.signIn' => 'Sign in',
 			'addServer.change' => 'Change',
 			'addServer.required' => 'Required',
+			_ => null,
+		} ?? switch (path) {
 			'addServer.couldNotReachServer' => ({required Object error}) => 'Could not reach the server: ${error}',
 			'addServer.signInFailed' => ({required Object error}) => 'Sign-in failed: ${error}',
 			'addServer.quickConnectFailed' => ({required Object error}) => 'Quick Connect failed: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'addServer.addPlexTitle' => 'Sign in with Plex',
 			'addServer.pinExpired' => 'PIN expired before sign-in. Please try again.',
 			'addServer.failedToRegisterAccount' => ({required Object error}) => 'Failed to register account: ${error}',

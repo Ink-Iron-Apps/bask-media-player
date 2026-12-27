@@ -78,6 +78,12 @@ class SubtitleStylingScreen extends StatelessWidget {
               title: t.settings.autoFetchSubtitles,
               subtitle: t.settings.autoFetchSubtitlesDescription,
             ),
+            SettingSwitchTile(
+              pref: SettingsService.autoSyncSubtitles,
+              icon: Symbols.hearing_rounded,
+              title: t.settings.autoSyncSubtitles,
+              subtitle: t.settings.autoSyncSubtitlesDescription,
+            ),
             // The one knob both subtitle searches read, and until now it had
             // no tile: the value was only ever written by picking a language
             // inside the in-player search sheet, so whatever was searched last

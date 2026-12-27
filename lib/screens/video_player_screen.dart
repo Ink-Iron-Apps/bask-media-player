@@ -1,4 +1,8 @@
 import '../widgets/video_controls/sheets/subtitle_search_sheet.dart';
+import '../services/connectivity_probe.dart';
+import '../services/network_metered_probe.dart';
+import '../services/subtitle_sync/subtitle_auto_sync.dart';
+import '../services/subtitle_sync/subtitle_speech_aligner.dart';
 import '../services/cast/cast_controller.dart';
 import '../services/cast/cast_discovery.dart';
 import '../widgets/cast/cast_device_sheet.dart';
@@ -98,6 +102,7 @@ import '../services/shader_service.dart';
 import '../providers/shader_provider.dart';
 import '../providers/account_preferences_controller.dart';
 import '../utils/app_logger.dart';
+import '../utils/connectivity_link_type.dart';
 import '../utils/dialogs.dart';
 import '../utils/iphone_duo.dart';
 import '../utils/log_redaction_manager.dart';
@@ -166,6 +171,7 @@ part 'video_player/parts/playback_services.dart';
 part 'video_player/parts/playback_start.dart';
 part 'video_player/parts/seeking.dart';
 part 'video_player/parts/sleep_wind_down.dart';
+part 'video_player/parts/subtitle_sync.dart';
 part 'video_player/parts/build.dart';
 part 'video_player/parts/watch_together.dart';
 part 'video_player/parts/video_equalizer_hooks.dart';
@@ -2598,6 +2604,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   void dispose() {
+    unawaited(SubtitleAutoSync.instance.cancel());
     PlaybackCoordinator.instance.unregisterVideoSession(
       _shutdownVideo,
       retirement: () async {

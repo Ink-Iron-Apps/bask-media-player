@@ -112,6 +112,32 @@ void main() {
     expect(target.speedChosen, isFalse);
   });
 
+  test('lines the subtitle up with the speech before trying another, and can go back', () async {
+    final target = _Target([track(1, external: true), track(2)])..alignment[1] = -6100;
+    final subject = fixer();
+
+    expect(await subject.next(target), SubtitleFixStep.aligned);
+    expect((target.streamId, target.offsetMs), (1, -6100));
+
+    expect(await subject.undo(target), isTrue);
+    expect(target.offsetMs, 0);
+    expect(target.speedChosen, isTrue, reason: 'the measurement must not put itself back');
+
+    expect(await subject.next(target), SubtitleFixStep.switchedTrack);
+    expect(target.alignments, 1);
+  });
+
+  test('a measured timing the viewer calls wrong is not measured again', () async {
+    final target = _Target([track(1, external: true), track(2)], offsetMs: -6100)
+      ..measured = true
+      ..alignment[1] = -6100;
+    final subject = fixer();
+
+    expect(await subject.next(target), SubtitleFixStep.clearedTiming);
+    expect(await subject.next(target), SubtitleFixStep.switchedTrack);
+    expect(target.alignments, 0);
+  });
+
   test('does nothing once the video has changed', () async {
     final target = _Target([track(1), track(2)])..gone = true;
     expect(await fixer().next(target), SubtitleFixStep.ignored);
@@ -132,16 +158,31 @@ class _Target implements SubtitleFixTarget {
   double speed;
   bool speedChosen;
   bool gone = false;
+  bool measured = false;
+
+  /// What timing the lines by the speech comes to, by stream.
+  final Map<int, int> alignment = {};
+  int alignments = 0;
 
   @override
-  SubtitleFixSnapshot? get current =>
-      gone ? null : (streamId: streamId, offsetMs: offsetMs, speed: speed, speedChosen: speedChosen);
+  SubtitleFixSnapshot? get current => gone
+      ? null
+      : (streamId: streamId, offsetMs: offsetMs, speed: speed, speedChosen: speedChosen, measured: measured);
 
   @override
   Future<void> setTiming({required int offsetMs, required double speed, required bool speedChosen}) async {
     this.offsetMs = offsetMs;
     this.speed = speed;
     this.speedChosen = speedChosen;
+  }
+
+  @override
+  Future<bool> align() async {
+    alignments++;
+    final offset = alignment[streamId];
+    if (offset == null) return false;
+    offsetMs = offset;
+    return true;
   }
 
   @override

@@ -5,12 +5,15 @@ import '../utils/language_codes.dart';
 import '../utils/release_name_matcher.dart';
 
 /// What the subtitles looked like before a step, so it can be taken back.
-typedef SubtitleFixSnapshot = ({int streamId, int offsetMs, double speed, bool speedChosen});
+typedef SubtitleFixSnapshot = ({int streamId, int offsetMs, double speed, bool speedChosen, bool measured});
 
 /// What one press of "Subtitles are wrong" did.
 enum SubtitleFixStep {
   /// A timing change was in force, and has been taken off.
   clearedTiming,
+
+  /// The lines have been moved to where the speech is.
+  aligned,
 
   /// Another subtitle the video already has is on screen.
   switchedTrack,
@@ -37,6 +40,10 @@ abstract interface class SubtitleFixTarget {
 
   Future<void> setTiming({required int offsetMs, required double speed, required bool speedChosen});
 
+  /// Time the subtitle on screen against what is said. False when that
+  /// changed nothing.
+  Future<bool> align();
+
   Future<bool> switchTo(int streamId);
 
   /// Empty when the server has no subtitle provider.
@@ -49,7 +56,7 @@ abstract interface class SubtitleFixTarget {
 ///
 /// The viewer knows the subtitles are wrong and should not have to know why.
 /// Cheap and reversible comes first: a timing change left over from another
-/// file, then the other subtitles this video already has, and only then
+/// file, then timing the lines by the speech, then the other subtitles this video already has, and only then
 /// something new from the provider, which adds a file to the library.
 ///
 /// One instance per item, so a step that did not help is never offered twice.
@@ -66,6 +73,7 @@ class SubtitleFixer {
   static const int maxDownloads = 3;
 
   final Set<int> _triedStreams = {};
+  final Set<int> _alignedStreams = {};
   final Set<String> _triedReleases = {};
   final List<SubtitleFixSnapshot> _undo = [];
   int _downloads = 0;
@@ -79,10 +87,26 @@ class SubtitleFixer {
     _busy = true;
     try {
       if (before.offsetMs != 0 || (before.speed - 1.0).abs() > 0.0005) {
+        // Whether this timing was measured or set by hand, it was wrong.
+        if (before.measured) _alignedStreams.add(before.streamId);
         await target.setTiming(offsetMs: 0, speed: 1.0, speedChosen: true);
         _undo.add(before);
         return SubtitleFixStep.clearedTiming;
       }
+
+      if (_alignedStreams.add(before.streamId) && await target.align()) {
+        if (target.current == null) return SubtitleFixStep.ignored;
+        // Going back is a choice as well, or the measurement would return.
+        _undo.add((
+          streamId: before.streamId,
+          offsetMs: before.offsetMs,
+          speed: before.speed,
+          speedChosen: true,
+          measured: false,
+        ));
+        return SubtitleFixStep.aligned;
+      }
+      if (target.current == null) return SubtitleFixStep.ignored;
 
       _triedStreams.add(before.streamId);
       final showing = target.tracks.where((track) => track.id == before.streamId).firstOrNull;
