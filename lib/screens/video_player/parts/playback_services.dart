@@ -281,6 +281,7 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
       currentPlayer.streams.position.listen((position) {
         final activePlayer = player;
         if (activePlayer == null || activePlayer != currentPlayer) return;
+        if (_sleepStopPoint != null) _offerReturnFromSleep(currentPlayer, position);
 
         // Fallback for MPV backends whose playbackRestart event is unavailable.
         // Android ExoPlayer position can advance on its standalone clock without

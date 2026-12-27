@@ -349,7 +349,7 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                         canNavigateMediaItems: authority.canNavigateMediaItems,
                         hasFirstFrame: _firstFrame.uiReady,
                         playNextFocusNode: _episode.showPlayNextDialog ? _playNextConfirmFocusNode : null,
-                        playbackPromptOpen: _showStillWatchingPrompt,
+                        playbackPromptOpen: _showStillWatchingPrompt || _returnFromSleepTo != null,
                         chromeController: _chromeController,
                         shaderService: _shaderService,
                         // ignore: no-empty-block - state update triggers rebuild to reflect shader change
@@ -383,6 +383,18 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                 chromeController: _chromeController,
                 onCancel: _cancelAutoPlay,
                 onPlayNext: _playNext,
+              ),
+              VideoPlayerSleepDim(
+                visible: _showStillWatchingPrompt && SettingsService.instance.read(SettingsService.sleepTimerFade),
+                countdown: _stillWatchingCountdown,
+              ),
+              VideoPlayerReturnFromSleepOverlay(
+                target: _returnFromSleepTo,
+                declineFocusNode: _keepPlayingFocusNode,
+                acceptFocusNode: _returnFromSleepFocusNode,
+                chromeController: _chromeController,
+                onDecline: _dismissReturnFromSleep,
+                onAccept: _returnFromSleep,
               ),
               // "Still watching?" overlay (hidden in PiP mode)
               VideoPlayerStillWatchingOverlay(

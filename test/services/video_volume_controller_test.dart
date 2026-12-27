@@ -293,6 +293,43 @@ void main() {
     expect(announced, [65, 0, 65, 0, 0]);
   });
 
+  test('attenuation scales what is heard and leaves the chosen volume alone', () async {
+    final player = _ControlledVolumePlayer(50);
+    final persisted = <double>[];
+    final controller = VideoVolumeController(
+      player: player,
+      settings: settings,
+      initialVolume: 50,
+      persistVolume: (volume) async => persisted.add(volume),
+    );
+    addTearDown(controller.dispose);
+
+    controller.setAttenuation(0.5);
+    player.succeedNext();
+    await controller.idle;
+    expect(player.requestedVolumes, [25]);
+    expect(controller.value, 50);
+    expect(persisted, isEmpty);
+
+    controller.setAttenuation(1);
+    player.succeedNext();
+    await controller.idle;
+    expect(player.requestedVolumes.last, 50);
+
+    controller.setAttenuation(0.5);
+    player.succeedNext();
+    await controller.idle;
+    controller.commit(40);
+    player.succeedNext();
+    await controller.idle;
+    expect(player.requestedVolumes.last, 40, reason: 'a level set by hand is heard as set');
+    expect(persisted, [40]);
+
+    final writes = player.requestedVolumes.length;
+    controller.setAttenuation(0.3);
+    expect(player.requestedVolumes, hasLength(writes), reason: 'the fade does not take it back');
+  });
+
   test('dispose invalidates pending native and persistence continuations', () async {
     final player = _ControlledVolumePlayer(50);
     final persisted = <double>[];

@@ -55,6 +55,11 @@ final class VideoVolumeController implements ValueListenable<double> {
   _VolumeTransition? _activeTransition;
   Completer<void>? _idleCompleter;
   double _confirmedVolume;
+  double _attenuation = 1;
+
+  /// The viewer set a level during the current attenuation, which holds until
+  /// the attenuation is over.
+  bool _attenuationDeclined = false;
   double _preferredVolume;
   double _lastPersistedVolume;
   bool _draining = false;
@@ -120,21 +125,45 @@ final class VideoVolumeController implements ValueListenable<double> {
     _applyUserVolume(restored, persistedVolume: restored);
   }
 
+  /// Play at [factor] of the chosen volume without changing the choice.
+  ///
+  /// [value], persistence and the volume controls keep showing what the viewer
+  /// picked; only what reaches the player is scaled. A volume command from the
+  /// viewer ends it until the next time it starts from full, since they are
+  /// setting the level they want to hear.
+  void setAttenuation(double factor) {
+    if (_disposed || !factor.isFinite) return;
+    final next = factor.clamp(0.0, 1.0);
+    if (next == 1) {
+      _attenuationDeclined = false;
+    } else if (_attenuationDeclined) {
+      return;
+    }
+    if (next == _attenuation) return;
+    _attenuation = next;
+    // Behind whatever is queued, so a pending change keeps its persistence.
+    if (_pending == null) _schedule(value, persistedVolume: null, force: true);
+  }
+
   double _clamp(double volume) => _clampForSettings(_settings, volume);
 
   void _applyUserVolume(double playerVolume, {required double persistedVolume}) {
-    _schedule(playerVolume, persistedVolume: persistedVolume);
+    final wasAttenuated = _attenuation != 1;
+    _attenuation = 1;
+    if (wasAttenuated) _attenuationDeclined = true;
+    _schedule(playerVolume, persistedVolume: persistedVolume, force: wasAttenuated);
     onUserChange?.call(playerVolume);
   }
 
-  void _schedule(double playerVolume, {required double? persistedVolume}) {
+  void _schedule(double playerVolume, {required double? persistedVolume, bool force = false}) {
     if (_disposed) return;
     final persisted = persistedVolume == null ? null : _clamp(persistedVolume);
     if (persisted != null) _preferredVolume = persisted;
 
     _setDesiredVolume(playerVolume);
     final active = _activeTransition;
-    if (_draining &&
+    if (!force &&
+        _draining &&
         _pending == null &&
         active != null &&
         active.playerVolume == playerVolume &&
@@ -158,7 +187,7 @@ final class VideoVolumeController implements ValueListenable<double> {
         _activeTransition = transition;
 
         try {
-          await player.setVolume(transition.playerVolume);
+          await player.setVolume(transition.playerVolume * _attenuation);
         } catch (error, stackTrace) {
           if (_disposed) return;
           appLogger.w('Video volume apply failed', error: error, stackTrace: stackTrace);
@@ -204,7 +233,9 @@ final class VideoVolumeController implements ValueListenable<double> {
   }
 
   void _handlePlayerVolume(double volume) {
-    if (_disposed || _draining || !volume.isFinite) return;
+    // While attenuated the player reports the scaled level, which is not a
+    // choice anyone made.
+    if (_disposed || _draining || _attenuation != 1 || !volume.isFinite) return;
     final observed = _clamp(volume);
     _confirmedVolume = observed;
     _setDesiredVolume(observed);

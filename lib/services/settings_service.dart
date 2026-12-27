@@ -691,6 +691,15 @@ class SettingsService extends BaseSharedPreferencesService {
   static const showServerNameOnHubs = BoolPref('show_server_name_on_hubs');
   static const groupLibrariesByServer = BoolPref('group_libraries_by_server', defaultValue: true);
   static const sleepTimerDuration = IntPref('sleep_timer_duration', defaultValue: 30);
+  static const sleepTimerFade = BoolPref('sleep_timer_fade', defaultValue: true);
+
+  /// Where the sleep timer last stopped a video, managed by SleepStopPoint.
+  static final sleepStopPoint = JsonPref<Map<String, dynamic>>(
+    'sleep_stop_point',
+    defaultValue: const {},
+    encode: json.encode,
+    decode: (raw) => Map<String, dynamic>.from(raw as Map),
+  );
   static const audioSyncOffset = IntPref('audio_sync_offset');
   static const subtitleSyncOffset = IntPref('subtitle_sync_offset');
 
@@ -1775,6 +1784,7 @@ class SettingsService extends BaseSharedPreferencesService {
     seekTimeLarge,
     showHeroSection,
     sleepTimerDuration,
+    sleepTimerFade,
     audioSyncOffset,
     subtitleSyncOffset,
     subtitleSpeed,

@@ -81,6 +81,7 @@ import '../services/scoped_player_prefs.dart';
 import '../services/video_equalizer.dart';
 import '../services/settings_service.dart';
 import '../services/sleep_timer_service.dart';
+import '../services/sleep_wind_down.dart';
 import '../services/subtitle_preference.dart';
 import '../services/track_manager.dart';
 import '../services/track_selection_service.dart';
@@ -159,6 +160,7 @@ part 'video_player/parts/playback_reload.dart';
 part 'video_player/parts/playback_services.dart';
 part 'video_player/parts/playback_start.dart';
 part 'video_player/parts/seeking.dart';
+part 'video_player/parts/sleep_wind_down.dart';
 part 'video_player/parts/build.dart';
 part 'video_player/parts/watch_together.dart';
 part 'video_player/parts/video_equalizer_hooks.dart';
@@ -915,6 +917,16 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   late final FocusNode _playNextConfirmFocusNode;
 
   bool _showStillWatchingPrompt = false;
+
+  /// Where the viewer last had the controls up, for going back to after the
+  /// sleep timer stops a video they slept through.
+  String? _awakeItemKey;
+  Duration _awakePosition = Duration.zero;
+  SleepStopPoint? _sleepStopPoint;
+  Duration? _returnFromSleepTo;
+  Timer? _returnFromSleepTimer;
+  final FocusNode _keepPlayingFocusNode = FocusNode(debugLabel: 'SleepKeepPlaying');
+  final FocusNode _returnFromSleepFocusNode = FocusNode(debugLabel: 'SleepGoBack');
   final ValueNotifier<int> _stillWatchingCountdown = ValueNotifier<int>(30);
   Timer? _stillWatchingTimer;
   late final FocusNode _stillWatchingPauseFocusNode;
@@ -1440,7 +1452,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _playerNavigationCoordinator = PlayerNavigationCoordinator(
       chromeController: _chromeController,
-      isPromptOpen: () => _episode.showPlayNextDialog || _showStillWatchingPrompt,
+      isPromptOpen: () => _episode.showPlayNextDialog || _showStillWatchingPrompt || _returnFromSleepTo != null,
       dismissPrompt: _dismissPlaybackPromptForBack,
       backLeavesPrompt: () => _episode.showPlayNextDialog,
       isChromePresented: () =>
@@ -1556,6 +1568,10 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     _sleepTimerSubscription = SleepTimerService().onPrompt.listen((_) {
       if (mounted) _showStillWatchingDialog();
     });
+    SleepTimerService().addListener(_updateSleepFade);
+    _chromeController.addListener(_noteViewerAwake);
+    final settings = SettingsService.instanceOrNull;
+    if (settings != null) _sleepStopPoint = SleepStopPoint.read(settings);
 
     if (PlatformDetector.isAutomotive()) {
       unawaited(_startPlayerInitializationOnceVehicleAnswers());
@@ -2491,7 +2507,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _handleBackButton({bool navigateHome = false}) async {
     final acceptedExit = _routeExitOperation;
     if (acceptedExit != null) return acceptedExit;
-    if (!navigateHome && _showStillWatchingPrompt) {
+    if (!navigateHome && (_showStillWatchingPrompt || _returnFromSleepTo != null)) {
       _dismissPlaybackPromptForBack();
       return;
     }
@@ -2633,6 +2649,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _scrubPreviewSource?.dispose();
 
+    SleepTimerService().removeListener(_updateSleepFade);
     SleepTimerService().unbindPlayback(this);
 
     // Teardown scope: every subscription the screen ever owns, including the
@@ -2653,6 +2670,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _stillWatchingTimer?.cancel();
     _stillWatchingCountdown.dispose();
+    _returnFromSleepTimer?.cancel();
+    _keepPlayingFocusNode.dispose();
+    _returnFromSleepFocusNode.dispose();
 
     _liveSeek.dispose();
     _relativeSkip.dispose();

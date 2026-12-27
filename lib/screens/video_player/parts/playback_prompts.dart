@@ -346,7 +346,9 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
     }
     if (_showStillWatchingPrompt) {
       _dismissStillWatching();
+      return;
     }
+    _dismissReturnFromSleep();
   }
 
   /// Re-arm the end-of-video latch so Play Next can fire again. Callers
@@ -362,14 +364,16 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
 
   void _showStillWatchingDialog() {
     // Don't show if auto-play dialog is already visible
-    if (_episode.showPlayNextDialog) return;
+    if (_episode.showPlayNextDialog) return _endSleepFade();
+    _dismissReturnFromSleep();
 
     final isKeyboardMode = PlatformDetector.isTV() && InputModeTracker.isKeyboardMode(context, listen: false);
 
     _setPlayerState(() {
       _showStillWatchingPrompt = true;
-      _stillWatchingCountdown.value = 30;
+      _stillWatchingCountdown.value = stillWatchingSeconds;
     });
+    _updateSleepFade();
 
     if (isKeyboardMode) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -385,6 +389,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       }
       final nextCountdown = _stillWatchingCountdown.value - 1;
       _stillWatchingCountdown.value = nextCountdown;
+      _updateSleepFade();
       if (nextCountdown <= 0) {
         timer.cancel();
         _onStillWatchingTimeout();
@@ -396,7 +401,8 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
     _unfocusStillWatchingPrompt();
     final currentPlayer = player;
     if (currentPlayer != null) {
-      _dispatchPlaybackIntent(_pauseWithPlaybackIntent(currentPlayer), source: 'Still watching');
+      _rememberSleepStop(currentPlayer);
+      _pauseForSleep(currentPlayer);
     }
     _setPlayerState(() {
       _showStillWatchingPrompt = false;
@@ -406,6 +412,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
   void _onStillWatchingContinue() {
     _stillWatchingTimer?.cancel();
     _unfocusStillWatchingPrompt();
+    _endSleepFade();
     SleepTimerService().restartTimer();
     _setPlayerState(() {
       _showStillWatchingPrompt = false;
@@ -417,7 +424,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
     _unfocusStillWatchingPrompt();
     final currentPlayer = player;
     if (currentPlayer != null) {
-      _dispatchPlaybackIntent(_pauseWithPlaybackIntent(currentPlayer), source: 'Still watching');
+      _pauseForSleep(currentPlayer);
     }
     _setPlayerState(() {
       _showStillWatchingPrompt = false;
@@ -432,6 +439,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
       // "still watching" acknowledgement as Continue: re-arm the sleep timer.
       // Guarded on prompt visibility — ordinary navigation also dismisses
       // here and must leave an armed timer untouched.
+      _endSleepFade();
       SleepTimerService().restartTimer();
       _setPlayerState(() {
         _showStillWatchingPrompt = false;

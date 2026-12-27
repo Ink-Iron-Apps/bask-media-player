@@ -77,7 +77,7 @@ published for them. Build those yourself with the instructions below.
 - Progress sync and resume
 - Auto-play next episode with skip intro / skip credits
 - Chapter navigation with thumbnail scrub previews
-- Playback speed from 0.25x to 8x, audio sync offset, sleep timer (fixed durations or end of video)
+- Playback speed from 0.25x to 8x, audio sync offset, sleep timer (fixed durations or end of video) that fades out and offers the way back if you fell asleep
 - Video zoom 50-200% with pinch, presets, and hotkeys
 - Audio passthrough[^pass], output channel limit (5.1 or stereo, with center-channel boost), and loudness normalization
 - File Info sheet — every version, file, and stream the server reports
