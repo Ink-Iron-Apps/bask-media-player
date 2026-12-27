@@ -72,6 +72,7 @@ published for them. Build those yourself with the instructions below.
 - Multi-version switching with per-version file details
 - Full ASS/SSA subtitles with customizable styling
 - Online subtitle search & download[^plex]
+- "Subtitles are wrong" — one press tries the next likely fix, and one more takes it back
 - Audio & subtitle choices remembered per title, or follow the server's per-episode selections
 - Progress sync and resume
 - Auto-play next episode with skip intro / skip credits

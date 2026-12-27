@@ -54,8 +54,10 @@ final class PlayerSyncOffsets extends ChangeNotifier {
   }
 
   /// Run subtitles at a rate the viewer picked.
-  Future<void> chooseSubtitleSpeed(double speed) async {
-    _subtitleSpeedChosen = true;
+  ///
+  /// [chosen] false hands the rate back to automatic correction.
+  Future<void> chooseSubtitleSpeed(double speed, {bool chosen = true}) async {
+    _subtitleSpeedChosen = chosen;
     await _applySubtitleSpeed(speed);
   }
 

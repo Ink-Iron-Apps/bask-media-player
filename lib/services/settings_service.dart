@@ -1293,6 +1293,15 @@ class SettingsService extends BaseSharedPreferencesService {
     encode: json.encode,
     decode: (raw) => (raw as Map<String, dynamic>).map((k, v) => MapEntry(k, v as int)),
   );
+
+  /// Items whose subtitle was picked by hand (item globalKey → epoch ms),
+  /// managed by ViewerSubtitleChoices.
+  static final viewerSubtitleChoices = JsonPref<Map<String, int>>(
+    'viewer_subtitle_choices',
+    defaultValue: const {},
+    encode: json.encode,
+    decode: (raw) => (raw as Map<String, dynamic>).map((k, v) => MapEntry(k, v as int)),
+  );
   static final customShaderPresets = JsonPref<List<Map<String, dynamic>>>(
     'custom_shader_presets',
     defaultValue: const [],

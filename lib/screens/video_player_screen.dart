@@ -75,6 +75,7 @@ import '../services/media_control_router.dart';
 import '../services/download_storage_service.dart';
 import '../services/playback_disk_cache.dart';
 import '../services/player_sync_offsets.dart';
+import '../services/viewer_subtitle_choices.dart';
 import '../services/preferred_audio_device.dart';
 import '../services/scoped_player_prefs.dart';
 import '../services/video_equalizer.dart';
@@ -2959,6 +2960,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _onSubtitleTrackChanged(SubtitleTrack track, {int? sourceStreamId}) async {
     _rememberNativeSubtitleSelection(track, sourceStreamId: sourceStreamId);
     await _trackManager?.onSubtitleTrackSelectedByUser(track, sourceStreamId: sourceStreamId);
+  }
+
+  /// [_onSubtitleTrackChanged] for a pick made in the controls. The same
+  /// handler also commits automatic choices, which must not count as one.
+  Future<void> _onSubtitleTrackPickedByViewer(SubtitleTrack track) async {
+    if (track.id != SubtitleTrack.off.id) unawaited(ViewerSubtitleChoices.record(_currentMetadata));
+    await _onSubtitleTrackChanged(track);
   }
 
   void _rememberNativeSubtitleSelection(SubtitleTrack track, {int? sourceStreamId}) {

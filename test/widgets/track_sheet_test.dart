@@ -78,6 +78,30 @@ void main() {
       expect(find.text('Search Subtitles'), findsNothing);
     });
 
+    testWidgets('offers the subtitle fix and its undo only when there is something to act on', (tester) async {
+      _FakeTrackSheetPlayer player() => _FakeTrackSheetPlayer(
+        tracks: const Tracks(subtitle: [SubtitleTrack(id: 's1')]),
+        track: const TrackSelection(subtitle: SubtitleTrack(id: 's1')),
+      );
+
+      await _pumpTrackSheet(
+        tester,
+        player: player(),
+        trackControlsState: const TrackControlsState(subtitleSearchSupported: false),
+      );
+      expect(find.text('Subtitles are wrong'), findsNothing);
+
+      var fixes = 0;
+      await _pumpTrackSheet(
+        tester,
+        player: player(),
+        trackControlsState: TrackControlsState(subtitleSearchSupported: false, onFixSubtitles: () => fixes++),
+      );
+      expect(find.text('Go back to the previous subtitles'), findsNothing);
+      await tester.tap(find.text('Subtitles are wrong'));
+      expect(fixes, 1);
+    });
+
     testWidgets('keeps source stream zero distinct from turning subtitles off', (tester) async {
       final player = _FakeTrackSheetPlayer(
         tracks: const Tracks(),

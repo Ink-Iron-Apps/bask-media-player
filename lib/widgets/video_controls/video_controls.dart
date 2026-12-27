@@ -65,6 +65,11 @@ import '../../services/scrub_preview_source.dart';
 import '../../services/player_sync_offsets.dart';
 import '../../services/scoped_player_prefs.dart';
 import '../../services/settings_service.dart';
+import '../../services/subtitle_fixer.dart';
+import '../../services/plex_client.dart';
+import '../../models/plex/plex_subtitle_search_result.dart';
+import '../../providers/account_preferences_controller.dart';
+import 'sheets/subtitle_search_sheet.dart';
 import '../../services/shortcut_action.dart';
 import '../../services/video_volume_controller.dart';
 import '../../utils/codec_utils.dart';
@@ -112,6 +117,7 @@ part 'parts/markers.dart';
 part 'parts/navigation.dart';
 part 'parts/playback_extras.dart';
 part 'parts/playback_input.dart';
+part 'parts/subtitle_fix.dart';
 part 'parts/track_controls.dart';
 part 'parts/visibility.dart';
 
@@ -816,6 +822,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
   // never stored (#2069), and an item change resets to the new item's
   // resolved value. The sheet rows, the tune indicator, and the sync-slider
   // seed all read these.
+  SubtitleFixer? _subtitleFixer;
   int get _audioSyncOffset => PlayerSyncOffsets.of(widget.player).audioMs;
   int get _subtitleSyncOffset => PlayerSyncOffsets.of(widget.player).subtitleMs;
   bool get _isRotationLocked => _settings.read(SettingsService.rotationLocked);

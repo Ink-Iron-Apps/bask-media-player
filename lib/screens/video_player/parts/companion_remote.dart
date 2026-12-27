@@ -5,6 +5,7 @@ part of '../../video_player_screen.dart';
 /// [_switchPlaybackSource] reopens and is bound to the transition lease.
 extension _VideoPlayerCompanionRemoteMethods on VideoPlayerScreenState {
   void _cycleSubtitleTrack() {
+    unawaited(ViewerSubtitleChoices.record(_currentMetadata));
     final sourceTracks = _sourceSubtitleTracksForControls();
     if (!_isOfflinePlayback && sourceTracks.isNotEmpty) {
       _pendingSubtitleCycleCount++;

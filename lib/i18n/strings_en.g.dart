@@ -2910,6 +2910,36 @@ class Translations$videoControls$en {
 	/// en: 'Get exact match'
 	String get subtitleBestMatch => 'Get exact match';
 
+	/// en: 'Subtitles are wrong'
+	String get subtitleFix => 'Subtitles are wrong';
+
+	/// en: 'Try the next fix'
+	String get subtitleFixDescription => 'Try the next fix';
+
+	/// en: 'Go back to the previous subtitles'
+	String get subtitleFixUndo => 'Go back to the previous subtitles';
+
+	/// en: 'Trying another fix for the subtitles...'
+	String get subtitleFixWorking => 'Trying another fix for the subtitles...';
+
+	/// en: 'Removed a timing change. Still wrong? Press it again'
+	String get subtitleFixClearedTiming => 'Removed a timing change. Still wrong? Press it again';
+
+	/// en: 'Switched to another subtitle track. Still wrong? Press it again'
+	String get subtitleFixSwitched => 'Switched to another subtitle track. Still wrong? Press it again';
+
+	/// en: 'Downloaded a different subtitle. Still wrong? Press it again'
+	String get subtitleFixDownloaded => 'Downloaded a different subtitle. Still wrong? Press it again';
+
+	/// en: 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand'
+	String get subtitleFixExhausted => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand';
+
+	/// en: 'That fix didn't work. Press it again to try the next one'
+	String get subtitleFixFailed => 'That fix didn\'t work. Press it again to try the next one';
+
+	/// en: 'Went back to the previous subtitles'
+	String get subtitleFixUndone => 'Went back to the previous subtitles';
+
 	/// en: 'No exact match for this file — pick one from the list'
 	String get subtitleNoPerfectMatch => 'No exact match for this file — pick one from the list';
 
@@ -10011,6 +10041,16 @@ extension on Translations {
 			'videoControls.noAudioDevicesAvailable' => 'No audio devices available',
 			'videoControls.searchSubtitles' => 'Search Subtitles',
 			'videoControls.subtitleBestMatch' => 'Get exact match',
+			'videoControls.subtitleFix' => 'Subtitles are wrong',
+			'videoControls.subtitleFixDescription' => 'Try the next fix',
+			'videoControls.subtitleFixUndo' => 'Go back to the previous subtitles',
+			'videoControls.subtitleFixWorking' => 'Trying another fix for the subtitles...',
+			'videoControls.subtitleFixClearedTiming' => 'Removed a timing change. Still wrong? Press it again',
+			'videoControls.subtitleFixSwitched' => 'Switched to another subtitle track. Still wrong? Press it again',
+			'videoControls.subtitleFixDownloaded' => 'Downloaded a different subtitle. Still wrong? Press it again',
+			'videoControls.subtitleFixExhausted' => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand',
+			'videoControls.subtitleFixFailed' => 'That fix didn\'t work. Press it again to try the next one',
+			'videoControls.subtitleFixUndone' => 'Went back to the previous subtitles',
 			'videoControls.subtitleNoPerfectMatch' => 'No exact match for this file — pick one from the list',
 			'videoControls.language' => 'Language',
 			'videoControls.noSubtitlesFound' => 'No subtitles found',
@@ -10048,6 +10088,8 @@ extension on Translations {
 			'messages.fileInfoNotAvailable' => 'File information not available',
 			'messages.playbackAuthenticationRequired' => 'Sign in to the media server again to play this item.',
 			'messages.playbackServerUnavailable' => 'The media server is unavailable. Try again later.',
+			_ => null,
+		} ?? switch (path) {
 			'messages.playbackDataInvalid' => 'The server returned invalid playback information.',
 			'messages.playbackCancelled' => 'Playback was canceled.',
 			'messages.playbackFailed' => 'Playback could not be started.',
@@ -10058,8 +10100,6 @@ extension on Translations {
 			'messages.errorLoadingSeries' => 'Error loading series',
 			'messages.musicNotSupported' => 'Music playback is not yet supported',
 			'messages.noDescriptionAvailable' => 'No description available',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noProfilesAvailable' => 'No profiles available',
 			'messages.contactAdminForProfiles' => 'Contact your server administrator to add profiles',
 			'messages.unableToDetermineLibrarySection' => 'Unable to determine library section for this item',
@@ -10562,6 +10602,8 @@ extension on Translations {
 			'explore.badge.available' => 'Available',
 			'explore.badge.partiallyAvailable' => 'Partly available',
 			'explore.badge.availableIn4k' => '4K available',
+			_ => null,
+		} ?? switch (path) {
 			'explore.badge.requested' => 'Requested',
 			'explore.badge.pendingApproval' => 'Pending approval',
 			'explore.badge.processing' => 'Processing',
@@ -10572,8 +10614,6 @@ extension on Translations {
 			'explore.badge.nextEpisodeIn' => ({required Object episode, required Object duration}) => 'Ep ${episode} in ${duration}',
 			'explore.badge.nextAiringIn' => ({required Object duration}) => 'Next in ${duration}',
 			'explore.badge.episodesShort' => ({required Object n}) => '${n} eps',
-			_ => null,
-		} ?? switch (path) {
 			'explore.badge.minutesPerEpisode' => ({required Object n}) => '${n} min/ep',
 			'explore.badge.adult' => '18+',
 			'explore.badge.rankFavorited' => ({required Object n}) => '#${n} favorited',
@@ -11076,6 +11116,8 @@ extension on Translations {
 			'downloads.backgroundWarning.stillNotWorking' => 'Device-specific help',
 			'downloads.backgroundWarning.stillNotWorkingDescription' => 'See steps for your device, or send a log from Settings › View Logs if the issue continues.',
 			'downloads.backgroundWarning.dialogTitle' => 'Downloads may not finish',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.backgroundWarning.dialogDownloadAnyway' => 'Download anyway',
 			'downloads.backgroundWarning.dialogFixFirst' => 'Fix this first',
 			'downloads.backgroundWarning.statusTile' => 'Background downloads',
@@ -11086,8 +11128,6 @@ extension on Translations {
 			'downloads.backgroundWarning.settingsUnavailable' => 'Couldn\'t open system settings on this device',
 			'downloads.backgroundWarning.linkUnavailable' => 'Couldn\'t open dontkillmyapp.com on this device',
 			'downloads.options' => 'Downloads options',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.groupings.library' => 'Library',
 			'downloads.groupings.collections' => 'Collections',
 			'downloads.unknownLibrary' => 'Unknown library',
@@ -11590,6 +11630,8 @@ extension on Translations {
 			'addServer.responseNotJson' => 'The server response was not valid JSON',
 			'addServer.responseMissingIdentity' => ({required Object product}) => 'The response is missing an ID or server name — is this a ${product} server?',
 			'addServer.probeFailed' => ({required Object error}) => 'Could not reach the server: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'addServer.enterAtLeastOneUrl' => ({required Object product}) => 'Enter at least one ${product} server URL',
 			'addServer.noReachableServer' => ({required Object product}) => 'No reachable ${product} server was found',
 			'addServer.urlsPointToDifferentServers' => ({required Object product}) => 'These URLs point to different ${product} servers',
@@ -11600,8 +11642,6 @@ extension on Translations {
 			'addServer.redirectUnsupportedEnterFinal' => ({required Object product}) => 'The server redirected to an unsupported URL. Enter the final ${product} URL directly.',
 			'serverHealth.title' => 'Server health',
 			'serverHealth.subtitle' => 'Which endpoint each server is on, and how it is answering',
-			_ => null,
-		} ?? switch (path) {
 			'serverHealth.linkLocal' => 'On your network',
 			'serverHealth.linkRemote' => 'Direct, over the internet',
 			'serverHealth.linkRelay' => 'Through the Plex relay',

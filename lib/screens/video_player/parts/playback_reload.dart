@@ -46,6 +46,25 @@ bool _sameSubtitleSource({
 /// instead of pushing a new route. Shared by episode navigation, lifecycle
 /// restore, spurious-EOF recovery, Watch Together, and the companion remote.
 extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
+  /// [_switchPlaybackSource] for a pick made in the controls, which later
+  /// automatic choices have to respect.
+  Future<PlaybackSourceChangeOutcome> _switchPlaybackSourceForViewer({
+    int? newMediaIndex,
+    TranscodeQualityPreset? newPreset,
+    int? newAudioStreamId,
+    PlaybackSourceSubtitleChoice? newSubtitleChoice,
+  }) {
+    if (newSubtitleChoice != null && !newSubtitleChoice.isOff && !widget.isLive) {
+      unawaited(ViewerSubtitleChoices.record(_currentMetadata));
+    }
+    return _switchPlaybackSource(
+      newMediaIndex: newMediaIndex,
+      newPreset: newPreset,
+      newAudioStreamId: newAudioStreamId,
+      newSubtitleChoice: newSubtitleChoice,
+    );
+  }
+
   Future<PlaybackSourceChangeOutcome> _switchPlaybackSource({
     int? newMediaIndex,
     TranscodeQualityPreset? newPreset,

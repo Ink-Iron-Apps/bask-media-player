@@ -496,7 +496,8 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
     // for a video that already has one, since a sidecar cut for another
     // release is the case the viewer otherwise corrects by hand every time.
     // Fire-and-forget and once per item.
-    if (mediaInfo != null && mediaClient is PlexClient && !_isOfflinePlayback) {
+    // Never over a subtitle the viewer picked for this item themselves.
+    if (mediaInfo != null && mediaClient is PlexClient && !_isOfflinePlayback && !ViewerSubtitleChoices.has(metadata)) {
       final languageCode = resolveSubtitleSearchLanguageCode(
         savedLanguageCode: SettingsService.instance.read(SettingsService.subtitleSearchLanguage),
         accountLanguageCode: context
@@ -602,7 +603,7 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
   Future<void> _selectExactSubtitle(int streamId, bool Function() stillPlayingThisItem) async {
     final selected = _playbackSession?.subtitleSelection.primarySourceStreamId;
     if (!ExactSubtitleFetcher.shouldSwitchTo(selectedSourceStreamId: selected, exactStreamId: streamId)) return;
-    if (!stillPlayingThisItem()) return;
+    if (!stillPlayingThisItem() || ViewerSubtitleChoices.has(_currentMetadata)) return;
     final outcome = await _switchPlaybackSource(newSubtitleChoice: PlaybackSourceSubtitleChoice.source(streamId));
     appLogger.i('Switched to the exact-match subtitle $streamId: ${outcome.name}');
   }
