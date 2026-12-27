@@ -37,6 +37,11 @@ class FakeCastReceiver {
   int connections = 0;
   double currentTime = 0;
   String playerState = 'PLAYING';
+  num playbackRate = 1;
+
+  /// Answers a LOAD the way a real one does: BUFFERING at 0 until it has a
+  /// picture, however far in it was asked to begin.
+  bool slowToStart = false;
 
   CastDevice get device => CastDevice(id: 'fake', name: 'Den TV', host: '127.0.0.1', port: _server.port);
 
@@ -65,7 +70,8 @@ class FakeCastReceiver {
       case 'LOAD':
         final media = json['media'] as Map<String, dynamic>;
         if (refusedHosts.contains(Uri.parse(media['contentId'] as String).host)) return reply({'type': 'LOAD_FAILED'});
-        currentTime = (json['currentTime'] as num).toDouble();
+        currentTime = slowToStart ? 0 : (json['currentTime'] as num).toDouble();
+        if (slowToStart) playerState = 'BUFFERING';
         reply(_mediaStatus);
       case 'PAUSE':
         playerState = 'PAUSED';
@@ -97,6 +103,7 @@ class FakeCastReceiver {
         'mediaSessionId': 7,
         'playerState': playerState,
         'currentTime': currentTime,
+        'playbackRate': playbackRate,
         'media': {'duration': 6000.0},
       },
     ],
@@ -110,6 +117,13 @@ class FakeCastReceiver {
       payload: jsonEncode(payload),
     ).encode(),
   );
+
+  /// Says unasked what it is doing now.
+  void announce() {
+    for (final socket in _sockets.toList()) {
+      _send(socket, 'urn:x-cast:com.google.cast.media', {..._mediaStatus, 'requestId': 0});
+    }
+  }
 
   void finish() {
     for (final socket in _sockets.toList()) {

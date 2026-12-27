@@ -107,6 +107,10 @@ class CastSession {
   int? _mediaSessionId;
   CastPlayback? _lastPlayback;
 
+  /// Where the video was asked to begin, until its first picture is up. A
+  /// receiver says 0 until then.
+  Duration? _startingAt;
+
   Stream<CastPlayback> get playback => _playback.stream;
   Stream<double> get volume => _volume.stream;
 
@@ -207,6 +211,7 @@ class CastSession {
   /// Starts [media] at [position]. Throws [CastException] when the receiver
   /// cannot play it, which includes not being able to reach its address.
   Future<void> load(CastMedia media, {Duration position = Duration.zero}) async {
+    _startingAt = position;
     final reply = await _request(_mediaNamespace, _transportId!, {
       'type': 'LOAD',
       'sessionId': _sessionId,
@@ -219,7 +224,10 @@ class CastSession {
 
   Future<void> play() => _command('PLAY');
   Future<void> pause() => _command('PAUSE');
-  Future<void> seek(Duration position) => _command('SEEK', {'currentTime': position.inMilliseconds / 1000});
+  Future<void> seek(Duration position) {
+    if (_startingAt != null) _startingAt = position;
+    return _command('SEEK', {'currentTime': position.inMilliseconds / 1000});
+  }
 
   Future<void> _command(String type, [Map<String, Object?> extra = const {}]) async {
     final mediaSessionId = _mediaSessionId;
@@ -339,6 +347,8 @@ class CastSession {
 
     final media = status['media'];
     final state = switch (status['playerState']) {
+      // Standing still while it fetches the picture, whatever it calls it.
+      'PLAYING' when status['playbackRate'] == 0 => CastPlayerState.buffering,
       'PLAYING' => CastPlayerState.playing,
       'PAUSED' => CastPlayerState.paused,
       'BUFFERING' => CastPlayerState.buffering,
@@ -347,6 +357,7 @@ class CastSession {
       _ => status['extendedStatus'] == null ? CastPlayerState.idle : CastPlayerState.loading,
     };
     final previous = _lastPlayback;
+    if (state == CastPlayerState.playing || state == CastPlayerState.paused) _startingAt = null;
     _publish(
       CastPlayback(
         state: state,
@@ -359,7 +370,9 @@ class CastSession {
                 _ => CastIdleReason.none,
               },
         // An idle status says 0, which is not where the viewer stopped.
-        position: state == CastPlayerState.idle
+        position: _startingAt != null
+            ? _startingAt!
+            : state == CastPlayerState.idle
             ? previous?.position ?? Duration.zero
             : _seconds(status['currentTime']) ?? previous?.position ?? Duration.zero,
         duration: _seconds(media is Map ? media['duration'] : null) ?? previous?.duration,

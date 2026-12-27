@@ -44,6 +44,41 @@ void main() {
     expect(client.reports.first.$1, 'started');
   });
 
+  test('keeps the place it was asked for until there is a picture', () async {
+    receiver.slowToStart = true;
+    await controller.start(receiver.device, request());
+
+    expect(controller.state, CastPlayerState.buffering);
+    expect(controller.position, const Duration(minutes: 5));
+    await waitFor(() => client.reports.isNotEmpty);
+    expect(client.reports.map((report) => report.$2), everyElement(const Duration(minutes: 5)));
+
+    receiver
+      ..playerState = 'PLAYING'
+      ..currentTime = 301
+      ..announce();
+    await waitFor(() => controller.isPlaying);
+    expect(controller.position, greaterThanOrEqualTo(const Duration(seconds: 301)));
+
+    final back = await controller.stop();
+    expect(back!.position, greaterThanOrEqualTo(const Duration(seconds: 301)));
+  });
+
+  test('the clock stands still while the receiver waits for the picture', () async {
+    receiver.playbackRate = 0;
+    await controller.start(receiver.device, request());
+    await controller.seek(const Duration(minutes: 30));
+
+    expect(controller.state, CastPlayerState.buffering);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(controller.position, const Duration(minutes: 30));
+
+    receiver
+      ..playbackRate = 1
+      ..announce();
+    await waitFor(() => controller.isPlaying);
+  });
+
   test('stopping frees the receiver and hands the position back', () async {
     await controller.start(receiver.device, request());
     await controller.seek(const Duration(minutes: 30));
