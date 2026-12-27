@@ -158,3 +158,20 @@ class ExactSubtitleFetcher {
     return null;
   }
 }
+
+/// Hash matches first, then by the provider's score.
+///
+/// `perfectMatch` is OpenSubtitles reporting that the subtitle was timed
+/// against a file with this file's hash, so it cannot drift — which a
+/// high-scoring subtitle for another release certainly can, by 4% if the two
+/// releases differ in frame rate. The provider does not return them in that
+/// order, so an exact match could sit below worse results with only a star to
+/// distinguish it.
+List<PlexSubtitleSearchResult> rankSubtitleResults(List<PlexSubtitleSearchResult> results) {
+  final ranked = List<PlexSubtitleSearchResult>.of(results);
+  ranked.sort((a, b) {
+    if (a.perfectMatch != b.perfectMatch) return a.perfectMatch ? -1 : 1;
+    return (b.score ?? 0).compareTo(a.score ?? 0);
+  });
+  return ranked;
+}

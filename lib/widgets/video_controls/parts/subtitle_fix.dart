@@ -47,6 +47,8 @@ extension _PlexVideoControlsSubtitleFixMethods on _PlexVideoControlsState {
     switch (step) {
       case SubtitleFixStep.clearedTiming:
         showAppSnackBar(context, t.videoControls.subtitleFixClearedTiming);
+      case SubtitleFixStep.aligned:
+        showAppSnackBar(context, t.videoControls.subtitleFixAligned);
       case SubtitleFixStep.switchedTrack:
         showAppSnackBar(context, t.videoControls.subtitleFixSwitched);
       case SubtitleFixStep.downloaded:
@@ -104,6 +106,7 @@ class _ControlsSubtitleFixTarget implements SubtitleFixTarget {
       offsetMs: offsets.subtitleMs,
       speed: offsets.subtitleSpeed,
       speedChosen: offsets.subtitleSpeedChosen,
+      measured: offsets.acceptsMeasuredTiming,
     );
   }
 
@@ -115,10 +118,17 @@ class _ControlsSubtitleFixTarget implements SubtitleFixTarget {
     if (!_isCurrent) return;
     final item = _controls.widget.metadata;
     final offsets = PlayerSyncOffsets.of(_player);
+    final uri = _player.state.track.subtitle?.uri;
+    if (speedChosen && offsets.acceptsMeasuredTiming && uri != null && SubtitleAutoSync.saved(item, uri) != null) {
+      await SubtitleAutoSync.reject(item, uri);
+    }
     if (offsets.subtitleMs != offsetMs) {
       await _player.setProperty(PlayerSyncOffsets.subtitleProperty, (offsetMs / 1000.0).toString());
       offsets.recordApplied(PlayerSyncOffsets.subtitleProperty, offsetMs);
-      await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, item, offsetMs);
+      // As with the rate below: only a stored offset would come back.
+      if (ScopedPlayerPrefs.hasStored(ScopedPlayerPrefs.subtitleSyncOffset, item)) {
+        await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, item, offsetMs);
+      }
     }
     // A stored rate is what would bring the old one back on the next play.
     // Without one the rate was measured, and there is nothing to overwrite.
@@ -126,7 +136,11 @@ class _ControlsSubtitleFixTarget implements SubtitleFixTarget {
       await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSpeed, item, speed);
     }
     await offsets.chooseSubtitleSpeed(speed, chosen: speedChosen);
+    if (!speedChosen && offsetMs == 0) offsets.acceptMeasuredTiming();
   }
+
+  @override
+  Future<bool> align() async => _isCurrent && (await _controls.widget.onAlignSubtitles?.call() ?? false);
 
   @override
   Future<bool> switchTo(int streamId) async {

@@ -1118,7 +1118,12 @@ class _MainScreenState extends State<MainScreen>
   /// Shared by the launcher shelf and the companion remote: both name an item
   /// this device was not showing, and neither carries a position — the server
   /// holds that per account, so [navigateToVideoPlayer] resumes correctly.
-  Future<void> _playRemoteItem(ServerId serverId, String ratingKey, {String source = 'Companion remote'}) async {
+  Future<void> _playRemoteItem(
+    ServerId serverId,
+    String ratingKey, {
+    Duration? position,
+    String source = 'Companion remote',
+  }) async {
     if (!mounted) return;
 
     try {
@@ -1134,7 +1139,16 @@ class _MainScreenState extends State<MainScreen>
 
       if (metadata == null || !mounted) return;
 
-      unawaited(navigateToVideoPlayer(context, metadata: metadata));
+      unawaited(
+        navigateToVideoPlayer(
+          context,
+          metadata: metadata,
+          initialPosition: position,
+          // Something handed over takes the place of what was playing, even
+          // when that is the same film at another point.
+          usePushReplacement: position != null && CompanionRemoteReceiver.instance.playerOwner != null,
+        ),
+      );
     } catch (e) {
       appLogger.e('$source: failed to navigate to media', error: e);
     }
@@ -1244,9 +1258,11 @@ class _MainScreenState extends State<MainScreen>
       });
     };
     // A phone can pick an item on its own screen and hand it to this device;
-    // the position comes from the server, which holds it per account, so the
-    // item starts where the user left it whichever device they left it on.
-    receiver.onPlayMedia = (serverId, ratingKey) => unawaited(_playRemoteItem(ServerId(serverId), ratingKey));
+    // unless it was in the middle of it, the position comes from the server,
+    // which holds it per account, so the item starts where the user left it
+    // whichever device they left it on.
+    receiver.onPlayMedia = (serverId, ratingKey, position) =>
+        unawaited(_playRemoteItem(ServerId(serverId), ratingKey, position: position));
     receiver.onSearchAction = (query) {
       final trimmed = query?.trim() ?? '';
       final hasQuery = trimmed.isNotEmpty;

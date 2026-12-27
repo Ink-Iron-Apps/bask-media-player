@@ -58,30 +58,62 @@ void main() {
     expect(offsets.subtitleMs, 0);
   });
 
-  test('a measured rate stays with its file and does not follow the player to the next item', () async {
+  test('a measured timing stays with its file and does not follow the player to the next item', () async {
     await offsets.applyFor(episode('ep-1'));
-    expect(await offsets.applyMeasuredSubtitleSpeed(1.0427), isTrue);
-    expect(player.writes.last, ('sub-speed', '1.04270'));
+    await offsets.applyMeasuredSubtitleTiming((speed: 1.0427, delayMs: -6100));
+    expect(player.writes, [('sub-speed', '1.04270'), ('sub-delay', '-6.1')]);
 
     await offsets.applyFor(episode('ep-2'));
 
-    expect(player.writes.last, ('sub-speed', '1.00000'));
-    expect(offsets.subtitleSpeed, 1.0);
+    expect((offsets.subtitleSpeed, offsets.subtitleMs), (1.0, 0));
+    expect(player.writes.skip(2), unorderedEquals([('sub-speed', '1.00000'), ('sub-delay', '0.0')]));
   });
 
   test('a rate the viewer picked is not overruled, including normal', () async {
     await offsets.applyFor(episode('ep-1'));
-    await offsets.applyMeasuredSubtitleSpeed(1.0427);
+    await offsets.applyMeasuredSubtitleTiming((speed: 1.0427, delayMs: 0));
     await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSpeed, episode('ep-1'), 1.0);
     await offsets.chooseSubtitleSpeed(1.0);
 
-    expect(await offsets.applyMeasuredSubtitleSpeed(1.0427), isFalse);
+    await offsets.applyMeasuredSubtitleTiming((speed: 1.0427, delayMs: 0));
     expect(offsets.subtitleSpeed, 1.0);
 
     await offsets.applyFor(episode('ep-1'));
     expect(offsets.subtitleSpeedChosen, isTrue, reason: 'normal was stored for this title');
     await offsets.applyFor(episode('ep-9', series: 'show-2'));
     expect(offsets.subtitleSpeedChosen, isFalse);
+  });
+
+  test('an offset set by hand is not overruled until the subtitle changes', () async {
+    await offsets.applyFor(episode('ep-1'));
+    offsets.recordApplied(PlayerSyncOffsets.subtitleProperty, 500);
+
+    await offsets.applyMeasuredSubtitleTiming((speed: 1.0, delayMs: -6100));
+    expect(offsets.subtitleMs, 500);
+
+    offsets.acceptMeasuredTiming();
+    await offsets.applyMeasuredSubtitleTiming((speed: 1.0, delayMs: -6100));
+    expect(offsets.subtitleMs, -6100);
+  });
+
+  test('an offset stored for a show gives way to one measured for the episode, and comes back without it', () async {
+    await settings.write(SettingsService.syncOffsetScope, PlayerSettingScope.title);
+    await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, episode('ep-1'), 900);
+    await offsets.applyFor(episode('ep-2'));
+    expect(offsets.subtitleMs, 900);
+
+    await offsets.applyMeasuredSubtitleTiming((speed: 1.0, delayMs: 0));
+    expect(offsets.subtitleMs, 0);
+    await offsets.applyMeasuredSubtitleTiming(null);
+    expect(offsets.subtitleMs, 900);
+  });
+
+  test('an offset stored for a film stands', () async {
+    await settings.write(SettingsService.syncOffsetScope, PlayerSettingScope.title);
+    final film = testMediaItem(id: 'movie-1', serverId: 'server-a');
+    await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, film, 900);
+    await offsets.applyFor(film);
+    expect(offsets.acceptsMeasuredTiming, isFalse);
   });
 }
 

@@ -10,6 +10,7 @@ import '../../../focus/input_mode_tracker.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../mixins/controller_disposer_mixin.dart';
 import '../../../models/plex/plex_subtitle_search_result.dart';
+import '../../../services/exact_subtitle_fetcher.dart';
 import '../../../services/settings_service.dart';
 import '../../../utils/error_message_utils.dart';
 import '../../../utils/language_codes.dart';
@@ -50,23 +51,6 @@ String resolveSubtitleSearchLanguageCode({
       LanguageCodes.getIso6391Code(accountLanguageCode ?? '') ??
       LanguageCodes.getIso6391Code(systemLocale.languageCode) ??
       'en';
-}
-
-/// Hash matches first, then by the provider's score.
-///
-/// `perfectMatch` is OpenSubtitles reporting that the subtitle was timed
-/// against a file with this file's hash, so it cannot drift — which a
-/// high-scoring subtitle for another release certainly can, by 4% if the two
-/// releases differ in frame rate. The provider does not return them in that
-/// order, so an exact match could sit below worse results with only a star to
-/// distinguish it.
-List<PlexSubtitleSearchResult> rankSubtitleResults(List<PlexSubtitleSearchResult> results) {
-  final ranked = List<PlexSubtitleSearchResult>.of(results);
-  ranked.sort((a, b) {
-    if (a.perfectMatch != b.perfectMatch) return a.perfectMatch ? -1 : 1;
-    return (b.score ?? 0).compareTo(a.score ?? 0);
-  });
-  return ranked;
 }
 
 class SubtitleSearchSheet extends StatefulWidget {

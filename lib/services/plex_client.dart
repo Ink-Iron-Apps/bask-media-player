@@ -39,6 +39,7 @@ import 'scrub_preview_source.dart';
 import '../utils/media_server_http_client.dart';
 import '../utils/url_utils.dart';
 import '../exceptions/media_server_exceptions.dart';
+import '../models/account_device.dart';
 import '../models/livetv_capture_buffer.dart';
 import '../models/livetv_channel.dart';
 import '../models/livetv_dvr.dart';
@@ -133,6 +134,17 @@ const _plexHlsVodTsVideoTranscodeTarget =
     'add-transcode-target(type=videoProfile&context=streaming'
     '&protocol=hls&container=mpegts&videoCodec=h264'
     '&audioCodec=aac%2Cac3%2Ceac3%2Cmp3)';
+
+/// The rendition a Cast device is sent; see
+/// [PlaybackInitializationOptions.forCast]. AAC only: a receiver built into a
+/// television may have no decoder for the Dolby codecs the player accepts.
+/// Stereo, because Plex otherwise sends six channels of AAC, which Chromecasts
+/// do not decode.
+const _plexHlsCastVideoTranscodeTarget =
+    'add-transcode-target(type=videoProfile&context=streaming'
+    '&protocol=hls&container=mpegts&videoCodec=h264&audioCodec=aac)'
+    '+add-limitation(scope=videoAudioCodec&scopeName=aac&type=upperBound'
+    '&name=audio.channels&value=2&replace=true)';
 
 /// Live TV target for Original quality: MPEG-TS with the broadcast codecs.
 /// Those sessions are copy-dominant (TS→TS remux — hevc/mpeg2video here are
@@ -324,6 +336,9 @@ bool _shouldFallbackPlexItemLookup(Object error) => error is MediaServerHttpExce
 /// identifier (e.g. `tv.plex.providers.epg.cloud:2`), its grid endpoint, and
 /// the numeric provider id that provider-scoped DVR routes (such as the
 /// subscription mapping endpoint) are mounted under.
+/// What a library check needs to know about one film or episode.
+typedef PlexSubtitleOverview = ({MediaItem item, MediaSourceInfo info, String videoUrl, int? bitrateKbps});
+
 typedef PlexEpgProvider = ({String identifier, String gridEndpoint, String? id});
 
 class _PlexMediaProviderState {
@@ -1456,6 +1471,68 @@ class PlexClient
     );
   }
 
+  /// Elements a subtitle overview has no use for. Without them a page is a
+  /// fraction of the size, which is what makes a whole library practical.
+  static const _subtitleOverviewExclusions =
+      'Director,Writer,Role,Genre,Country,Producer,Guid,Rating,Collection,Label,UltraBlurColors,Chapter,Marker';
+
+  /// One page of a library's films or episodes, with the subtitles of each
+  /// one's first version.
+  ///
+  /// Two requests, because a library listing leaves the streams out. [listed]
+  /// is how many rows the listing held, which is what paging has to count: a
+  /// row without a playable file has no entry in [rows].
+  Future<({List<PlexSubtitleOverview> rows, int listed, int totalSize})> fetchSubtitleOverviewPage(
+    String sectionId, {
+    required MediaKind kind,
+    required int start,
+    int size = 50,
+  }) async {
+    final listing = await _http.get(
+      '/library/sections/$sectionId/all',
+      queryParameters: {
+        'type': kind == MediaKind.movie ? 1 : 4,
+        'sort': kind == MediaKind.movie ? 'titleSort' : 'show.titleSort,season.index,episode.index',
+        'X-Plex-Container-Start': start,
+        'X-Plex-Container-Size': size,
+      },
+    );
+    throwIfHttpError(listing);
+    final ids = [for (final json in _getMetadataJsonList(listing)) ?json['ratingKey']?.toString()];
+    final totalSize = _responseTotalSize(listing, itemCount: ids.length, start: start, requestedSize: size);
+    if (ids.isEmpty) return (rows: const <PlexSubtitleOverview>[], listed: 0, totalSize: totalSize);
+    final rows = await fetchSubtitleOverview(ids);
+    return (rows: rows, listed: ids.length, totalSize: totalSize);
+  }
+
+  /// The subtitles of the first version of each of [ids], as they are now.
+  Future<List<PlexSubtitleOverview>> fetchSubtitleOverview(List<String> ids) async {
+    final response = await _http.get(
+      '/library/metadata/${ids.join(',')}',
+      queryParameters: {
+        'excludeElements': _subtitleOverviewExclusions,
+        'excludeFields': 'summary,tagline',
+        'X-Plex-Container-Start': 0,
+        'X-Plex-Container-Size': ids.length,
+      },
+    );
+    throwIfHttpError(response);
+    final rows = <PlexSubtitleOverview>[];
+    for (final json in _getMetadataJsonList(response)) {
+      final data = parsePlexVideoPlaybackDataFromJson(json, baseUrl: config.baseUrl, token: config.token);
+      final info = data.mediaInfo;
+      final videoUrl = data.videoUrl;
+      if (info == null || videoUrl == null) continue;
+      rows.add((
+        item: PlexMappers.mediaItem(_createTaggedMetadataWithLibrary(json)),
+        info: info,
+        videoUrl: videoUrl,
+        bitrateKbps: data.availableVersions.elementAtOrNull(data.selectedMediaIndex)?.bitrate,
+      ));
+    }
+    return rows;
+  }
+
   /// Select specific audio and subtitle streams for playback
   /// This updates which streams are "selected" in the media metadata
   /// Uses the part ID from media info for accurate stream selection
@@ -1478,6 +1555,56 @@ class PlexClient
       'Failed to select streams',
     );
   }
+
+  /// The settings this account's devices share, or null where the server does
+  /// not keep any. Bask Media Server does and Plex does not, and asking is how
+  /// the two are told apart.
+  Future<Map<String, Object?>?> fetchSharedSettings() async {
+    final response = await _http.get('/bask/settings');
+    if (response.statusCode == 404) return null;
+    throwIfHttpError(response);
+    final data = response.data;
+    final settings = data is Map ? data['settings'] : null;
+    return settings is Map ? settings.cast<String, Object?>() : null;
+  }
+
+  /// Saves [changes] to the settings this account's devices share, leaving the
+  /// rest of them as they are.
+  Future<void> saveSharedSettings(Map<String, Object?> changes) async =>
+      throwIfHttpError(await _http.put('/bask/settings', body: {'settings': changes}));
+
+  /// Tells the server what this device is and which version it runs, and
+  /// answers with the version it is asked to move to, empty for none. Null
+  /// where the server keeps no list of devices.
+  Future<String?> reportDevice(String id, Map<String, Object?> description) async {
+    final response = await _http.put('/bask/devices/${Uri.encodeComponent(id)}', body: description);
+    if (response.statusCode == 404) return null;
+    throwIfHttpError(response);
+    return (response.data as Map)['wanted'] as String;
+  }
+
+  /// The devices of this account, or null where the server keeps no list.
+  Future<List<AccountDevice>?> fetchDevices() async {
+    final response = await _http.get('/bask/devices');
+    if (response.statusCode == 404) return null;
+    throwIfHttpError(response);
+    return _parseDevices(response);
+  }
+
+  /// Asks every device of this account that can to move to [version].
+  Future<List<AccountDevice>> askDevicesToUpdate(String version) async {
+    final response = await _http.post('/bask/devices/update', body: {'version': version});
+    throwIfHttpError(response);
+    return _parseDevices(response);
+  }
+
+  Future<void> forgetDevice(String id) async =>
+      throwIfHttpError(await _http.delete('/bask/devices/${Uri.encodeComponent(id)}'));
+
+  List<AccountDevice> _parseDevices(MediaServerResponse response) => [
+    for (final device in (response.data as Map)['devices'] as List)
+      AccountDevice.fromJson((device as Map).cast<String, dynamic>()),
+  ];
 
   /// Search for subtitles from external providers (e.g. OpenSubtitles) via the Plex server.
   /// [language] is an ISO 639-1 two-letter code (e.g. "en", "es").
@@ -2933,9 +3060,32 @@ class PlexClient
     MediaSubtitleTrack? selectedSubtitleTrack,
     int? partId,
     bool withholdDirectPlay = false,
+    bool forCast = false,
   }) async {
     try {
-      await selectSubtitleStreamForBurn(partId: partId, track: selectedSubtitleTrack);
+      await selectSubtitleStreamForBurn(partId: partId, track: selectedSubtitleTrack, burnFiles: forCast);
+      if (forCast) {
+        final cast = await _runTranscodeDecision(
+          startEndpoint: _plexVideoHlsStartEndpoint,
+          allParams: _buildTranscodeParams(
+            ratingKey: ratingKey,
+            mediaIndex: mediaIndex,
+            partIndex: partIndex,
+            preset: preset,
+            sessionIdentifier: sessionIdentifier,
+            transcodeSessionId: transcodeSessionId,
+            audioStreamId: audioStreamId,
+            selectedSubtitleTrack: selectedSubtitleTrack,
+            withholdDirectPlay: true,
+            forCast: true,
+          ),
+          isOriginal: preset.isOriginal,
+          requiredContainer: _plexHlsVodTsContainer,
+        );
+        return cast.containerHonored
+            ? (startPath: cast.startPath, outcome: cast.outcome, decisionText: cast.decisionText)
+            : (startPath: null, outcome: TranscodeDecisionOutcome.failed, decisionText: cast.decisionText);
+      }
       Map<String, String> paramsFor({required bool useTsFallbackTarget}) => _buildTranscodeParams(
         ratingKey: ratingKey,
         mediaIndex: mediaIndex,
@@ -3000,8 +3150,12 @@ class PlexClient
   /// unconfirmed selection paints whatever the server had stored — a wrong
   /// language welded into the picture that the viewer cannot switch off.
   @visibleForTesting
-  Future<void> selectSubtitleStreamForBurn({required int? partId, required MediaSubtitleTrack? track}) async {
-    final burnTarget = _selectedInternalSubtitleForHls(track);
+  Future<void> selectSubtitleStreamForBurn({
+    required int? partId,
+    required MediaSubtitleTrack? track,
+    bool burnFiles = false,
+  }) async {
+    final burnTarget = _burnTarget(track, burnFiles: burnFiles);
     if (burnTarget == null) return;
     if (partId == null) {
       throw StateError('Cannot burn subtitle stream ${burnTarget.id}: no part id to select it on');
@@ -3151,11 +3305,16 @@ class PlexClient
     MediaSubtitleTrack? selectedSubtitleTrack,
     bool useTsFallbackTarget = false,
     bool withholdDirectPlay = false,
+    bool forCast = false,
   }) {
     final isOriginal = preset.isOriginal;
-    final selectedInternalSubtitle = _selectedInternalSubtitleForHls(selectedSubtitleTrack);
+    final selectedInternalSubtitle = _burnTarget(selectedSubtitleTrack, burnFiles: forCast);
     final clientProfileExtra = _buildPlexHlsClientProfileExtra(
-      videoTranscodeTarget: useTsFallbackTarget ? _plexHlsVodTsVideoTranscodeTarget : _plexHlsVodVideoTranscodeTarget(),
+      videoTranscodeTarget: forCast
+          ? _plexHlsCastVideoTranscodeTarget
+          : useTsFallbackTarget
+          ? _plexHlsVodTsVideoTranscodeTarget
+          : _plexHlsVodVideoTranscodeTarget(),
       maxVideoBitrateKbps: !isOriginal ? preset.videoBitrateKbps : null,
     );
 
@@ -3233,6 +3392,7 @@ class PlexClient
     int? audioStreamId,
     MediaSubtitleTrack? selectedSubtitleTrack,
     bool useTsFallbackTarget = false,
+    bool forCast = false,
   }) {
     return _buildTranscodeParams(
       ratingKey: ratingKey,
@@ -3244,6 +3404,7 @@ class PlexClient
       audioStreamId: audioStreamId,
       selectedSubtitleTrack: selectedSubtitleTrack,
       useTsFallbackTarget: useTsFallbackTarget,
+      forCast: forCast,
     );
   }
 
@@ -3834,7 +3995,10 @@ class PlexClient
       final sourceCodecRefused = !isTrack && _sourceCodecRefused(data);
       final wantTranscode = isTrack
           ? !audioPreset.isOriginal
-          : sourceCodecRefused || options.forceTranscode || _presetNeedsTranscode(options.qualityPreset, data);
+          : options.forCast ||
+                sourceCodecRefused ||
+                options.forceTranscode ||
+                _presetNeedsTranscode(options.qualityPreset, data);
       if (wantTranscode && options.sessionIdentifier != null && options.transcodeSessionId != null) {
         if (isTrack) {
           final result = await buildMusicTranscodeStartPath(
@@ -3878,6 +4042,7 @@ class PlexClient
           selectedSubtitleTrack: requestedSubtitleTrack,
           partId: data.mediaInfo?.partId,
           withholdDirectPlay: sourceCodecRefused || options.forceTranscode,
+          forCast: options.forCast,
         );
 
         // A transcode that cannot carry the requested caption is not the outcome we asked for. The
@@ -3886,6 +4051,7 @@ class PlexClient
         // it and no sidecar to fall back on. Falling through reports the refusal and direct play
         // delivers it, which is what the burn-refusal fallback below already does.
         final burnUndeliverable =
+            !options.forCast &&
             _requestsSubtitleBurn(requestedSubtitleTrack) &&
             _selectedInternalSubtitleForHls(requestedSubtitleTrack) == null;
         if (!burnUndeliverable && result.outcome == TranscodeDecisionOutcome.transcodeOk && result.startPath != null) {
@@ -3910,7 +4076,7 @@ class PlexClient
           );
         }
 
-        if (options.forceTranscode) throw _forcedTranscodeUnavailable(result.outcome);
+        if (options.forceTranscode || options.forCast) throw _forcedTranscodeUnavailable(result.outcome);
         return _transcodeFallbackResult(data, result.outcome, options, activeAudioStreamId: carriedAudioStreamId);
       }
       if (options.forceTranscode && !isTrack) throw _forcedTranscodeUnavailable(null);
@@ -4089,6 +4255,23 @@ class PlexClient
     if (track == null) return null;
     if (track.key != null && track.key!.isNotEmpty) return null;
     return CodecUtils.isTranscodableSubtitleCodec(track.codec) ? track : null;
+  }
+
+  /// The stream to draw into the picture. A subtitle file normally travels
+  /// beside the video; with [burnFiles] it is burned like an embedded one,
+  /// which Plex does with the part's selected stream wherever it lives.
+  MediaSubtitleTrack? _burnTarget(MediaSubtitleTrack? track, {required bool burnFiles}) {
+    if (!burnFiles) return _selectedInternalSubtitleForHls(track);
+    return track != null && CodecUtils.isTranscodableSubtitleCodec(track.codec) ? track : null;
+  }
+
+  /// [url] on each address this server is known by, the working one first. A
+  /// Cast device sits elsewhere on the network and may only reach another.
+  List<String> urlsOnEveryAddress(String url) {
+    final base = config.baseUrl;
+    if (!url.startsWith(base)) return [url];
+    final rest = url.substring(base.length);
+    return {url, for (final endpoint in _http.endpoints) '$endpoint$rest'}.toList();
   }
 
   /// Whether [track] is a row a transcode would have to burn, whatever its codec.

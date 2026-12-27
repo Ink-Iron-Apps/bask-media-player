@@ -733,6 +733,20 @@ class SettingsService extends BaseSharedPreferencesService {
   /// either states the subtitle was cut for this file or it does not — so the
   /// only thing an off switch bought was the chore it exists to remove.
   static const autoFetchExactSubtitles = BoolPref('auto_fetch_exact_subtitles', defaultValue: true);
+
+  /// Time subtitle files against the speech in the video.
+  ///
+  /// On by default for the same reason: it changes nothing unless the answer
+  /// is clear, and a viewer should not have to line subtitles up by hand.
+  static const autoSyncSubtitles = BoolPref('auto_sync_subtitles', defaultValue: true);
+
+  /// What was measured, by subtitle file. See SubtitleAutoSync.
+  static final subtitleSyncMeasurements = JsonPref<Map<String, dynamic>>(
+    'subtitle_sync_measurements',
+    defaultValue: const {},
+    encode: json.encode,
+    decode: (raw) => Map<String, dynamic>.from(raw as Map),
+  );
   static const volume = DoublePref('volume', defaultValue: 100.0);
 
   /// Pins the player to landscape. Off by default so the picture follows the
@@ -880,6 +894,19 @@ class SettingsService extends BaseSharedPreferencesService {
   /// carry sign-ins.
   static const autoExportSettings = BoolPref('auto_export_settings', defaultValue: true);
 
+  /// Whether this device shares its settings with the account's others.
+  ///
+  /// Off until asked for, and belonging to the device: turning it on lets
+  /// what another device chose replace what this one has.
+  static const syncSettings = BoolPref('sync_settings');
+
+  /// The version last installed because another device asked, and when it was
+  /// tried, so that one which cannot be installed is not tried for ever.
+  static const unattendedUpdateAttempt = NullableStringPref('unattended_update_attempt');
+
+  /// What [SettingsSyncService] last agreed with the server, as JSON.
+  static const settingsSyncState = NullableStringPref('settings_sync_state');
+
   /// Whether this install has already been asked about restoring a settings
   /// backup it found. Set when the question is put, answered either way, so
   /// a declined offer is not repeated every launch. Deliberately outside the
@@ -956,6 +983,9 @@ class SettingsService extends BaseSharedPreferencesService {
   /// refusing a codec the user's other devices decode fine. Stores the
   /// unchecked codecs so a codec added to the list later starts accepted.
   static const refusedVideoCodecs = StringListPref('refused_video_codecs');
+
+  /// Receivers added by address, for a television discovery cannot see.
+  static const castAddresses = StringListPref('cast_addresses');
   static const musicQualityPreset = EnumPref<AudioQualityPreset>(
     'music_quality_preset',
     values: AudioQualityPreset.values,
@@ -1789,6 +1819,8 @@ class SettingsService extends BaseSharedPreferencesService {
     subtitleSyncOffset,
     subtitleSpeed,
     subtitleRateCorrection,
+    autoSyncSubtitles,
+    subtitleSyncMeasurements,
     subtitleSearchLanguage,
     autoFetchExactSubtitles,
     volume,
@@ -1936,6 +1968,9 @@ class SettingsService extends BaseSharedPreferencesService {
   /// per-device state plus user-authored player configuration, none of which
   /// should travel between installations.
   static final List<Pref<Object?>> _resetOnlyPrefs = [
+    syncSettings,
+    settingsSyncState,
+    unattendedUpdateAttempt,
     restorePromptShown,
     downloadHandoffPromptShown,
     sharedLibraryPromptShown,
@@ -1952,6 +1987,7 @@ class SettingsService extends BaseSharedPreferencesService {
     companionRemoteLastHostAddress,
     rememberedBrightnessLevel,
     refusedVideoCodecs,
+    castAddresses,
     audioOutputDevice,
   ];
 
@@ -1960,6 +1996,61 @@ class SettingsService extends BaseSharedPreferencesService {
 
   /// Settings carried by settings export/import files.
   static List<Pref<Object?>> get portablePrefs => [..._resetAndPortablePrefs, ..._portableOnlyPrefs];
+
+  /// Settings that describe the viewer rather than the device, which is what
+  /// [SettingsSyncService] carries between somebody's devices.
+  ///
+  /// Narrower than [portablePrefs]. An export is moved by hand to a device
+  /// its owner picked; this happens unasked between a television and a phone.
+  /// So nothing about a screen, a decoder, speakers, a network or a disk is
+  /// here, and nothing that deletes: two installs can share one downloads
+  /// folder, and which of them may clear it is a choice made on each.
+  static final List<Pref<Object?>> sharedPrefs = List.unmodifiable([
+    seekTimeSmall,
+    seekTimeLarge,
+    rewindOnResume,
+    defaultPlaybackSpeed,
+    autoPlayNextEpisode,
+    playNextCountdown,
+    shuffleStartsFromBeginning,
+    specialsOrdering,
+    skipIntroMode,
+    skipCreditsMode,
+    forceSkipMarkerFallback,
+    autoSkipDelay,
+    introPattern,
+    creditsPattern,
+    showChapterMarkersOnTimeline,
+    sleepTimerDuration,
+    sleepTimerFade,
+    rememberTrackSelections,
+    followServerTrackSelections,
+    autoSyncSubtitles,
+    subtitleRateCorrection,
+    subtitleSearchLanguage,
+    autoFetchExactSubtitles,
+    subtitleTextColor,
+    subtitleBorderColor,
+    subtitleBackgroundColor,
+    subtitleBackgroundOpacity,
+    subtitleBold,
+    subtitleItalic,
+    subAssOverride,
+    themePalette,
+    customThemePalette,
+    startupSection,
+    showHeroSection,
+    showUnwatchedCount,
+    showWatchedIndicators,
+    showEpisodeNumberOnCards,
+    hideSpoilers,
+    episodePosterMode,
+    continueWatchingAction,
+    episodeAction,
+    showServerNameOnHubs,
+    groupLibrariesByServer,
+    liveTvDefaultFavorites,
+  ]);
 
   /// Public local settings inventory. Export/reset policy remains independent.
   /// Compound resources are exposed through their owning domain APIs instead.

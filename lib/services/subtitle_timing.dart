@@ -82,3 +82,68 @@ final RegExp _assPattern = RegExp(
 
 int _ms(String hours, String minutes, String seconds, String millis) =>
     int.parse(hours) * 3600000 + int.parse(minutes) * 60000 + int.parse(seconds) * 1000 + int.parse(millis);
+
+/// One line of dialogue and when it is on screen.
+typedef SubtitleCue = ({int startMs, int endMs});
+
+/// Sound descriptions, speaker tags and lyrics: `[door slams]`, `(sighs)`,
+/// `♪ la la ♪`. Nobody is speaking a line of the script while they show.
+final RegExp _notSpokenPattern = RegExp(r'\[[^\]]*\]|\([^)]*\)|♪[^♪]*♪?');
+final RegExp _markupPattern = RegExp(r'<[^>]*>|\{[^}]*\}');
+final RegExp _wordPattern = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// The stretches during which [content] shows somebody speaking, in order and
+/// without overlaps. Empty when the format is not one of the text formats.
+List<SubtitleCue> parseSpokenCues(String content) {
+  final cues = <SubtitleCue>[];
+  ({int start, int end})? open;
+  final text = StringBuffer();
+
+  void close() {
+    final event = open;
+    open = null;
+    final spoken = text.toString().replaceAll(_markupPattern, '').replaceAll(_notSpokenPattern, '');
+    text.clear();
+    if (event == null || event.end <= event.start || !_wordPattern.hasMatch(spoken)) return;
+    // A line left standing long after it was said says nothing about speech.
+    final end = event.end - event.start > 8000 ? event.start + 8000 : event.end;
+    cues.add((startMs: event.start, endMs: end));
+  }
+
+  for (final line in const LineSplitter().convert(content)) {
+    final block = _parseSubRipOrVtt(line);
+    if (block != null) {
+      close();
+      open = block;
+      continue;
+    }
+    final event = _parseSubStationAlpha(line);
+    if (event != null) {
+      close();
+      if (line.startsWith('Comment')) continue;
+      open = event;
+      // The text is the tenth field and may itself contain commas.
+      text.write(line.split(',').skip(9).join(','));
+      close();
+      continue;
+    }
+    if (line.trim().isEmpty) {
+      close();
+    } else if (open != null) {
+      text.writeln(line);
+    }
+  }
+  close();
+
+  cues.sort((a, b) => a.startMs.compareTo(b.startMs));
+  final merged = <SubtitleCue>[];
+  for (final cue in cues) {
+    if (merged.isNotEmpty && cue.startMs <= merged.last.endMs) {
+      final last = merged.removeLast();
+      merged.add((startMs: last.startMs, endMs: cue.endMs > last.endMs ? cue.endMs : last.endMs));
+    } else {
+      merged.add(cue);
+    }
+  }
+  return merged;
+}

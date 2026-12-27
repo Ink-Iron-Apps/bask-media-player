@@ -937,7 +937,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
       await PlayerSyncOffsets.of(currentPlayer).applyFor(metadata);
       // The new item's subtitle may already have been measured, against the
       // outgoing item's choice or before the line above reset the rate.
-      unawaited(_correctSubtitleRateIfMistimed(currentPlayer));
+      unawaited(_correctSubtitleTiming(currentPlayer));
 
       final previousBoxFit = ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.boxFitMode, previousMetadata);
       final boxFit = ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.boxFitMode, metadata);

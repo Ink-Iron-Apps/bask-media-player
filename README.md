@@ -78,6 +78,9 @@ published for them. Build those yourself with the instructions below.
 - Progress sync and resume
 - Auto-play next episode with skip intro / skip credits
 - Chapter navigation with thumbnail scrub previews
+- Cast to a Chromecast or a TV with casting built in, from Android, Windows, macOS, and Linux, with subtitles drawn into the picture
+- Subtitles that line themselves up with the speech, when a subtitle file was timed for another release
+- A check over whole libraries for subtitles that are off, missing or made for something else, with one button to fix them
 - Playback speed from 0.25x to 8x, audio sync offset, sleep timer (fixed durations or end of video) that fades out and offers the way back if you fell asleep
 - Video zoom 50-200% with pinch, presets, and hotkeys
 - Audio passthrough[^pass], output channel limit (5.1 or stereo, with center-channel boost), and loudness normalization
@@ -116,9 +119,12 @@ published for them. Build those yourself with the instructions below.
 
 ### <img src="assets/readme_icons/integrations.svg" height="20" alt="" align="center" /> Integrations
 - Discord Rich Presence[^desktop]
+- See every device's version and update them all from one of them, through Bask Media Server — Android, Android TV and portable Windows copies install by themselves once nobody is using them
+- The same settings on every device, shared through Bask Media Server, while picture, sound, quality and download settings stay with each one
 - Trakt, MyAnimeList, AniList, and Simkl — ratings, watched sync, and real-time scrobbling[^rt]
 - Scores from connected trackers on detail pages — Trakt, Simkl, MyAnimeList, and AniList, plus Rotten Tomatoes, Metacritic, Letterboxd, IMDb, and TMDB through MDBList
 - Bask Remote — control desktop and TV from mobile
+- Move what is playing between a phone and a TV or computer running Bask, in either direction, from the same second
 - Watch Next row and tvOS Top Shelf[^shelf]
 - [`bask://` links](#bask-links) to open a profile, play a title, or tune a channel from Home Assistant, launchers, or an NFC tag; any movie, show, or episode menu shows its link[^links]
 

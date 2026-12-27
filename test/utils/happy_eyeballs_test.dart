@@ -648,13 +648,19 @@ void main() {
 
     test('a handshake failure after cancel is consumed', () async {
       final handshake = Completer<Socket>();
+      final upgrading = Completer<void>();
       final task = startHappyEyeballsConnect(
         InternetAddress.loopbackIPv4.address,
         server.port,
         secure: true,
-        upgrade: (socket, host) => handshake.future,
+        upgrade: (socket, host) {
+          upgrading.complete();
+          return handshake.future;
+        },
       );
-      await _waitFor(() => serverSide.isNotEmpty);
+      // The server can see the connection before this side does, and a cancel
+      // in between leaves nothing holding the handshake.
+      await upgrading.future;
       final result = expectLater(task.socket, throwsA(isA<SocketException>()));
       task.cancel();
       await result;

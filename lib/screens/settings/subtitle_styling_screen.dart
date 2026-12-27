@@ -5,6 +5,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../services/settings_service.dart';
+import '../subtitle_check_screen.dart';
 import '../../utils/language_codes.dart';
 import '../../widgets/setting_tile.dart';
 import '../../widgets/settings_page.dart';
@@ -77,6 +78,18 @@ class SubtitleStylingScreen extends StatelessWidget {
               icon: Symbols.subtitles_rounded,
               title: t.settings.autoFetchSubtitles,
               subtitle: t.settings.autoFetchSubtitlesDescription,
+            ),
+            SettingSwitchTile(
+              pref: SettingsService.autoSyncSubtitles,
+              icon: Symbols.hearing_rounded,
+              title: t.settings.autoSyncSubtitles,
+              subtitle: t.settings.autoSyncSubtitlesDescription,
+            ),
+            SettingNavigationTile(
+              icon: Symbols.fact_check_rounded,
+              title: t.subtitleCheck.title,
+              subtitle: t.subtitleCheck.description,
+              destinationBuilder: (_) => const SubtitleCheckScreen(),
             ),
             // The one knob both subtitle searches read, and until now it had
             // no tile: the value was only ever written by picking a language

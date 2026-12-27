@@ -48,6 +48,7 @@ import 'services/macos_window_service.dart';
 import 'services/native_window_service.dart';
 import 'services/fullscreen_state_manager.dart';
 import 'services/settings_auto_export_service.dart';
+import 'services/settings_sync_service.dart';
 import 'services/settings_service.dart';
 import 'services/agent_control_service.dart';
 import 'widgets/agent_control_scope.dart';
@@ -1414,6 +1415,8 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   /// Keeps a recent settings backup on disk. Null until the first frame.
   SettingsAutoExportService? _settingsAutoExport;
 
+  late final SettingsSyncService _settingsSync;
+
   /// Last watchdog eviction, for the cooldown; RSS at that moment so a
   /// still-climbing RSS can re-evict inside the cooldown window.
   DateTime _lastRssEviction = DateTime(0);
@@ -1439,6 +1442,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     });
 
     _serverManager = MultiServerManager();
+    _settingsSync = SettingsSyncService(settings: SettingsService.instance, servers: _serverManager)..start();
     _aggregationService = DataAggregationService(_serverManager);
     _libraryEventService = LibraryEventService(_serverManager);
     _appDatabase = widget.appDatabase;
@@ -1523,6 +1527,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     _memoryCheckTimer?.cancel();
 
     _settingsAutoExport?.dispose();
+    _settingsSync.dispose();
     _libraryEventService.dispose();
     _downloadManager.dispose();
     // Quitting straight from the player is a real stop: the trackers that own
@@ -1560,6 +1565,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     _memoryCheckTimer?.cancel();
     _appLifecycleListener.dispose();
     _settingsAutoExport?.dispose();
+    _settingsSync.dispose();
     if (_shutdownFuture == null) {
       _libraryEventService.dispose();
       _downloadManager.dispose();
@@ -1758,6 +1764,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         // App came back to foreground - trigger sync check
         _offlineWatchSyncService.onAppResumed();
+        _settingsSync.syncSoon();
         unawaited(TrackerCoordinator.instance.flushWriteQueue());
         // Re-arm the per-server library push channels torn down on pause
         // (and any that exhausted their reconnect attempts).
@@ -1830,6 +1837,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
         Provider<SettingsService>.value(value: widget.settings),
         Provider<StorageService>.value(value: widget.storage),
         Provider<AppDatabase>.value(value: _appDatabase),
+        Provider<SettingsSyncService>.value(value: _settingsSync),
         Provider<ConnectionRegistry>.value(value: _connections),
         Provider<ProfileRegistry>(create: (_) => ProfileRegistry(_appDatabase)),
         Provider<ProfileConnectionRegistry>.value(value: _profileConnections),

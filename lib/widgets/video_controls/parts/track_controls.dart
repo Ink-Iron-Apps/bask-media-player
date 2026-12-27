@@ -186,6 +186,7 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
       onTogglePIPMode: ((_isPipSupported || PlatformDetector.isDesktopOS()) && !PlatformDetector.isTV())
           ? widget.onTogglePIPMode
           : null,
+      onCast: widget.onCast,
       onCycleBoxFitMode: widget.onCycleBoxFitMode,
       onVideoZoomChanged: widget.onVideoZoomChanged,
       onVideoEqualizerChanged: widget.onVideoEqualizerChanged,

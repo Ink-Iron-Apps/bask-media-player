@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../media/media_item.dart';
+import '../media/media_item_types.dart';
 import '../mpv/mpv.dart';
+import '../models/player_setting_scope.dart';
 import 'scoped_player_prefs.dart';
+import 'settings_service.dart';
 import 'subtitle_rate_detector.dart';
 
 /// The audio and subtitle sync offsets one video [Player] is applying, in
@@ -31,6 +34,11 @@ final class PlayerSyncOffsets extends ChangeNotifier {
   int _subtitleMs = 0;
   double _subtitleSpeed = 1.0;
   bool _subtitleSpeedChosen = false;
+  bool _subtitleOffsetChosen = false;
+
+  /// The offset the stored settings give this item, which a measured one
+  /// replaces while its subtitle file is on screen.
+  int _storedSubtitleMs = 0;
 
   int get audioMs => _audioMs;
   int get subtitleMs => _subtitleMs;
@@ -40,6 +48,11 @@ final class PlayerSyncOffsets extends ChangeNotifier {
   /// Automatic correction must leave it alone when they did.
   bool get subtitleSpeedChosen => _subtitleSpeedChosen;
 
+  /// Whether a measured timing may be applied: not once the viewer has set
+  /// either value by hand for what is playing. An offset stored for a whole
+  /// show does not count, since it was made for another episode's file.
+  bool get acceptsMeasuredTiming => !_subtitleSpeedChosen && !_subtitleOffsetChosen;
+
   /// Make the player apply [item]'s scope-resolved offsets.
   ///
   /// Every item starts from its own resolved value, so a change made under
@@ -48,7 +61,11 @@ final class PlayerSyncOffsets extends ChangeNotifier {
   /// applies is not rewritten.
   Future<void> applyFor(MediaItem item) async {
     await _apply(audioProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.audioSyncOffset, item));
-    await _apply(subtitleProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, item));
+    _storedSubtitleMs = ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, item);
+    await _apply(subtitleProperty, _storedSubtitleMs);
+    _subtitleOffsetChosen =
+        _storedSubtitleMs != 0 &&
+        !(item.isEpisode && SettingsService.instance.read(SettingsService.syncOffsetScope) == PlayerSettingScope.title);
     _subtitleSpeedChosen = ScopedPlayerPrefs.hasStored(ScopedPlayerPrefs.subtitleSpeed, item);
     await _applySubtitleSpeed(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSpeed, item));
   }
@@ -61,15 +78,22 @@ final class PlayerSyncOffsets extends ChangeNotifier {
     await _applySubtitleSpeed(speed);
   }
 
-  /// Run subtitles at the rate measured for the file on screen, 1.0 when it
-  /// needs none. Returns whether anything changed.
+  /// Show the file on screen with the timing measured for it, or with null
+  /// go back to the stored offset.
   ///
-  /// Not stored anywhere: the rate belongs to one subtitle file, and is
-  /// measured again whenever that file is opened.
-  Future<bool> applyMeasuredSubtitleSpeed(double speed) async {
-    if (_subtitleSpeedChosen || sameSubtitleSpeed(speed, _subtitleSpeed)) return false;
-    await _applySubtitleSpeed(speed);
-    return true;
+  /// Not stored under the item: the timing belongs to one subtitle file.
+  Future<void> applyMeasuredSubtitleTiming(({double speed, int delayMs})? timing) async {
+    if (!acceptsMeasuredTiming) return;
+    await _applySubtitleSpeed(timing?.speed ?? 1.0);
+    await _apply(subtitleProperty, timing?.delayMs ?? _storedSubtitleMs);
+    _subtitleOffsetChosen = false;
+  }
+
+  /// Let a measurement decide again, after a subtitle change made whatever
+  /// the viewer had set belong to another file.
+  void acceptMeasuredTiming() {
+    _subtitleSpeedChosen = false;
+    _subtitleOffsetChosen = false;
   }
 
   Future<void> _applySubtitleSpeed(double speed) async {
@@ -101,6 +125,7 @@ final class PlayerSyncOffsets extends ChangeNotifier {
         if (_audioMs == offsetMs) return;
         _audioMs = offsetMs;
       case subtitleProperty:
+        _subtitleOffsetChosen = true;
         if (_subtitleMs == offsetMs) return;
         _subtitleMs = offsetMs;
       default:

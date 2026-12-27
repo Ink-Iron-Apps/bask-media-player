@@ -32,6 +32,7 @@ import '../../services/settings_credential_export.dart';
 import '../../widgets/settings_restore_prompt.dart';
 import '../../widgets/shared_library_prompt.dart';
 import '../../services/settings_export_service.dart';
+import '../../services/settings_sync_service.dart';
 import '../../services/settings_handoff_service.dart';
 import '../../services/shared_storage_service.dart';
 import '../../providers/theme_provider.dart';
@@ -68,6 +69,7 @@ import 'appearance_settings_screen.dart';
 import 'server_activity_screen.dart';
 import 'general_settings_screen.dart';
 import 'keyboard_shortcuts_screen.dart';
+import 'device_updates_screen.dart';
 import 'logs_screen.dart';
 import 'server_health_screen.dart';
 import 'playback_settings_screen.dart';
@@ -143,6 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
 
   // Update checking state
   bool _isCheckingForUpdate = false;
+  bool _isChangingSync = false;
   Map<String, dynamic>? _updateInfo;
 
   // In-app updater (Android sideloads)
@@ -829,10 +832,49 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           title: t.settings.autoExportSettings,
           subtitle: t.settings.autoExportSettingsDescription,
         ),
-        // TODO: Cloud settings sync/backup (#1795, #1979) goes here once a
-        // sync backend exists (iCloud on Apple platforms, or the relay).
+        ValueListenableBuilder<bool>(
+          valueListenable: _settingsService.listenable(settings.SettingsService.syncSettings),
+          builder: (_, on, _) => FocusableSwitchListTile(
+            secondary: const AppIcon(Symbols.devices_rounded, fill: 1),
+            title: Text(t.settings.syncSettings),
+            subtitle: Text(t.settings.syncSettingsDescription),
+            value: on,
+            onChanged: _isChangingSync ? null : _handleSyncSettings,
+          ),
+        ),
       ],
     );
+  }
+
+  /// Starts or stops sharing settings with the account's other devices.
+  ///
+  /// Asked first, because joining lets what is already shared replace what
+  /// this device has.
+  Future<void> _handleSyncSettings(bool on) async {
+    if (on) {
+      final confirmed = await showConfirmDialog(
+        context,
+        title: t.settings.syncSettings,
+        message: t.settings.syncSettingsConfirm,
+        confirmText: t.settings.syncSettingsTurnOn,
+      );
+      if (!mounted || !confirmed) return;
+    }
+    setState(() => _isChangingSync = true);
+    try {
+      final outcome = await context.read<SettingsSyncService>().setEnabled(on);
+      if (!mounted || !on) return;
+      switch (outcome) {
+        case SettingsSyncOutcome.synced:
+          showSuccessSnackBar(context, t.settings.syncSettingsDone);
+        case SettingsSyncOutcome.unavailable:
+          showErrorSnackBar(context, t.settings.syncSettingsNoServer);
+        case SettingsSyncOutcome.failed:
+          showErrorSnackBar(context, t.settings.syncSettingsFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _isChangingSync = false);
+    }
   }
 
   /// Asks the previous install for its downloads, on demand.
@@ -860,8 +902,8 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     subtitle: t.settings.autoCheckUpdatesOnStartupDescription,
   );
 
-  /// Android sideloads update themselves from the private release mirror; every
-  /// other platform keeps the upstream check-and-open-a-link behaviour.
+  /// Android sideloads and portable Windows copies update themselves from the
+  /// releases; every other platform keeps the check-and-open-a-link behaviour.
   Widget _buildInAppUpdateSection() {
     final update = _appUpdate;
     final downloading = _appUpdateProgress != null;
@@ -890,6 +932,12 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           onTap: (_isCheckingAppUpdate || downloading)
               ? null
               : () => update != null ? _installAppUpdate(update) : _checkAppUpdate(),
+        ),
+        SettingNavigationTile(
+          icon: Symbols.devices_rounded,
+          title: t.deviceUpdates.title,
+          subtitle: t.deviceUpdates.tileDescription,
+          destinationBuilder: (_) => const DeviceUpdatesScreen(),
         ),
         _buildAutoCheckUpdatesOnStartupTile(),
       ],

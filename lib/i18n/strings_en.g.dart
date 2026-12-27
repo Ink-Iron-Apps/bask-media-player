@@ -57,6 +57,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$accessibility$en accessibility = Translations$accessibility$en.internal(_root);
 	late final Translations$tooltips$en tooltips = Translations$tooltips$en.internal(_root);
 	late final Translations$audioTracks$en audioTracks = Translations$audioTracks$en.internal(_root);
+	late final Translations$deviceUpdates$en deviceUpdates = Translations$deviceUpdates$en.internal(_root);
+	late final Translations$subtitleCheck$en subtitleCheck = Translations$subtitleCheck$en.internal(_root);
+	late final Translations$cast$en cast = Translations$cast$en.internal(_root);
 	late final Translations$pickForMe$en pickForMe = Translations$pickForMe$en.internal(_root);
 	late final Translations$videoControls$en videoControls = Translations$videoControls$en.internal(_root);
 	late final Translations$messages$en messages = Translations$messages$en.internal(_root);
@@ -1001,6 +1004,27 @@ class Translations$settings$en {
 	/// en: 'Quietly keep a recent copy of your settings on this device, so a reinstall has something to restore from. Settings only, never sign-ins.'
 	String get autoExportSettingsDescription => 'Quietly keep a recent copy of your settings on this device, so a reinstall has something to restore from. Settings only, never sign-ins.';
 
+	/// en: 'Same Settings on All Devices'
+	String get syncSettings => 'Same Settings on All Devices';
+
+	/// en: 'Share your preferences with your other devices through Bask Media Server. Picture, sound, quality and download settings stay with each device.'
+	String get syncSettingsDescription => 'Share your preferences with your other devices through Bask Media Server. Picture, sound, quality and download settings stay with each device.';
+
+	/// en: 'Preferences you already share from another device will replace the ones on this one. After that, a change on either reaches the other.'
+	String get syncSettingsConfirm => 'Preferences you already share from another device will replace the ones on this one. After that, a change on either reaches the other.';
+
+	/// en: 'Turn on'
+	String get syncSettingsTurnOn => 'Turn on';
+
+	/// en: 'Settings are now shared with your other devices.'
+	String get syncSettingsDone => 'Settings are now shared with your other devices.';
+
+	/// en: 'None of your connected servers can keep settings. This needs an up-to-date Bask Media Server.'
+	String get syncSettingsNoServer => 'None of your connected servers can keep settings. This needs an up-to-date Bask Media Server.';
+
+	/// en: 'The server could not be reached. Try again when it is back.'
+	String get syncSettingsFailed => 'The server could not be reached. Try again when it is back.';
+
 	/// en: 'Restore your settings?'
 	String get restoreBackupFoundTitle => 'Restore your settings?';
 
@@ -1886,6 +1910,12 @@ class Translations$settings$en {
 	/// en: 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release'
 	String get autoFetchSubtitlesDescription => 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release';
 
+	/// en: 'Line Up Subtitles Automatically'
+	String get autoSyncSubtitles => 'Line Up Subtitles Automatically';
+
+	/// en: 'Listen to a few minutes of the video and move the subtitles to match the speech. Changes nothing when unsure, and waits for Wi-Fi'
+	String get autoSyncSubtitlesDescription => 'Listen to a few minutes of the video and move the subtitles to match the speech. Changes nothing when unsure, and waits for Wi-Fi';
+
 	/// en: 'Subtitle Search Language'
 	String get subtitleSearchLanguage => 'Subtitle Search Language';
 
@@ -2685,6 +2715,186 @@ class Translations$audioTracks$en {
 	String track({required Object n}) => 'Audio Track ${n}';
 }
 
+// Path: deviceUpdates
+class Translations$deviceUpdates$en {
+	Translations$deviceUpdates$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Update All Devices'
+	String get title => 'Update All Devices';
+
+	/// en: 'See which version each of your devices runs, and update them from here.'
+	String get tileDescription => 'See which version each of your devices runs, and update them from here.';
+
+	/// en: 'Devices update themselves when nothing is playing and nobody is using them. One that is switched off does it after it is next opened.'
+	String get description => 'Devices update themselves when nothing is playing and nobody is using them. One that is switched off does it after it is next opened.';
+
+	/// en: 'None of your connected servers keep a list of devices. This needs an up-to-date Bask Media Server.'
+	String get noServer => 'None of your connected servers keep a list of devices. This needs an up-to-date Bask Media Server.';
+
+	/// en: 'Newest version: ${version}'
+	String newest({required Object version}) => 'Newest version: ${version}';
+
+	/// en: 'Update ${count} to ${version}'
+	String updateAll({required Object count, required Object version}) => 'Update ${count} to ${version}';
+
+	/// en: 'Every device that can update itself is up to date.'
+	String get allCurrent => 'Every device that can update itself is up to date.';
+
+	/// en: 'This device'
+	String get thisDevice => 'This device';
+
+	/// en: 'Version ${version}'
+	String version({required Object version}) => 'Version ${version}';
+
+	/// en: 'Updating to ${version}'
+	String waiting({required Object version}) => 'Updating to ${version}';
+
+	/// en: 'Has to be updated by hand'
+	String get manual => 'Has to be updated by hand';
+
+	/// en: 'Last used ${when}'
+	String lastSeen({required Object when}) => 'Last used ${when}';
+
+	/// en: 'Remove from the list'
+	String get forget => 'Remove from the list';
+
+	/// en: '${name} comes back if it is used again.'
+	String forgetConfirm({required Object name}) => '${name} comes back if it is used again.';
+
+	/// en: 'That did not work: ${error}'
+	String failed({required Object error}) => 'That did not work: ${error}';
+}
+
+// Path: subtitleCheck
+class Translations$subtitleCheck$en {
+	Translations$subtitleCheck$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Check library subtitles'
+	String get title => 'Check library subtitles';
+
+	/// en: 'Find videos whose subtitles are off, missing or made for something else'
+	String get description => 'Find videos whose subtitles are off, missing or made for something else';
+
+	/// en: 'Looking for ${language} subtitles'
+	String language({required Object language}) => 'Looking for ${language} subtitles';
+
+	/// en: 'Check'
+	String get start => 'Check';
+
+	/// en: 'Stop'
+	String get stop => 'Stop';
+
+	/// en: 'Checked ${done} of ${total}'
+	String scanning({required Object done, required Object total}) => 'Checked ${done} of ${total}';
+
+	/// en: 'Listening to ${title} (${done} of ${total})'
+	String listening({required Object title, required Object done, required Object total}) => 'Listening to ${title} (${done} of ${total})';
+
+	/// en: 'Fixing ${title} (${done} of ${total})'
+	String fixing({required Object title, required Object done, required Object total}) => 'Fixing ${title} (${done} of ${total})';
+
+	/// en: 'Every video checked has subtitles turned on'
+	String get allGood => 'Every video checked has subtitles turned on';
+
+	/// en: '${count} without a known problem'
+	String fine({required Object count}) => '${count} without a known problem';
+
+	/// en: '${count} out of time, and corrected when played on this device'
+	String corrected({required Object count}) => '${count} out of time, and corrected when played on this device';
+
+	/// en: 'Turned off'
+	String get off => 'Turned off';
+
+	/// en: 'No subtitles'
+	String get missing => 'No subtitles';
+
+	/// en: 'Subtitles for something else'
+	String get unrelated => 'Subtitles for something else';
+
+	/// en: 'Fix all ${count}'
+	String fixAll({required Object count}) => 'Fix all ${count}';
+
+	/// en: 'Fixed'
+	String get fixed => 'Fixed';
+
+	/// en: 'Nothing suitable found'
+	String get notFixed => 'Nothing suitable found';
+
+	/// en: 'Listen to ${count} not yet checked for timing'
+	String listen({required Object count}) => 'Listen to ${count} not yet checked for timing';
+
+	/// en: 'Takes about 20 seconds each and reads part of every video. You can stop and carry on another time'
+	String get listenDescription => 'Takes about 20 seconds each and reads part of every video. You can stop and carry on another time';
+
+	/// en: 'No Plex library with films or shows is connected'
+	String get noLibraries => 'No Plex library with films or shows is connected';
+
+	/// en: 'The check stopped: ${error}'
+	String failed({required Object error}) => 'The check stopped: ${error}';
+}
+
+// Path: cast
+class Translations$cast$en {
+	Translations$cast$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Play on another device'
+	String get button => 'Play on another device';
+
+	/// en: 'Play on'
+	String get chooseDevice => 'Play on';
+
+	/// en: 'Bask is open here'
+	String get runsBask => 'Bask is open here';
+
+	/// en: 'Looking for TVs on this network'
+	String get searching => 'Looking for TVs on this network';
+
+	/// en: 'No TV answered. It has to be on the same network, or you can add its address'
+	String get noneFound => 'No TV answered. It has to be on the same network, or you can add its address';
+
+	/// en: 'Add a TV by address'
+	String get addAddress => 'Add a TV by address';
+
+	/// en: 'IP address or name'
+	String get addressLabel => 'IP address or name';
+
+	/// en: 'Forget this address'
+	String get forgetAddress => 'Forget this address';
+
+	/// en: 'Starting on ${device}'
+	String connecting({required Object device}) => 'Starting on ${device}';
+
+	/// en: '${device} could not play this video'
+	String failed({required Object device}) => '${device} could not play this video';
+
+	/// en: 'Playing on ${device}'
+	String castingTo({required Object device}) => 'Playing on ${device}';
+
+	/// en: 'Looking for ${device} again'
+	String reconnecting({required Object device}) => 'Looking for ${device} again';
+
+	/// en: 'Continue here'
+	String get playHere => 'Continue here';
+
+	/// en: 'Stop casting'
+	String get stop => 'Stop casting';
+
+	/// en: 'TV volume'
+	String get volume => 'TV volume';
+}
+
 // Path: pickForMe
 class Translations$pickForMe$en {
 	Translations$pickForMe$en.internal(this._root);
@@ -3009,6 +3219,9 @@ class Translations$videoControls$en {
 
 	/// en: 'Removed a timing change. Still wrong? Press it again'
 	String get subtitleFixClearedTiming => 'Removed a timing change. Still wrong? Press it again';
+
+	/// en: 'Lined the subtitles up with the speech. Still wrong? Press it again'
+	String get subtitleFixAligned => 'Lined the subtitles up with the speech. Still wrong? Press it again';
 
 	/// en: 'Switched to another subtitle track. Still wrong? Press it again'
 	String get subtitleFixSwitched => 'Switched to another subtitle track. Still wrong? Press it again';
@@ -5743,6 +5956,12 @@ class Translations$companionRemote$en {
 
 	/// en: 'Sent to ${name}'
 	String playSentToDevice({required Object name}) => 'Sent to ${name}';
+
+	/// en: 'Continue on this device'
+	String get continueHere => 'Continue on this device';
+
+	/// en: 'That could not be continued here'
+	String get continueHereFailed => 'That could not be continued here';
 }
 
 // Path: videoSettings
@@ -9475,6 +9694,13 @@ extension on Translations {
 			'settings.importSettingsDescription' => 'Restore preferences from a file',
 			'settings.autoExportSettings' => 'Keep a Settings Backup',
 			'settings.autoExportSettingsDescription' => 'Quietly keep a recent copy of your settings on this device, so a reinstall has something to restore from. Settings only, never sign-ins.',
+			'settings.syncSettings' => 'Same Settings on All Devices',
+			'settings.syncSettingsDescription' => 'Share your preferences with your other devices through Bask Media Server. Picture, sound, quality and download settings stay with each device.',
+			'settings.syncSettingsConfirm' => 'Preferences you already share from another device will replace the ones on this one. After that, a change on either reaches the other.',
+			'settings.syncSettingsTurnOn' => 'Turn on',
+			'settings.syncSettingsDone' => 'Settings are now shared with your other devices.',
+			'settings.syncSettingsNoServer' => 'None of your connected servers can keep settings. This needs an up-to-date Bask Media Server.',
+			'settings.syncSettingsFailed' => 'The server could not be reached. Try again when it is back.',
 			'settings.restoreBackupFoundTitle' => 'Restore your settings?',
 			'settings.restoreBackupFoundMessage' => ({required Object when}) => 'A settings backup from this device was found, saved ${when}. Restoring it brings back your preferences; starting fresh leaves them at their defaults.',
 			'settings.restoreBackupConfirm' => 'Restore',
@@ -9652,6 +9878,8 @@ extension on Translations {
 			'settings.dvConversionModeDescription' => 'Choose how Dolby Vision Profile 7 files are handled.',
 			'settings.dvConversionAuto' => 'Auto',
 			'settings.dvConversionNative' => 'Native / Disabled',
+			_ => null,
+		} ?? switch (path) {
 			'settings.dvConversionDv81' => 'P7 → P8.1',
 			'settings.dvConversionHevcStrip' => 'P7 → HEVC',
 			'settings.dvConversionAutoDescription' => 'Use device capability detection and normal fallback behavior',
@@ -9659,8 +9887,6 @@ extension on Translations {
 			'settings.dvConversionDv81Description' => 'Force inline RPU conversion to Dolby Vision profile 8.1',
 			'settings.dvConversionHevcStripDescription' => 'Strip Dolby Vision RPU/EL layers and present plain HEVC',
 			'settings.disableDolbyVision' => 'Disable Dolby Vision',
-			_ => null,
-		} ?? switch (path) {
 			'settings.disableDolbyVisionDescription' => 'Play the file\'s HDR10 or HLG layer instead of Dolby Vision, when it has one',
 			'settings.hdrSdrConversion' => 'HDR to SDR Conversion',
 			'settings.hdrSdrConversionDescription' => 'Choose what converts HDR video when the display can\'t show HDR.',
@@ -9772,6 +9998,8 @@ extension on Translations {
 			'settings.subtitlesAndConfig' => 'Subtitles & Configuration',
 			'settings.autoFetchSubtitles' => 'Fetch a Matching Subtitle',
 			'settings.autoFetchSubtitlesDescription' => 'Download the subtitle timed to this exact file when the provider has one, and use it in place of a subtitle cut for another release',
+			'settings.autoSyncSubtitles' => 'Line Up Subtitles Automatically',
+			'settings.autoSyncSubtitlesDescription' => 'Listen to a few minutes of the video and move the subtitles to match the speech. Changes nothing when unsure, and waits for Wi-Fi',
 			'settings.subtitleSearchLanguage' => 'Subtitle Search Language',
 			'settings.subtitleSearchLanguageDescription' => 'The language to look for when searching or fetching subtitles',
 			'settings.subtitleSearchLanguageAutomatic' => 'Follow the account, then the device',
@@ -10046,6 +10274,57 @@ extension on Translations {
 			'tooltips.markAsWatched' => 'Mark as watched',
 			'tooltips.markAsUnwatched' => 'Mark as unwatched',
 			'audioTracks.track' => ({required Object n}) => 'Audio Track ${n}',
+			'deviceUpdates.title' => 'Update All Devices',
+			'deviceUpdates.tileDescription' => 'See which version each of your devices runs, and update them from here.',
+			'deviceUpdates.description' => 'Devices update themselves when nothing is playing and nobody is using them. One that is switched off does it after it is next opened.',
+			'deviceUpdates.noServer' => 'None of your connected servers keep a list of devices. This needs an up-to-date Bask Media Server.',
+			'deviceUpdates.newest' => ({required Object version}) => 'Newest version: ${version}',
+			'deviceUpdates.updateAll' => ({required Object count, required Object version}) => 'Update ${count} to ${version}',
+			'deviceUpdates.allCurrent' => 'Every device that can update itself is up to date.',
+			'deviceUpdates.thisDevice' => 'This device',
+			'deviceUpdates.version' => ({required Object version}) => 'Version ${version}',
+			'deviceUpdates.waiting' => ({required Object version}) => 'Updating to ${version}',
+			'deviceUpdates.manual' => 'Has to be updated by hand',
+			'deviceUpdates.lastSeen' => ({required Object when}) => 'Last used ${when}',
+			'deviceUpdates.forget' => 'Remove from the list',
+			'deviceUpdates.forgetConfirm' => ({required Object name}) => '${name} comes back if it is used again.',
+			'deviceUpdates.failed' => ({required Object error}) => 'That did not work: ${error}',
+			'subtitleCheck.title' => 'Check library subtitles',
+			'subtitleCheck.description' => 'Find videos whose subtitles are off, missing or made for something else',
+			'subtitleCheck.language' => ({required Object language}) => 'Looking for ${language} subtitles',
+			'subtitleCheck.start' => 'Check',
+			'subtitleCheck.stop' => 'Stop',
+			'subtitleCheck.scanning' => ({required Object done, required Object total}) => 'Checked ${done} of ${total}',
+			'subtitleCheck.listening' => ({required Object title, required Object done, required Object total}) => 'Listening to ${title} (${done} of ${total})',
+			'subtitleCheck.fixing' => ({required Object title, required Object done, required Object total}) => 'Fixing ${title} (${done} of ${total})',
+			'subtitleCheck.allGood' => 'Every video checked has subtitles turned on',
+			'subtitleCheck.fine' => ({required Object count}) => '${count} without a known problem',
+			'subtitleCheck.corrected' => ({required Object count}) => '${count} out of time, and corrected when played on this device',
+			'subtitleCheck.off' => 'Turned off',
+			'subtitleCheck.missing' => 'No subtitles',
+			'subtitleCheck.unrelated' => 'Subtitles for something else',
+			'subtitleCheck.fixAll' => ({required Object count}) => 'Fix all ${count}',
+			'subtitleCheck.fixed' => 'Fixed',
+			'subtitleCheck.notFixed' => 'Nothing suitable found',
+			'subtitleCheck.listen' => ({required Object count}) => 'Listen to ${count} not yet checked for timing',
+			'subtitleCheck.listenDescription' => 'Takes about 20 seconds each and reads part of every video. You can stop and carry on another time',
+			'subtitleCheck.noLibraries' => 'No Plex library with films or shows is connected',
+			'subtitleCheck.failed' => ({required Object error}) => 'The check stopped: ${error}',
+			'cast.button' => 'Play on another device',
+			'cast.chooseDevice' => 'Play on',
+			'cast.runsBask' => 'Bask is open here',
+			'cast.searching' => 'Looking for TVs on this network',
+			'cast.noneFound' => 'No TV answered. It has to be on the same network, or you can add its address',
+			'cast.addAddress' => 'Add a TV by address',
+			'cast.addressLabel' => 'IP address or name',
+			'cast.forgetAddress' => 'Forget this address',
+			'cast.connecting' => ({required Object device}) => 'Starting on ${device}',
+			'cast.failed' => ({required Object device}) => '${device} could not play this video',
+			'cast.castingTo' => ({required Object device}) => 'Playing on ${device}',
+			'cast.reconnecting' => ({required Object device}) => 'Looking for ${device} again',
+			'cast.playHere' => 'Continue here',
+			'cast.stop' => 'Stop casting',
+			'cast.volume' => 'TV volume',
 			'pickForMe.title' => 'Pick something for me',
 			'pickForMe.movie' => 'A movie',
 			'pickForMe.show' => 'A show',
@@ -10113,6 +10392,8 @@ extension on Translations {
 			'videoControls.versionColumnHeader' => 'Version',
 			'videoControls.qualityColumnHeader' => 'Quality',
 			'videoControls.qualityOriginal' => 'Original',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.qualityPresetLabel' => ({required Object resolution, required Object bitrate}) => '${resolution}p ${bitrate} Mbps',
 			'videoControls.transcodeUnavailableFallback' => 'Transcoding unavailable — playing original quality',
 			'videoControls.subtitleUnavailableFallback' => 'Selected subtitles could not be loaded — continuing without subtitles',
@@ -10156,6 +10437,7 @@ extension on Translations {
 			'videoControls.subtitleFixUndo' => 'Go back to the previous subtitles',
 			'videoControls.subtitleFixWorking' => 'Trying another fix for the subtitles...',
 			'videoControls.subtitleFixClearedTiming' => 'Removed a timing change. Still wrong? Press it again',
+			'videoControls.subtitleFixAligned' => 'Lined the subtitles up with the speech. Still wrong? Press it again',
 			'videoControls.subtitleFixSwitched' => 'Switched to another subtitle track. Still wrong? Press it again',
 			'videoControls.subtitleFixDownloaded' => 'Downloaded a different subtitle. Still wrong? Press it again',
 			'videoControls.subtitleFixExhausted' => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand',
@@ -10173,8 +10455,6 @@ extension on Translations {
 			'videoControls.skipCredits' => 'Skip Credits',
 			'videoControls.nextEpisode' => 'Next Episode',
 			'videoControls.nextVideo' => 'Next Video',
-			_ => null,
-		} ?? switch (path) {
 			'videoControls.subtitleTrack' => ({required Object n}) => 'Track ${n}',
 			'videoControls.subtitleFile' => ({required Object name}) => 'Subtitle ${name}',
 			'videoControls.forcedTrack' => ({required Object label}) => '${label} (Forced)',
@@ -10626,6 +10906,8 @@ extension on Translations {
 			'logs.clearLogs' => 'Clear Logs',
 			'logs.copyLogs' => 'Copy Logs',
 			'logs.uploadLogs' => 'Upload Logs',
+			_ => null,
+		} ?? switch (path) {
 			'startup.failedTitle' => 'Bask could not start',
 			'startup.failedBody' => 'Something went wrong during startup. The details below identify what failed.',
 			'startup.failedBodyRepairable' => 'Bask\'s saved settings file is damaged and has to be rebuilt before Bask can start. Retrying will not help — choose Repair storage.',
@@ -10687,8 +10969,6 @@ extension on Translations {
 			'explore.episodeCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} episode', other: '${n} episodes', ), 
 			'explore.cast' => 'Cast',
 			'explore.characters' => 'Characters',
-			_ => null,
-		} ?? switch (path) {
 			'explore.addToWatchlist' => 'Add to Watchlist',
 			'explore.removeFromWatchlist' => 'Remove from Watchlist',
 			'explore.addedToWatchlist' => 'Added to watchlist',
@@ -11140,6 +11420,8 @@ extension on Translations {
 			'downloads.deleteDownload' => 'Delete download',
 			'downloads.retryDownload' => 'Retry download',
 			'downloads.downloadQueued' => 'Download queued',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.downloadResumed' => 'Download resumed',
 			'downloads.serverErrorBitrate' => 'Server error: file may exceed the remote bitrate limit',
 			'downloads.storageFull' => 'Downloads stopped to protect available storage. Free some space or choose another download location, then retry.',
@@ -11201,8 +11483,6 @@ extension on Translations {
 			'downloads.editSyncFilter' => 'Sync filter',
 			'downloads.syncAllItems' => 'Syncing all items',
 			'downloads.syncUnwatchedItems' => 'Syncing unwatched items',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Available',
 			'downloads.syncRuleOffline' => 'Offline',
@@ -11355,6 +11635,8 @@ extension on Translations {
 			'companionRemote.closedBeforeAuth' => 'The connection closed before authentication',
 			'companionRemote.playOnDevice' => ({required Object name}) => 'Play on ${name}',
 			'companionRemote.playSentToDevice' => ({required Object name}) => 'Sent to ${name}',
+			'companionRemote.continueHere' => 'Continue on this device',
+			'companionRemote.continueHereFailed' => 'That could not be continued here',
 			'videoSettings.playbackSpeed' => 'Playback Speed',
 			'videoSettings.normalSpeed' => 'Normal',
 			'videoSettings.sleepTimerActive' => ({required Object duration}) => 'Active (${duration})',
@@ -11652,6 +11934,8 @@ extension on Translations {
 			'services.integrations' => 'Integrations',
 			'services.notConnected' => 'Not connected',
 			'services.connectedAs' => ({required Object username}) => 'Connected as @${username}',
+			_ => null,
+		} ?? switch (path) {
 			'services.scrobble' => 'Track progress automatically',
 			'services.scrobbleDescription' => 'Update your list when you finish an episode or movie.',
 			'services.disconnectConfirm' => ({required Object service}) => 'Disconnect ${service}?',
@@ -11715,8 +11999,6 @@ extension on Translations {
 			'addServer.serverUrlHelper' => 'For example http://192.168.1.10:32400',
 			'addServer.serverToken' => 'Token',
 			'addServer.serverTokenHelper' => 'From Users in the server\'s admin pages.',
-			_ => null,
-		} ?? switch (path) {
 			'addServer.enterDirectServerUrl' => 'Enter the server\'s address',
 			'addServer.enterServerToken' => 'Enter a token',
 			'addServer.notADirectServer' => 'That address answered, but not like a Bask or Plex server.',

@@ -151,6 +151,89 @@ void main() {
     });
   });
 
+  group('CompanionRemoteProvider — moving playback', () {
+    const playing = (serverId: 'srv', ratingKey: '42', position: Duration(minutes: 7));
+    const given = {'serverId': 'srv', 'ratingKey': '42', 'positionMs': 420000};
+
+    Future<(CompanionRemoteProvider, _FakeCompanionRemotePeerService)> connected() async {
+      final peer = _FakeCompanionRemotePeerService();
+      final harness = await _RemoteHarness.create(_FakePeerFactory([peer]).call);
+      addTearDown(harness.close);
+      await harness.provider.connectToManualHost('192.0.2.40:48634');
+      expect(harness.provider.isConnected, isTrue);
+      peer.sentCommands.clear();
+      return (harness.provider, peer);
+    }
+
+    void hostSays(_FakeCompanionRemotePeerService peer, Map<String, dynamic> state) =>
+        peer.emitCommand(RemoteCommand(type: RemoteCommandType.syncState, data: state));
+
+    test('hands an item over with its position, and waits for the other player', () async {
+      final (provider, peer) = await connected();
+      var settled = false;
+      final moved = provider.handTo(playing).whenComplete(() => settled = true);
+      expect(peer.sentCommands.single.type, RemoteCommandType.playMedia);
+      expect(peer.sentCommands.single.data, given);
+
+      hostSays(peer, {'playerActive': false});
+      await pumpEventQueue();
+      expect(settled, isFalse);
+      hostSays(peer, {'playerActive': true});
+      expect(await moved, isTrue);
+    });
+
+    test('reports a host that never opened it', () async {
+      final (provider, _) = await connected();
+      expect(await provider.handTo(playing, timeout: const Duration(milliseconds: 10)), isFalse);
+    });
+
+    test('takes over what the host gives', () async {
+      final (provider, peer) = await connected();
+      hostSays(peer, {'playerActive': true, 'canHandOver': true});
+      expect(provider.canTakeOver, isTrue);
+
+      final taken = provider.takeOver();
+      expect(peer.sentCommands.single.type, RemoteCommandType.handOver);
+      hostSays(peer, {'playerActive': true, 'canHandOver': true, 'handedOver': given});
+      expect(await taken, playing);
+
+      hostSays(peer, {'playerActive': false});
+      expect(provider.canTakeOver, isFalse);
+    });
+
+    test('gets nothing from a host with nothing to give, or no answer', () async {
+      final (provider, peer) = await connected();
+      final taken = provider.takeOver();
+      hostSays(peer, {'playerActive': true, 'handedOver': null});
+      expect(await taken, isNull);
+      expect(await provider.takeOver(timeout: const Duration(milliseconds: 10)), isNull);
+    });
+
+    test('never offers it for a host too old to say', () async {
+      final (provider, peer) = await connected();
+      hostSays(peer, {'playerActive': true});
+      expect(provider.isPlayerActive, isTrue);
+      expect(provider.canTakeOver, isFalse);
+    });
+
+    test('a host answers with what it was playing', () async {
+      final host = _FakeCompanionRemotePeerService();
+      final harness = await _RemoteHarness.create(
+        _FakePeerFactory([host]).call,
+        discoveryServiceFactory: _FakeLanDiscoveryService.new,
+      );
+      addTearDown(harness.close);
+      await harness.provider.startHostServer();
+      host.emitDeviceConnected(RemoteDevice(id: 'phone', name: 'Phone', platform: 'ios', connectedAt: DateTime(2026)));
+      harness.provider.setHostPlayerActive(true, canHandOver: true);
+      expect(host.sentCommands.last.data, {'playerActive': true, 'canHandOver': true});
+      harness.provider.sendHandedOver(playing);
+      expect(host.sentCommands.last.data, {'playerActive': true, 'canHandOver': true, 'handedOver': given});
+      harness.provider.setHostPlayerActive(false);
+      expect(host.sentCommands.last.data, {'playerActive': false});
+    });
+  });
+
   // MainScreen skips the "ask for a profile on open" resume prompt only while
   // this device drives another one (#2087). A TV hosting the server reads as in
   // session from start to stop, phone paired or not, and must still prompt.

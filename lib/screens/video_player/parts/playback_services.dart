@@ -261,7 +261,7 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
         final markFirstFrameReady = _markFirstFrameReady(currentPlayer, settingsService);
         // Tracks and duration are both known by now, which is what measuring
         // a subtitle's own timing against the video needs.
-        unawaited(_correctSubtitleRateIfMistimed(currentPlayer));
+        unawaited(_correctSubtitleTiming(currentPlayer));
         await markFirstFrameReady;
       }),
     );
@@ -273,7 +273,7 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
         final uri = selection.subtitle?.uri;
         if (uri == lastSubtitleUri) return;
         lastSubtitleUri = uri;
-        unawaited(_correctSubtitleRateIfMistimed(currentPlayer));
+        unawaited(_correctSubtitleTiming(currentPlayer));
       }),
     );
 
@@ -429,42 +429,6 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
   /// The caller is responsible for ensuring `player != null` and (if the
   /// media-controls metadata refresh should run) for having created
   /// [_mediaControlsManager] before the first call.
-  /// Fix a subtitle file authored against another frame rate.
-  ///
-  /// An offset cannot: the error grows with the runtime, so a file that is
-  /// eight seconds out three minutes in is two minutes out by the end. The
-  /// drift is measurable from the subtitle's own timestamps against the
-  /// video's duration, so the player works it out rather than asking the
-  /// viewer to notice it, diagnose it and set it per file.
-  ///
-  /// External text subtitles only — an embedded track has no file to read —
-  /// and never over a rate already chosen for this item.
-  ///
-  /// Runs again whenever the subtitle on screen changes, because the rate
-  /// belongs to the file: left in place, a correction made for one subtitle
-  /// throws the next one out by exactly as much.
-  Future<void> _correctSubtitleRateIfMistimed(Player currentPlayer) async {
-    final offsets = PlayerSyncOffsets.of(currentPlayer);
-    if (offsets.subtitleSpeedChosen) return;
-
-    final itemKey = _currentMetadata.globalKey;
-    final track = currentPlayer.state.track.subtitle;
-    final uri = track?.uri;
-    var speed = 1.0;
-    if (track != null && uri != null && uri.isNotEmpty && track.isExternal) {
-      final duration = currentPlayer.state.duration;
-      if (duration <= Duration.zero) return;
-      speed = await SubtitleRateGuard.measure(metadata: _currentMetadata, subtitleUri: uri, videoDuration: duration);
-    }
-    if (!mounted || player != currentPlayer || _currentMetadata.globalKey != itemKey) return;
-    if (currentPlayer.state.track.subtitle?.uri != uri) return;
-    try {
-      await offsets.applyMeasuredSubtitleSpeed(speed);
-    } catch (e) {
-      appLogger.w('Could not apply the subtitle rate', error: e);
-    }
-  }
-
   void _wirePerItemPlaybackServices({
     required MediaItem metadata,
     required MediaServerClient? mediaClient,

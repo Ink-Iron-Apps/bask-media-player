@@ -65,6 +65,7 @@ import '../../services/scrub_preview_source.dart';
 import '../../services/player_sync_offsets.dart';
 import '../../services/scoped_player_prefs.dart';
 import '../../services/settings_service.dart';
+import '../../services/subtitle_sync/subtitle_auto_sync.dart';
 import '../../services/subtitle_fixer.dart';
 import '../../services/plex_client.dart';
 import '../../models/plex/plex_subtitle_search_result.dart';
@@ -598,6 +599,11 @@ class PlexVideoControls extends StatefulWidget {
   final VideoEqualizer videoEqualizer;
   final ValueChanged<VideoEqualizer>? onVideoEqualizerChanged;
   final VoidCallback? onTogglePIPMode;
+  final VoidCallback? onCast;
+
+  /// Times the subtitle on screen against the video's speech. True when that
+  /// changed anything.
+  final Future<bool> Function()? onAlignSubtitles;
   final VoidCallback? onCycleBoxFitMode;
   final ValueChanged<double>? onVideoZoomChanged;
   final VoidCallback? onZoomIn;
@@ -744,6 +750,8 @@ class PlexVideoControls extends StatefulWidget {
     this.videoEqualizer = VideoEqualizer.neutral,
     this.onVideoEqualizerChanged,
     this.onTogglePIPMode,
+    this.onCast,
+    this.onAlignSubtitles,
     this.onCycleBoxFitMode,
     this.onVideoZoomChanged,
     this.onZoomIn,

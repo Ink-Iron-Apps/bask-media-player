@@ -54,8 +54,13 @@ enum RemoteCommandType {
   syncState,
 
   // Appended, never reordered: the wire format is the enum index.
-  /// Play an item on the host. `d` carries `serverId` and `ratingKey`.
+  /// Play an item on the host. `d` carries `serverId` and `ratingKey`, and
+  /// `positionMs` when the phone was in the middle of it.
   playMedia,
+
+  /// Stop on the host and answer with what was playing, for the phone to carry
+  /// on with. The answer is a [syncState] with a `handedOver` entry.
+  handOver,
 }
 
 class _RemoteCommandTypeConverter extends IndexedEnumConverter<RemoteCommandType> {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../mpv/mpv.dart';
 import '../utils/app_logger.dart';
+import 'subtitle_sync/subtitle_auto_sync.dart';
 
 /// Stops a playing music session before the video player builds its core.
 ///
@@ -116,8 +117,8 @@ class PlaybackCoordinator {
     }
   }
 
-  /// Music playback is about to construct its audio core. Nothing to do, and
-  /// deliberately so rather than for lack of a mechanism.
+  /// Music playback is about to construct its audio core. Nothing to do
+  /// about video, and deliberately so rather than for lack of a mechanism.
   ///
   /// Bounded route exit can expose music UI while video cleanup is still
   /// retiring, but the two share nothing that has to be serialized: they are
@@ -134,5 +135,8 @@ class PlaybackCoordinator {
   /// per-session native rework exists to prevent.
   ///
   /// Kept as a seam so a future reverse teardown has one place to live.
-  Future<void> claimMusic() async {}
+  ///
+  /// A subtitle check is the exception: it borrows music's own core, with the
+  /// sound going to a file, and has to be gone before music builds on it.
+  Future<void> claimMusic() => SubtitleAutoSync.instance.cancel();
 }

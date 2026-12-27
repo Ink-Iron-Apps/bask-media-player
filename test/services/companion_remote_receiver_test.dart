@@ -60,9 +60,9 @@ void main() {
   });
 
   test('playMedia hands the host the item the phone picked', () {
-    final received = <(String, String)>[];
+    final received = <(String, String, Duration?)>[];
     final receiver = CompanionRemoteReceiver.instance;
-    receiver.onPlayMedia = (serverId, ratingKey) => received.add((serverId, ratingKey));
+    receiver.onPlayMedia = (serverId, ratingKey, position) => received.add((serverId, ratingKey, position));
     addTearDown(() => receiver.onPlayMedia = null);
 
     receiver.handleCommand(
@@ -70,7 +70,23 @@ void main() {
       null,
     );
 
-    expect(received, [('abc', '1234')]);
+    expect(received, [('abc', '1234', null)]);
+  });
+
+  test('playMedia carries the point the phone had reached', () {
+    Duration? at;
+    final receiver = CompanionRemoteReceiver.instance;
+    receiver.onPlayMedia = (_, _, position) => at = position;
+    addTearDown(() => receiver.onPlayMedia = null);
+
+    receiver.handleCommand(
+      const RemoteCommand(
+        type: RemoteCommandType.playMedia,
+        data: {'serverId': 'abc', 'ratingKey': '1234', 'positionMs': 61500},
+      ),
+      null,
+    );
+    expect(at, const Duration(milliseconds: 61500));
   });
 
   test('playMedia without an item is ignored rather than played', () {
@@ -78,7 +94,7 @@ void main() {
     // user is not holding.
     var calls = 0;
     final receiver = CompanionRemoteReceiver.instance;
-    receiver.onPlayMedia = (_, _) => calls++;
+    receiver.onPlayMedia = (_, _, _) => calls++;
     addTearDown(() => receiver.onPlayMedia = null);
 
     receiver.handleCommand(const RemoteCommand(type: RemoteCommandType.playMedia), null);
