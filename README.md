@@ -49,6 +49,7 @@ published for them. Build those yourself with the instructions below.
 ### <img src="assets/readme_icons/browse.svg" height="20" alt="" align="center" /> Browse & Discover
 - Libraries, collections, and playlists — video and audio
 - Shuffle a whole movie or TV library
+- Pick something for me — three titles by length, mood, and whether you have seen them
 - Discover hub — Continue Watching, Next Up, trending, and recommendations
 - Continue Watching shows a title held in several libraries or on several servers once, and asks which copy to play
 - Cross-server search across every connected Plex, Jellyfin, and Emby server, including actors and directors
@@ -72,11 +73,12 @@ published for them. Build those yourself with the instructions below.
 - Multi-version switching with per-version file details
 - Full ASS/SSA subtitles with customizable styling
 - Online subtitle search & download[^plex]
+- "Subtitles are wrong" — one press tries the next likely fix, and one more takes it back
 - Audio & subtitle choices remembered per title, or follow the server's per-episode selections
 - Progress sync and resume
 - Auto-play next episode with skip intro / skip credits
 - Chapter navigation with thumbnail scrub previews
-- Playback speed from 0.25x to 8x, audio sync offset, sleep timer (fixed durations or end of video)
+- Playback speed from 0.25x to 8x, audio sync offset, sleep timer (fixed durations or end of video) that fades out and offers the way back if you fell asleep
 - Video zoom 50-200% with pinch, presets, and hotkeys
 - Audio passthrough[^pass], output channel limit (5.1 or stereo, with center-channel boost), and loudness normalization
 - File Info sheet — every version, file, and stream the server reports

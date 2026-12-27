@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bask/i18n/strings.g.dart';
@@ -317,6 +318,27 @@ void main() {
       SettingsService.resetForTesting();
       settings = await SettingsService.getInstance();
       expect(settings.read(SettingsService.defaultPlaybackSpeed), 1.25);
+    });
+
+    test('subtitle rates the automatic pass stored under a title are dropped once', () async {
+      Map<String, Object> entry(num value) => {'v': value, 't': 1};
+      resetSharedPreferencesForTest(
+        initialAsync: {
+          SettingsService.scopedPlayerPrefValues.key: jsonEncode({
+            'subtitle_speed': {
+              'title:s:automatic': entry(1.0427),
+              'title:s:marked': entry(1.02),
+              'title:s:slowed': entry(0.959),
+            },
+            'subtitle_sync_offset': {'title:s:marked': entry(800)},
+          }),
+        },
+      );
+      final settings = await SettingsService.getInstance();
+
+      final stored = settings.read(SettingsService.scopedPlayerPrefValues);
+      expect((stored['subtitle_speed'] as Map).keys, unorderedEquals(['title:s:marked', 'title:s:slowed']));
+      expect((stored['subtitle_sync_offset'] as Map).keys, ['title:s:marked']);
     });
 
     test('the sync-offset default moving to per title clears what Everywhere left behind', () async {

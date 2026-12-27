@@ -266,10 +266,22 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
       }),
     );
 
+    String? lastSubtitleUri;
+    _playerStreamSubscriptions.add(
+      currentPlayer.streams.track.listen((selection) {
+        if (!mounted || player != currentPlayer) return;
+        final uri = selection.subtitle?.uri;
+        if (uri == lastSubtitleUri) return;
+        lastSubtitleUri = uri;
+        unawaited(_correctSubtitleRateIfMistimed(currentPlayer));
+      }),
+    );
+
     _playerStreamSubscriptions.add(
       currentPlayer.streams.position.listen((position) {
         final activePlayer = player;
         if (activePlayer == null || activePlayer != currentPlayer) return;
+        if (_sleepStopPoint != null) _offerReturnFromSleep(currentPlayer, position);
 
         // Fallback for MPV backends whose playbackRestart event is unavailable.
         // Android ExoPlayer position can advance on its standalone clock without
@@ -427,21 +439,30 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
   ///
   /// External text subtitles only — an embedded track has no file to read —
   /// and never over a rate already chosen for this item.
+  ///
+  /// Runs again whenever the subtitle on screen changes, because the rate
+  /// belongs to the file: left in place, a correction made for one subtitle
+  /// throws the next one out by exactly as much.
   Future<void> _correctSubtitleRateIfMistimed(Player currentPlayer) async {
+    final offsets = PlayerSyncOffsets.of(currentPlayer);
+    if (offsets.subtitleSpeedChosen) return;
+
+    final itemKey = _currentMetadata.globalKey;
     final track = currentPlayer.state.track.subtitle;
     final uri = track?.uri;
-    if (track == null || uri == null || uri.isEmpty || !track.isExternal) return;
-
-    final duration = currentPlayer.state.duration;
-    if (duration <= Duration.zero) return;
-
-    final speed = await SubtitleRateGuard.applyIfMistimed(
-      metadata: _currentMetadata,
-      subtitleUri: uri,
-      videoDuration: duration,
-    );
-    if (speed == null || !mounted || player != currentPlayer) return;
-    await currentPlayer.setProperty('sub-speed', speed.toStringAsFixed(5));
+    var speed = 1.0;
+    if (track != null && uri != null && uri.isNotEmpty && track.isExternal) {
+      final duration = currentPlayer.state.duration;
+      if (duration <= Duration.zero) return;
+      speed = await SubtitleRateGuard.measure(metadata: _currentMetadata, subtitleUri: uri, videoDuration: duration);
+    }
+    if (!mounted || player != currentPlayer || _currentMetadata.globalKey != itemKey) return;
+    if (currentPlayer.state.track.subtitle?.uri != uri) return;
+    try {
+      await offsets.applyMeasuredSubtitleSpeed(speed);
+    } catch (e) {
+      appLogger.w('Could not apply the subtitle rate', error: e);
+    }
   }
 
   void _wirePerItemPlaybackServices({
@@ -476,7 +497,8 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
     // for a video that already has one, since a sidecar cut for another
     // release is the case the viewer otherwise corrects by hand every time.
     // Fire-and-forget and once per item.
-    if (mediaInfo != null && mediaClient is PlexClient && !_isOfflinePlayback) {
+    // Never over a subtitle the viewer picked for this item themselves.
+    if (mediaInfo != null && mediaClient is PlexClient && !_isOfflinePlayback && !ViewerSubtitleChoices.has(metadata)) {
       final languageCode = resolveSubtitleSearchLanguageCode(
         savedLanguageCode: SettingsService.instance.read(SettingsService.subtitleSearchLanguage),
         accountLanguageCode: context
@@ -582,7 +604,7 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
   Future<void> _selectExactSubtitle(int streamId, bool Function() stillPlayingThisItem) async {
     final selected = _playbackSession?.subtitleSelection.primarySourceStreamId;
     if (!ExactSubtitleFetcher.shouldSwitchTo(selectedSourceStreamId: selected, exactStreamId: streamId)) return;
-    if (!stillPlayingThisItem()) return;
+    if (!stillPlayingThisItem() || ViewerSubtitleChoices.has(_currentMetadata)) return;
     final outcome = await _switchPlaybackSource(newSubtitleChoice: PlaybackSourceSubtitleChoice.source(streamId));
     appLogger.i('Switched to the exact-match subtitle $streamId: ${outcome.name}');
   }

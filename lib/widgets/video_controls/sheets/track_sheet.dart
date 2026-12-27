@@ -228,7 +228,7 @@ class _SourceSubtitleColumn extends StatelessWidget {
       headerLabel: showHeader ? t.videoControls.subtitlesLabel : null,
       itemCount: tracks.length + 1,
       initialIndex: selectedIndex,
-      footer: _buildSubtitleSearchFooter(context, trackControlsState),
+      footer: _buildSubtitleFooter(context, trackControlsState),
       itemBuilder: (context, index, scope) {
         if (index == 0) {
           return TrackSelectionHelper.buildOffTile(
@@ -379,7 +379,7 @@ class _SubtitleColumn extends StatelessWidget {
       headerLabel: showHeader ? t.videoControls.subtitlesLabel : null,
       itemCount: itemCount,
       initialIndex: selectedIndex,
-      footer: _buildSubtitleSearchFooter(context, trackControlsState),
+      footer: _buildSubtitleFooter(context, trackControlsState),
       itemBuilder: (context, index, scope) {
         if (index == 0) {
           return TrackSelectionHelper.buildOffTile(
@@ -490,24 +490,46 @@ class _SubtitleColumn extends StatelessWidget {
   }
 }
 
-List<Widget> _buildSubtitleSearchFooter(BuildContext context, TrackControlsState state) {
-  if (!state.canSearchSubtitles) return const [];
+List<Widget> _buildSubtitleFooter(BuildContext context, TrackControlsState state) {
+  final fix = state.onFixSubtitles;
+  final undo = state.onUndoSubtitleFix;
+  if (!state.canSearchSubtitles && fix == null && undo == null) return const [];
+
+  // Closed first: the result can only be judged with the picture in view.
+  void closeAnd(VoidCallback action) {
+    OverlaySheetController.of(context).close();
+    action();
+  }
 
   return [
     Divider(height: 1, color: Theme.of(context).dividerColor),
-    FocusableListTile(
-      leading: const AppIcon(Symbols.search_rounded),
-      title: Text(t.videoControls.searchSubtitles),
-      onTap: () {
-        OverlaySheetController.of(context).push(
-          builder: (_) => SubtitleSearchSheet(
-            ratingKey: state.ratingKey,
-            serverId: state.serverId!,
-            mediaTitle: state.mediaTitle,
-            onSubtitleDownloaded: state.onSubtitleDownloaded,
-          ),
-        );
-      },
-    ),
+    if (fix != null)
+      FocusableListTile(
+        leading: const AppIcon(Symbols.build_rounded),
+        title: Text(t.videoControls.subtitleFix),
+        subtitle: Text(t.videoControls.subtitleFixDescription),
+        onTap: () => closeAnd(fix),
+      ),
+    if (undo != null)
+      FocusableListTile(
+        leading: const AppIcon(Symbols.undo_rounded),
+        title: Text(t.videoControls.subtitleFixUndo),
+        onTap: () => closeAnd(undo),
+      ),
+    if (state.canSearchSubtitles)
+      FocusableListTile(
+        leading: const AppIcon(Symbols.search_rounded),
+        title: Text(t.videoControls.searchSubtitles),
+        onTap: () {
+          OverlaySheetController.of(context).push(
+            builder: (_) => SubtitleSearchSheet(
+              ratingKey: state.ratingKey,
+              serverId: state.serverId!,
+              mediaTitle: state.mediaTitle,
+              onSubtitleDownloaded: state.onSubtitleDownloaded,
+            ),
+          );
+        },
+      ),
   ];
 }

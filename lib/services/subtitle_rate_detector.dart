@@ -58,14 +58,16 @@ SubtitleRateSuggestion? detectSubtitleRate({
   // the shape of the whole file.
   if (span.eventCount < minimumEvents) return null;
 
-  final ratio = span.lastEndMs / videoDurationMs;
+  final ratio = span.tailEndMs / videoDurationMs;
   final snapped = _snapToConversion(ratio);
 
   if (ratio > 1 + _snapTolerance) {
-    // Past the end of the video: mistimed, whatever the cause. Correct by the
-    // measured amount when it matches nothing known, since the alternative is
-    // leaving lines that can never be shown.
-    return SubtitleRateSuggestion(speed: snapped ?? ratio, certain: true, measuredRatio: ratio);
+    // Past the end of the video, but by no frame-rate conversion: a subtitle
+    // for a longer cut, or for another film. Its rate is right and its lines
+    // are not, so stretching the whole file to fit would only move the ones
+    // that did line up.
+    if (snapped == null || snapped <= 1) return null;
+    return SubtitleRateSuggestion(speed: snapped, certain: true, measuredRatio: ratio);
   }
 
   if (!allowAmbiguous || snapped == null || snapped >= 1) return null;

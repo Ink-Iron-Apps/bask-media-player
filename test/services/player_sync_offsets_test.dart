@@ -57,6 +57,32 @@ void main() {
     expect(player.writes.last, ('sub-delay', '0.0'));
     expect(offsets.subtitleMs, 0);
   });
+
+  test('a measured rate stays with its file and does not follow the player to the next item', () async {
+    await offsets.applyFor(episode('ep-1'));
+    expect(await offsets.applyMeasuredSubtitleSpeed(1.0427), isTrue);
+    expect(player.writes.last, ('sub-speed', '1.04270'));
+
+    await offsets.applyFor(episode('ep-2'));
+
+    expect(player.writes.last, ('sub-speed', '1.00000'));
+    expect(offsets.subtitleSpeed, 1.0);
+  });
+
+  test('a rate the viewer picked is not overruled, including normal', () async {
+    await offsets.applyFor(episode('ep-1'));
+    await offsets.applyMeasuredSubtitleSpeed(1.0427);
+    await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSpeed, episode('ep-1'), 1.0);
+    await offsets.chooseSubtitleSpeed(1.0);
+
+    expect(await offsets.applyMeasuredSubtitleSpeed(1.0427), isFalse);
+    expect(offsets.subtitleSpeed, 1.0);
+
+    await offsets.applyFor(episode('ep-1'));
+    expect(offsets.subtitleSpeedChosen, isTrue, reason: 'normal was stored for this title');
+    await offsets.applyFor(episode('ep-9', series: 'show-2'));
+    expect(offsets.subtitleSpeedChosen, isFalse);
+  });
 }
 
 class _RecordingPlayer implements Player {

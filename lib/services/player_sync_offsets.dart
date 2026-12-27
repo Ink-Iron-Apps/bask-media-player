@@ -3,11 +3,12 @@ import 'package:flutter/foundation.dart';
 import '../media/media_item.dart';
 import '../mpv/mpv.dart';
 import 'scoped_player_prefs.dart';
+import 'subtitle_rate_detector.dart';
 
 /// The audio and subtitle sync offsets one video [Player] is applying, in
-/// milliseconds.
+/// milliseconds, and the rate it runs subtitles at.
 ///
-/// Both backends keep `audio-delay`/`sub-delay` across an in-place item swap,
+/// Both backends keep these properties across an in-place item swap,
 /// so the native value outlives the item it was tuned for — and under the
 /// "Don't save" scope it is stored nowhere else. This record, not the stored
 /// pref, is what the player UI shows and what an item change compares against.
@@ -23,13 +24,21 @@ final class PlayerSyncOffsets extends ChangeNotifier {
 
   static const audioProperty = 'audio-delay';
   static const subtitleProperty = 'sub-delay';
+  static const subtitleSpeedProperty = 'sub-speed';
 
   final Player _player;
   int _audioMs = 0;
   int _subtitleMs = 0;
+  double _subtitleSpeed = 1.0;
+  bool _subtitleSpeedChosen = false;
 
   int get audioMs => _audioMs;
   int get subtitleMs => _subtitleMs;
+  double get subtitleSpeed => _subtitleSpeed;
+
+  /// Whether the viewer picked [subtitleSpeed], including picking "normal".
+  /// Automatic correction must leave it alone when they did.
+  bool get subtitleSpeedChosen => _subtitleSpeedChosen;
 
   /// Make the player apply [item]'s scope-resolved offsets.
   ///
@@ -40,6 +49,42 @@ final class PlayerSyncOffsets extends ChangeNotifier {
   Future<void> applyFor(MediaItem item) async {
     await _apply(audioProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.audioSyncOffset, item));
     await _apply(subtitleProperty, ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSyncOffset, item));
+    _subtitleSpeedChosen = ScopedPlayerPrefs.hasStored(ScopedPlayerPrefs.subtitleSpeed, item);
+    await _applySubtitleSpeed(ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSpeed, item));
+  }
+
+  /// Run subtitles at a rate the viewer picked.
+  ///
+  /// [chosen] false hands the rate back to automatic correction.
+  Future<void> chooseSubtitleSpeed(double speed, {bool chosen = true}) async {
+    _subtitleSpeedChosen = chosen;
+    await _applySubtitleSpeed(speed);
+  }
+
+  /// Run subtitles at the rate measured for the file on screen, 1.0 when it
+  /// needs none. Returns whether anything changed.
+  ///
+  /// Not stored anywhere: the rate belongs to one subtitle file, and is
+  /// measured again whenever that file is opened.
+  Future<bool> applyMeasuredSubtitleSpeed(double speed) async {
+    if (_subtitleSpeedChosen || sameSubtitleSpeed(speed, _subtitleSpeed)) return false;
+    await _applySubtitleSpeed(speed);
+    return true;
+  }
+
+  Future<void> _applySubtitleSpeed(double speed) async {
+    if (sameSubtitleSpeed(speed, _subtitleSpeed)) return;
+    final previous = _subtitleSpeed;
+    // Recorded before the write so a second caller compares against the value
+    // on its way to the player rather than the one it replaces.
+    _subtitleSpeed = speed;
+    try {
+      await _player.setProperty(subtitleSpeedProperty, speed.toStringAsFixed(5));
+    } catch (_) {
+      _subtitleSpeed = previous;
+      rethrow;
+    }
+    notifyListeners();
   }
 
   Future<void> _apply(String property, int offsetMs) async {

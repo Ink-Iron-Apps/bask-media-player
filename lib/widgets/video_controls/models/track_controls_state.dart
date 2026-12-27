@@ -88,6 +88,13 @@ class TrackControlsState {
   final Future<SubtitleDownloadApplyOutcome> Function({required String serverId, required String ratingKey})?
   onSubtitleDownloaded;
 
+  /// Tries the next cure for subtitles the viewer says are wrong. Null when
+  /// there is no subtitle on screen to fix.
+  final VoidCallback? onFixSubtitles;
+
+  /// Takes the last [onFixSubtitles] step back. Null when there is none.
+  final VoidCallback? onUndoSubtitleFix;
+
   /// Whether OpenSubtitles search is reachable for this server. The Plex
   /// server proxies the OpenSubtitles plugin; Jellyfin doesn't expose an
   /// equivalent. The track sheet hides the "Search subtitles" tile when
@@ -150,6 +157,8 @@ class TrackControlsState {
     this.ratingKey = '',
     this.mediaTitle,
     this.onSubtitleDownloaded,
+    this.onFixSubtitles,
+    this.onUndoSubtitleFix,
     this.subtitleSearchSupported = true,
   });
 

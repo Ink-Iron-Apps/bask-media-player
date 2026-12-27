@@ -60,7 +60,6 @@ String resolveSubtitleSearchLanguageCode({
 /// releases differ in frame rate. The provider does not return them in that
 /// order, so an exact match could sit below worse results with only a star to
 /// distinguish it.
-@visibleForTesting
 List<PlexSubtitleSearchResult> rankSubtitleResults(List<PlexSubtitleSearchResult> results) {
   final ranked = List<PlexSubtitleSearchResult>.of(results);
   ranked.sort((a, b) {

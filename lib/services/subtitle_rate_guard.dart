@@ -19,17 +19,22 @@ import 'subtitle_timing.dart';
 class SubtitleRateGuard {
   SubtitleRateGuard._();
 
-  /// Keys already measured this session, so a replay does not re-fetch.
-  static final Set<String> _checked = <String>{};
+  /// Rates already measured this session, so a replay or a seek does not
+  /// fetch the file again.
+  static final Map<String, double> _measured = <String, double>{};
 
-  static void resetForTesting() => _checked.clear();
+  static void resetForTesting() => _measured.clear();
 
-  /// Measure [subtitleUri] against the video and store a correction if needed.
+  /// The rate [subtitleUri] has to run at to fit the video, 1.0 when it fits
+  /// as it is.
   ///
-  /// Returns the speed written, or null when nothing was changed. Never
-  /// throws: a subtitle that cannot be fetched or parsed is the state we were
-  /// already in.
-  static Future<double?> applyIfMistimed({
+  /// The answer is about this one file. It is deliberately not stored under
+  /// the title: the next episode, or a better subtitle for the same one, has
+  /// timings of its own.
+  ///
+  /// Never throws: a subtitle that cannot be fetched or parsed is left as
+  /// authored, and measured again next time.
+  static Future<double> measure({
     required MediaItem? metadata,
     required String subtitleUri,
     required Duration videoDuration,
@@ -37,48 +42,41 @@ class SubtitleRateGuard {
     Future<String?> Function(String uri)? fetchOverride,
   }) async {
     final settings = settingsOverride ?? SettingsService.instanceOrNull;
-    if (settings == null) return null;
+    if (settings == null) return 1.0;
 
     final mode = settings.read(SettingsService.subtitleRateCorrection);
-    if (mode == SubtitleRateCorrection.off) return null;
+    if (mode == SubtitleRateCorrection.off) return 1.0;
 
-    // A rate the viewer (or an earlier pass) already chose for this item wins:
-    // being overruled by the app is worse than the drift it is fixing.
-    final existing = ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSpeed, metadata);
-    if (!sameSubtitleSpeed(existing, 1.0)) return null;
-
-    final key = '${metadata?.globalKey ?? 'unknown'}|$subtitleUri';
-    if (!_checked.add(key)) return null;
+    final key = '${metadata?.globalKey ?? 'unknown'}|${mode.name}|$subtitleUri';
+    final known = _measured[key];
+    if (known != null) return known;
 
     try {
       final content = await (fetchOverride ?? _fetchSubtitle)(subtitleUri);
-      if (content == null) return null;
-
-      final span = parseSubtitleSpan(content);
-      if (span == null) return null;
+      final span = content == null ? null : parseSubtitleSpan(content);
+      if (span == null) return 1.0;
 
       final suggestion = detectSubtitleRate(
         span: span,
         videoDurationMs: videoDuration.inMilliseconds,
         allowAmbiguous: mode == SubtitleRateCorrection.always,
       );
-      if (suggestion == null) return null;
+      if (suggestion == null) return _measured[key] = 1.0;
 
       final speed = clampSubtitleSpeed(
         suggestion.speed,
         min: ScopedPlayerPrefs.minimumSubtitleSpeed,
         max: ScopedPlayerPrefs.maximumSubtitleSpeed,
       );
-      await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSpeed, metadata, speed);
       appLogger.i(
         'Subtitle rate: correcting to ${speed.toStringAsFixed(5)} '
         '(span ${suggestion.measuredRatio.toStringAsFixed(4)} of the video, '
         '${suggestion.certain ? 'past the end' : 'a known conversion'})',
       );
-      return speed;
+      return _measured[key] = speed;
     } catch (e, stackTrace) {
-      appLogger.d('Subtitle rate: could not measure $subtitleUri', error: e, stackTrace: stackTrace);
-      return null;
+      appLogger.d('Subtitle rate: could not measure the subtitle file', error: e, stackTrace: stackTrace);
+      return 1.0;
     }
   }
 

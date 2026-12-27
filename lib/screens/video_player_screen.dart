@@ -75,11 +75,13 @@ import '../services/media_control_router.dart';
 import '../services/download_storage_service.dart';
 import '../services/playback_disk_cache.dart';
 import '../services/player_sync_offsets.dart';
+import '../services/viewer_subtitle_choices.dart';
 import '../services/preferred_audio_device.dart';
 import '../services/scoped_player_prefs.dart';
 import '../services/video_equalizer.dart';
 import '../services/settings_service.dart';
 import '../services/sleep_timer_service.dart';
+import '../services/sleep_wind_down.dart';
 import '../services/subtitle_preference.dart';
 import '../services/track_manager.dart';
 import '../services/track_selection_service.dart';
@@ -158,6 +160,7 @@ part 'video_player/parts/playback_reload.dart';
 part 'video_player/parts/playback_services.dart';
 part 'video_player/parts/playback_start.dart';
 part 'video_player/parts/seeking.dart';
+part 'video_player/parts/sleep_wind_down.dart';
 part 'video_player/parts/build.dart';
 part 'video_player/parts/watch_together.dart';
 part 'video_player/parts/video_equalizer_hooks.dart';
@@ -914,6 +917,16 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   late final FocusNode _playNextConfirmFocusNode;
 
   bool _showStillWatchingPrompt = false;
+
+  /// Where the viewer last had the controls up, for going back to after the
+  /// sleep timer stops a video they slept through.
+  String? _awakeItemKey;
+  Duration _awakePosition = Duration.zero;
+  SleepStopPoint? _sleepStopPoint;
+  Duration? _returnFromSleepTo;
+  Timer? _returnFromSleepTimer;
+  final FocusNode _keepPlayingFocusNode = FocusNode(debugLabel: 'SleepKeepPlaying');
+  final FocusNode _returnFromSleepFocusNode = FocusNode(debugLabel: 'SleepGoBack');
   final ValueNotifier<int> _stillWatchingCountdown = ValueNotifier<int>(30);
   Timer? _stillWatchingTimer;
   late final FocusNode _stillWatchingPauseFocusNode;
@@ -1439,7 +1452,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _playerNavigationCoordinator = PlayerNavigationCoordinator(
       chromeController: _chromeController,
-      isPromptOpen: () => _episode.showPlayNextDialog || _showStillWatchingPrompt,
+      isPromptOpen: () => _episode.showPlayNextDialog || _showStillWatchingPrompt || _returnFromSleepTo != null,
       dismissPrompt: _dismissPlaybackPromptForBack,
       backLeavesPrompt: () => _episode.showPlayNextDialog,
       isChromePresented: () =>
@@ -1555,6 +1568,10 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     _sleepTimerSubscription = SleepTimerService().onPrompt.listen((_) {
       if (mounted) _showStillWatchingDialog();
     });
+    SleepTimerService().addListener(_updateSleepFade);
+    _chromeController.addListener(_noteViewerAwake);
+    final settings = SettingsService.instanceOrNull;
+    if (settings != null) _sleepStopPoint = SleepStopPoint.read(settings);
 
     if (PlatformDetector.isAutomotive()) {
       unawaited(_startPlayerInitializationOnceVehicleAnswers());
@@ -2234,13 +2251,6 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
       await PlayerSyncOffsets.of(currentPlayer).applyFor(_currentMetadata);
 
-      // Rate correction for a file authored against another frame rate, which
-      // an offset cannot fix: the error is proportional to the runtime.
-      final subtitleSpeed = ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSpeed, _currentMetadata);
-      if (subtitleSpeed != 1.0) {
-        await currentPlayer.setProperty('sub-speed', subtitleSpeed.toStringAsFixed(5));
-      }
-
       // The audio effects are optional by nature and the builds underneath
       // them are not identical — a device whose mpv lacks a filter refuses
       // the write. None of that is worth a film: the player degrades to
@@ -2497,7 +2507,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _handleBackButton({bool navigateHome = false}) async {
     final acceptedExit = _routeExitOperation;
     if (acceptedExit != null) return acceptedExit;
-    if (!navigateHome && _showStillWatchingPrompt) {
+    if (!navigateHome && (_showStillWatchingPrompt || _returnFromSleepTo != null)) {
       _dismissPlaybackPromptForBack();
       return;
     }
@@ -2639,6 +2649,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _scrubPreviewSource?.dispose();
 
+    SleepTimerService().removeListener(_updateSleepFade);
     SleepTimerService().unbindPlayback(this);
 
     // Teardown scope: every subscription the screen ever owns, including the
@@ -2659,6 +2670,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
     _stillWatchingTimer?.cancel();
     _stillWatchingCountdown.dispose();
+    _returnFromSleepTimer?.cancel();
+    _keepPlayingFocusNode.dispose();
+    _returnFromSleepFocusNode.dispose();
 
     _liveSeek.dispose();
     _relativeSkip.dispose();
@@ -2966,6 +2980,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _onSubtitleTrackChanged(SubtitleTrack track, {int? sourceStreamId}) async {
     _rememberNativeSubtitleSelection(track, sourceStreamId: sourceStreamId);
     await _trackManager?.onSubtitleTrackSelectedByUser(track, sourceStreamId: sourceStreamId);
+  }
+
+  /// [_onSubtitleTrackChanged] for a pick made in the controls. The same
+  /// handler also commits automatic choices, which must not count as one.
+  Future<void> _onSubtitleTrackPickedByViewer(SubtitleTrack track) async {
+    if (track.id != SubtitleTrack.off.id) unawaited(ViewerSubtitleChoices.record(_currentMetadata));
+    await _onSubtitleTrackChanged(track);
   }
 
   void _rememberNativeSubtitleSelection(SubtitleTrack track, {int? sourceStreamId}) {

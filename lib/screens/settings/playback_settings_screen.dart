@@ -211,6 +211,12 @@ class PlaybackSettingsScreen extends StatelessWidget {
         labelText: t.settings.minutesLabel,
         suffixText: t.settings.minutesShort,
       ),
+      SettingSwitchTile(
+        pref: SettingsService.sleepTimerFade,
+        icon: Symbols.volume_down_rounded,
+        title: t.settings.sleepTimerFade,
+        subtitle: t.settings.sleepTimerFadeDescription,
+      ),
     ],
   );
 

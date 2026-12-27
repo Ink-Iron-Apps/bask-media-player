@@ -18,6 +18,8 @@ import '../../../services/download_artwork_service.dart';
 import '../../../services/download_storage_service.dart';
 import '../../../services/pip_service.dart';
 import '../../../services/settings_service.dart';
+import '../../../services/sleep_wind_down.dart';
+import '../../../utils/formatters.dart';
 import '../../../utils/platform_detector.dart';
 import '../../../utils/provider_extensions.dart';
 import '../../../watch_together/providers/watch_together_provider.dart';
@@ -513,6 +515,84 @@ class VideoPlayerStillWatchingOverlay extends StatelessWidget {
             const SizedBox(width: 4),
             Text(t.videoControls.continueWatching),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Darkens the picture behind the "Still watching?" prompt as it counts down.
+class VideoPlayerSleepDim extends StatelessWidget {
+  final bool visible;
+  final ValueListenable<int> countdown;
+
+  const VideoPlayerSleepDim({super.key, required this.visible, required this.countdown});
+
+  static const double _darkest = 0.8;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible) return const SizedBox.shrink();
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ValueListenableBuilder<int>(
+          valueListenable: countdown,
+          builder: (context, seconds, child) => AnimatedOpacity(
+            opacity: _darkest * (1 - (seconds / stillWatchingSeconds).clamp(0.0, 1.0)),
+            duration: const Duration(seconds: 1),
+            child: child,
+          ),
+          child: const ColoredBox(color: Colors.black),
+        ),
+      ),
+    );
+  }
+}
+
+/// Offered when a video picks up from where the sleep timer stopped it.
+class VideoPlayerReturnFromSleepOverlay extends StatelessWidget {
+  /// Where to go back to, or null while there is nothing to offer.
+  final Duration? target;
+  final FocusNode declineFocusNode;
+  final FocusNode acceptFocusNode;
+  final PlayerChromeController chromeController;
+  final VoidCallback onDecline;
+  final VoidCallback onAccept;
+
+  const VideoPlayerReturnFromSleepOverlay({
+    super.key,
+    required this.target,
+    required this.declineFocusNode,
+    required this.acceptFocusNode,
+    required this.chromeController,
+    required this.onDecline,
+    required this.onAccept,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _VideoPlayerPromptShell(
+      visible: target != null,
+      chromeController: chromeController,
+      focusNodes: [declineFocusNode, acceptFocusNode],
+      children: [
+        Text(
+          t.videoControls.returnFromSleepTitle,
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12, fontWeight: .w500),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          t.videoControls.returnFromSleepDescription(time: formatDurationTimestamp(target ?? Duration.zero)),
+          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: .w600),
+        ),
+        const SizedBox(height: 12),
+        _VideoPlayerPromptActions(
+          cancelLabel: t.videoControls.returnFromSleepDecline,
+          cancelFocusNode: declineFocusNode,
+          onCancel: onDecline,
+          confirmFocusNode: acceptFocusNode,
+          onConfirm: onAccept,
+          confirmChildren: [Text(t.videoControls.returnFromSleepAccept)],
         ),
       ],
     );

@@ -57,6 +57,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$accessibility$en accessibility = Translations$accessibility$en.internal(_root);
 	late final Translations$tooltips$en tooltips = Translations$tooltips$en.internal(_root);
 	late final Translations$audioTracks$en audioTracks = Translations$audioTracks$en.internal(_root);
+	late final Translations$pickForMe$en pickForMe = Translations$pickForMe$en.internal(_root);
 	late final Translations$videoControls$en videoControls = Translations$videoControls$en.internal(_root);
 	late final Translations$messages$en messages = Translations$messages$en.internal(_root);
 	late final Translations$subtitlingStyling$en subtitlingStyling = Translations$subtitlingStyling$en.internal(_root);
@@ -840,6 +841,12 @@ class Translations$settings$en {
 
 	/// en: '${seconds} seconds'
 	String secondsUnit({required Object seconds}) => '${seconds} seconds';
+
+	/// en: 'Fade out for sleep'
+	String get sleepTimerFade => 'Fade out for sleep';
+
+	/// en: 'Lower the sound and dim the picture as the sleep timer runs out'
+	String get sleepTimerFadeDescription => 'Lower the sound and dim the picture as the sleep timer runs out';
 
 	/// en: 'Default Sleep Timer'
 	String get defaultSleepTimer => 'Default Sleep Timer';
@@ -2678,6 +2685,72 @@ class Translations$audioTracks$en {
 	String track({required Object n}) => 'Audio Track ${n}';
 }
 
+// Path: pickForMe
+class Translations$pickForMe$en {
+	Translations$pickForMe$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Pick something for me'
+	String get title => 'Pick something for me';
+
+	/// en: 'A movie'
+	String get movie => 'A movie';
+
+	/// en: 'A show'
+	String get show => 'A show';
+
+	/// en: 'Any length'
+	String get lengthAny => 'Any length';
+
+	/// en: 'Under 95 minutes'
+	String get lengthShort => 'Under 95 minutes';
+
+	/// en: 'About two hours'
+	String get lengthMedium => 'About two hours';
+
+	/// en: 'Longer'
+	String get lengthLong => 'Longer';
+
+	/// en: 'Any mood'
+	String get moodAny => 'Any mood';
+
+	/// en: 'Funny'
+	String get moodFunny => 'Funny';
+
+	/// en: 'Exciting'
+	String get moodExciting => 'Exciting';
+
+	/// en: 'Scary'
+	String get moodScary => 'Scary';
+
+	/// en: 'Heartfelt'
+	String get moodHeartfelt => 'Heartfelt';
+
+	/// en: 'Out of this world'
+	String get moodStrange => 'Out of this world';
+
+	/// en: 'Family'
+	String get moodFamily => 'Family';
+
+	/// en: 'True stories'
+	String get moodReal => 'True stories';
+
+	/// en: 'New to me'
+	String get unwatchedOnly => 'New to me';
+
+	/// en: 'Seen it is fine'
+	String get includeWatched => 'Seen it is fine';
+
+	/// en: 'Pick three more'
+	String get again => 'Pick three more';
+
+	/// en: 'Nothing in your libraries fits that. Try another mood or length'
+	String get nothing => 'Nothing in your libraries fits that. Try another mood or length';
+}
+
 // Path: videoControls
 class Translations$videoControls$en {
 	Translations$videoControls$en.internal(this._root);
@@ -2736,6 +2809,18 @@ class Translations$videoControls$en {
 
 	/// en: 'Still watching?'
 	String get stillWatching => 'Still watching?';
+
+	/// en: 'Fell asleep?'
+	String get returnFromSleepTitle => 'Fell asleep?';
+
+	/// en: 'You last touched the controls at ${time}'
+	String returnFromSleepDescription({required Object time}) => 'You last touched the controls at ${time}';
+
+	/// en: 'Go back'
+	String get returnFromSleepAccept => 'Go back';
+
+	/// en: 'Keep playing'
+	String get returnFromSleepDecline => 'Keep playing';
 
 	/// en: 'Pausing in ${seconds}s'
 	String pausingIn({required Object seconds}) => 'Pausing in ${seconds}s';
@@ -2909,6 +2994,36 @@ class Translations$videoControls$en {
 
 	/// en: 'Get exact match'
 	String get subtitleBestMatch => 'Get exact match';
+
+	/// en: 'Subtitles are wrong'
+	String get subtitleFix => 'Subtitles are wrong';
+
+	/// en: 'Try the next fix'
+	String get subtitleFixDescription => 'Try the next fix';
+
+	/// en: 'Go back to the previous subtitles'
+	String get subtitleFixUndo => 'Go back to the previous subtitles';
+
+	/// en: 'Trying another fix for the subtitles...'
+	String get subtitleFixWorking => 'Trying another fix for the subtitles...';
+
+	/// en: 'Removed a timing change. Still wrong? Press it again'
+	String get subtitleFixClearedTiming => 'Removed a timing change. Still wrong? Press it again';
+
+	/// en: 'Switched to another subtitle track. Still wrong? Press it again'
+	String get subtitleFixSwitched => 'Switched to another subtitle track. Still wrong? Press it again';
+
+	/// en: 'Downloaded a different subtitle. Still wrong? Press it again'
+	String get subtitleFixDownloaded => 'Downloaded a different subtitle. Still wrong? Press it again';
+
+	/// en: 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand'
+	String get subtitleFixExhausted => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand';
+
+	/// en: 'That fix didn't work. Press it again to try the next one'
+	String get subtitleFixFailed => 'That fix didn\'t work. Press it again to try the next one';
+
+	/// en: 'Went back to the previous subtitles'
+	String get subtitleFixUndone => 'Went back to the previous subtitles';
 
 	/// en: 'No exact match for this file — pick one from the list'
 	String get subtitleNoPerfectMatch => 'No exact match for this file — pick one from the list';
@@ -9307,6 +9422,8 @@ extension on Translations {
 			'settings.largeSkipDuration' => 'Large Skip Duration',
 			'settings.rewindOnResume' => 'Rewind on Resume',
 			'settings.secondsUnit' => ({required Object seconds}) => '${seconds} seconds',
+			'settings.sleepTimerFade' => 'Fade out for sleep',
+			'settings.sleepTimerFadeDescription' => 'Lower the sound and dim the picture as the sleep timer runs out',
 			'settings.defaultSleepTimer' => 'Default Sleep Timer',
 			'settings.minutesUnit' => ({required Object minutes}) => '${minutes} minutes',
 			'settings.rememberTrackSelections' => 'Remember track selections per show/movie',
@@ -9542,10 +9659,10 @@ extension on Translations {
 			'settings.dvConversionDv81Description' => 'Force inline RPU conversion to Dolby Vision profile 8.1',
 			'settings.dvConversionHevcStripDescription' => 'Strip Dolby Vision RPU/EL layers and present plain HEVC',
 			'settings.disableDolbyVision' => 'Disable Dolby Vision',
-			'settings.disableDolbyVisionDescription' => 'Play the file\'s HDR10 or HLG layer instead of Dolby Vision, when it has one',
-			'settings.hdrSdrConversion' => 'HDR to SDR Conversion',
 			_ => null,
 		} ?? switch (path) {
+			'settings.disableDolbyVisionDescription' => 'Play the file\'s HDR10 or HLG layer instead of Dolby Vision, when it has one',
+			'settings.hdrSdrConversion' => 'HDR to SDR Conversion',
 			'settings.hdrSdrConversionDescription' => 'Choose what converts HDR video when the display can\'t show HDR.',
 			'settings.hdrSdrConversionAuto' => 'Auto',
 			'settings.hdrSdrConversionAutoDescription' => 'Device on Android 9 and later, player on older versions',
@@ -9929,6 +10046,25 @@ extension on Translations {
 			'tooltips.markAsWatched' => 'Mark as watched',
 			'tooltips.markAsUnwatched' => 'Mark as unwatched',
 			'audioTracks.track' => ({required Object n}) => 'Audio Track ${n}',
+			'pickForMe.title' => 'Pick something for me',
+			'pickForMe.movie' => 'A movie',
+			'pickForMe.show' => 'A show',
+			'pickForMe.lengthAny' => 'Any length',
+			'pickForMe.lengthShort' => 'Under 95 minutes',
+			'pickForMe.lengthMedium' => 'About two hours',
+			'pickForMe.lengthLong' => 'Longer',
+			'pickForMe.moodAny' => 'Any mood',
+			'pickForMe.moodFunny' => 'Funny',
+			'pickForMe.moodExciting' => 'Exciting',
+			'pickForMe.moodScary' => 'Scary',
+			'pickForMe.moodHeartfelt' => 'Heartfelt',
+			'pickForMe.moodStrange' => 'Out of this world',
+			'pickForMe.moodFamily' => 'Family',
+			'pickForMe.moodReal' => 'True stories',
+			'pickForMe.unwatchedOnly' => 'New to me',
+			'pickForMe.includeWatched' => 'Seen it is fine',
+			'pickForMe.again' => 'Pick three more',
+			'pickForMe.nothing' => 'Nothing in your libraries fits that. Try another mood or length',
 			'videoControls.audioLabel' => 'Audio',
 			'videoControls.subtitlesLabel' => 'Subtitles',
 			'videoControls.addTime' => ({required Object amount, required Object unit}) => '+${amount}${unit}',
@@ -9946,6 +10082,10 @@ extension on Translations {
 			'videoControls.sleepTimerDurationHeader' => 'Timer',
 			'videoControls.playbackWillPauseAtEnd' => 'Playback will pause at the end of this video',
 			'videoControls.stillWatching' => 'Still watching?',
+			'videoControls.returnFromSleepTitle' => 'Fell asleep?',
+			'videoControls.returnFromSleepDescription' => ({required Object time}) => 'You last touched the controls at ${time}',
+			'videoControls.returnFromSleepAccept' => 'Go back',
+			'videoControls.returnFromSleepDecline' => 'Keep playing',
 			'videoControls.pausingIn' => ({required Object seconds}) => 'Pausing in ${seconds}s',
 			'videoControls.continueWatching' => 'Continue',
 			'videoControls.autoPlayNext' => 'Auto-Play Next',
@@ -10011,6 +10151,16 @@ extension on Translations {
 			'videoControls.noAudioDevicesAvailable' => 'No audio devices available',
 			'videoControls.searchSubtitles' => 'Search Subtitles',
 			'videoControls.subtitleBestMatch' => 'Get exact match',
+			'videoControls.subtitleFix' => 'Subtitles are wrong',
+			'videoControls.subtitleFixDescription' => 'Try the next fix',
+			'videoControls.subtitleFixUndo' => 'Go back to the previous subtitles',
+			'videoControls.subtitleFixWorking' => 'Trying another fix for the subtitles...',
+			'videoControls.subtitleFixClearedTiming' => 'Removed a timing change. Still wrong? Press it again',
+			'videoControls.subtitleFixSwitched' => 'Switched to another subtitle track. Still wrong? Press it again',
+			'videoControls.subtitleFixDownloaded' => 'Downloaded a different subtitle. Still wrong? Press it again',
+			'videoControls.subtitleFixExhausted' => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand',
+			'videoControls.subtitleFixFailed' => 'That fix didn\'t work. Press it again to try the next one',
+			'videoControls.subtitleFixUndone' => 'Went back to the previous subtitles',
 			'videoControls.subtitleNoPerfectMatch' => 'No exact match for this file — pick one from the list',
 			'videoControls.language' => 'Language',
 			'videoControls.noSubtitlesFound' => 'No subtitles found',
@@ -10023,6 +10173,8 @@ extension on Translations {
 			'videoControls.skipCredits' => 'Skip Credits',
 			'videoControls.nextEpisode' => 'Next Episode',
 			'videoControls.nextVideo' => 'Next Video',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.subtitleTrack' => ({required Object n}) => 'Track ${n}',
 			'videoControls.subtitleFile' => ({required Object name}) => 'Subtitle ${name}',
 			'videoControls.forcedTrack' => ({required Object label}) => '${label} (Forced)',
@@ -10058,8 +10210,6 @@ extension on Translations {
 			'messages.errorLoadingSeries' => 'Error loading series',
 			'messages.musicNotSupported' => 'Music playback is not yet supported',
 			'messages.noDescriptionAvailable' => 'No description available',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noProfilesAvailable' => 'No profiles available',
 			'messages.contactAdminForProfiles' => 'Contact your server administrator to add profiles',
 			'messages.unableToDetermineLibrarySection' => 'Unable to determine library section for this item',
@@ -10537,6 +10687,8 @@ extension on Translations {
 			'explore.episodeCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} episode', other: '${n} episodes', ), 
 			'explore.cast' => 'Cast',
 			'explore.characters' => 'Characters',
+			_ => null,
+		} ?? switch (path) {
 			'explore.addToWatchlist' => 'Add to Watchlist',
 			'explore.removeFromWatchlist' => 'Remove from Watchlist',
 			'explore.addedToWatchlist' => 'Added to watchlist',
@@ -10572,8 +10724,6 @@ extension on Translations {
 			'explore.badge.nextEpisodeIn' => ({required Object episode, required Object duration}) => 'Ep ${episode} in ${duration}',
 			'explore.badge.nextAiringIn' => ({required Object duration}) => 'Next in ${duration}',
 			'explore.badge.episodesShort' => ({required Object n}) => '${n} eps',
-			_ => null,
-		} ?? switch (path) {
 			'explore.badge.minutesPerEpisode' => ({required Object n}) => '${n} min/ep',
 			'explore.badge.adult' => '18+',
 			'explore.badge.rankFavorited' => ({required Object n}) => '#${n} favorited',
@@ -11051,6 +11201,8 @@ extension on Translations {
 			'downloads.editSyncFilter' => 'Sync filter',
 			'downloads.syncAllItems' => 'Syncing all items',
 			'downloads.syncUnwatchedItems' => 'Syncing unwatched items',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Available',
 			'downloads.syncRuleOffline' => 'Offline',
@@ -11086,8 +11238,6 @@ extension on Translations {
 			'downloads.backgroundWarning.settingsUnavailable' => 'Couldn\'t open system settings on this device',
 			'downloads.backgroundWarning.linkUnavailable' => 'Couldn\'t open dontkillmyapp.com on this device',
 			'downloads.options' => 'Downloads options',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.groupings.library' => 'Library',
 			'downloads.groupings.collections' => 'Collections',
 			'downloads.unknownLibrary' => 'Unknown library',
@@ -11565,6 +11715,8 @@ extension on Translations {
 			'addServer.serverUrlHelper' => 'For example http://192.168.1.10:32400',
 			'addServer.serverToken' => 'Token',
 			'addServer.serverTokenHelper' => 'From Users in the server\'s admin pages.',
+			_ => null,
+		} ?? switch (path) {
 			'addServer.enterDirectServerUrl' => 'Enter the server\'s address',
 			'addServer.enterServerToken' => 'Enter a token',
 			'addServer.notADirectServer' => 'That address answered, but not like a Bask or Plex server.',
@@ -11600,8 +11752,6 @@ extension on Translations {
 			'addServer.redirectUnsupportedEnterFinal' => ({required Object product}) => 'The server redirected to an unsupported URL. Enter the final ${product} URL directly.',
 			'serverHealth.title' => 'Server health',
 			'serverHealth.subtitle' => 'Which endpoint each server is on, and how it is answering',
-			_ => null,
-		} ?? switch (path) {
 			'serverHealth.linkLocal' => 'On your network',
 			'serverHealth.linkRemote' => 'Direct, over the internet',
 			'serverHealth.linkRelay' => 'Through the Plex relay',

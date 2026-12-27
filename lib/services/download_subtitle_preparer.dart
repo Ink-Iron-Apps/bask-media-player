@@ -8,6 +8,7 @@ import 'exact_subtitle_fetcher.dart';
 import 'plex_client.dart';
 import 'settings_service.dart';
 import 'track_manager.dart';
+import 'viewer_subtitle_choices.dart';
 
 /// Readies an item's server-side subtitles before its sidecars are downloaded,
 /// so the copy on the device carries the subtitle that fits the file.
@@ -59,7 +60,7 @@ class DownloadSubtitlePreparer {
     if (info == null || !searchForMatch) return true;
 
     final selected = info.subtitleTracks.where((track) => track.selected).firstOrNull;
-    if (isSettledChoice(selected)) return true;
+    if (isSettledChoice(selected) || (selected != null && ViewerSubtitleChoices.has(metadata))) return true;
 
     final settings = await SettingsService.getInstance();
     final outcome = await ExactSubtitleFetcher.fetchExactMatch(

@@ -69,6 +69,7 @@ import '../navigation/settings_shortcut.dart';
 import '../watch_together/watch_together.dart';
 import '../providers/companion_remote_provider.dart';
 import '../widgets/companion_remote/remote_session_dialog.dart';
+import 'pick_for_me_screen.dart';
 import 'companion_remote/mobile_remote_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
@@ -900,6 +901,14 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 onNavigateDown: _focusContentFromAppBar,
                 actions: [
                   FocusableAction(icon: Symbols.refresh_rounded, iconColor: foregroundColor, onPressed: manualRefresh),
+                  FocusableAction(
+                    icon: Symbols.casino_rounded,
+                    iconColor: foregroundColor,
+                    tooltip: t.pickForMe.title,
+                    onPressed: () => unawaited(
+                      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PickForMeScreen())),
+                    ),
+                  ),
                   // Watch Together
                   FocusableAction(
                     onPressed: openWatchTogether,
