@@ -69,6 +69,8 @@ import '../navigation/settings_shortcut.dart';
 import '../watch_together/watch_together.dart';
 import '../providers/companion_remote_provider.dart';
 import '../widgets/companion_remote/remote_session_dialog.dart';
+import '../services/cast/cast_controller.dart';
+import 'cast_screen.dart';
 import 'pick_for_me_screen.dart';
 import 'companion_remote/mobile_remote_screen.dart';
 
@@ -895,103 +897,117 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                 }
               }
 
-              return FocusableActionBar(
-                key: _actionBarKey,
-                onNavigateLeft: _navigateToSidebar,
-                onNavigateDown: _focusContentFromAppBar,
-                actions: [
-                  FocusableAction(icon: Symbols.refresh_rounded, iconColor: foregroundColor, onPressed: manualRefresh),
-                  FocusableAction(
-                    icon: Symbols.casino_rounded,
-                    iconColor: foregroundColor,
-                    tooltip: t.pickForMe.title,
-                    onPressed: () => unawaited(
-                      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PickForMeScreen())),
-                    ),
-                  ),
-                  // Watch Together
-                  FocusableAction(
-                    onPressed: openWatchTogether,
-                    child: Stack(
-                      children: [
-                        IconButton(
-                          icon: AppIcon(
-                            Symbols.group_rounded,
-                            fill: watchTogether.isInSession ? 1 : 0,
-                            color: watchTogether.isInSession ? colorScheme.primary : foregroundColor,
-                          ),
-                          onPressed: openWatchTogether,
-                          tooltip: t.watchTogether.title,
-                        ),
-                        // Badges sit over the button they label, so they must
-                        // not swallow its hover and clicks (#2846).
-                        if (watchTogether.isInSession && watchTogether.participantCount > 1)
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: IgnorePointer(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.primary,
-                                  borderRadius: const BorderRadius.all(Radius.circular(8)),
-                                ),
-                                child: Text(
-                                  '${watchTogether.participantCount}',
-                                  style: TextStyle(color: colorScheme.onPrimary, fontSize: 10, fontWeight: .bold),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  // Companion Remote
-                  FocusableAction(
-                    onPressed: openCompanionRemote,
-                    child: Stack(
-                      children: [
-                        IconButton(
-                          icon: AppIcon(
-                            Symbols.phone_android_rounded,
-                            fill: companionRemote.isConnected ? 1 : 0,
-                            color: companionRemote.isConnected ? colorScheme.primary : foregroundColor,
-                          ),
-                          onPressed: openCompanionRemote,
-                          tooltip: t.companionRemote.title,
-                        ),
-                        if (companionRemote.isConnected)
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: IgnorePointer(
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  shape: BoxShape.circle,
-                                  border: Border.fromBorderSide(BorderSide(color: foregroundColor, width: 1)),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  // Server Tasks — Plex-only (`/activities` API has no
-                  // Jellyfin equivalent), hide the button entirely on
-                  // Jellyfin-only profiles so the chrome doesn't show
-                  // a permanently empty popover.
-                  if (PlatformDetector.isDesktop(context) &&
-                      context.select<MultiServerProvider, bool>((p) => p.hasOnlinePlexServers))
+              return ListenableBuilder(
+                listenable: CastController.instance,
+                builder: (context, _) => FocusableActionBar(
+                  key: _actionBarKey,
+                  onNavigateLeft: _navigateToSidebar,
+                  onNavigateDown: _focusContentFromAppBar,
+                  actions: [
                     FocusableAction(
-                      onPressed: () => _serverActivitiesButtonKey.currentState?.togglePanel(),
-                      child: ServerActivitiesButton(key: _serverActivitiesButtonKey),
+                      icon: Symbols.refresh_rounded,
+                      iconColor: foregroundColor,
+                      onPressed: manualRefresh,
                     ),
-                  // User menu — profiles + sign out
-                  _buildUserMenuAction(context),
-                ],
+                    if (CastController.instance.isCasting)
+                      FocusableAction(
+                        icon: Symbols.cast_connected_rounded,
+                        iconColor: colorScheme.primary,
+                        tooltip: t.cast.castingTo(device: CastController.instance.device?.name ?? ''),
+                        onPressed: () => unawaited(openCastScreen(Navigator.of(context))),
+                      ),
+                    FocusableAction(
+                      icon: Symbols.casino_rounded,
+                      iconColor: foregroundColor,
+                      tooltip: t.pickForMe.title,
+                      onPressed: () => unawaited(
+                        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PickForMeScreen())),
+                      ),
+                    ),
+                    // Watch Together
+                    FocusableAction(
+                      onPressed: openWatchTogether,
+                      child: Stack(
+                        children: [
+                          IconButton(
+                            icon: AppIcon(
+                              Symbols.group_rounded,
+                              fill: watchTogether.isInSession ? 1 : 0,
+                              color: watchTogether.isInSession ? colorScheme.primary : foregroundColor,
+                            ),
+                            onPressed: openWatchTogether,
+                            tooltip: t.watchTogether.title,
+                          ),
+                          // Badges sit over the button they label, so they must
+                          // not swallow its hover and clicks (#2846).
+                          if (watchTogether.isInSession && watchTogether.participantCount > 1)
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: IgnorePointer(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.primary,
+                                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                                  ),
+                                  child: Text(
+                                    '${watchTogether.participantCount}',
+                                    style: TextStyle(color: colorScheme.onPrimary, fontSize: 10, fontWeight: .bold),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    // Companion Remote
+                    FocusableAction(
+                      onPressed: openCompanionRemote,
+                      child: Stack(
+                        children: [
+                          IconButton(
+                            icon: AppIcon(
+                              Symbols.phone_android_rounded,
+                              fill: companionRemote.isConnected ? 1 : 0,
+                              color: companionRemote.isConnected ? colorScheme.primary : foregroundColor,
+                            ),
+                            onPressed: openCompanionRemote,
+                            tooltip: t.companionRemote.title,
+                          ),
+                          if (companionRemote.isConnected)
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: IgnorePointer(
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: Colors.green,
+                                    shape: BoxShape.circle,
+                                    border: Border.fromBorderSide(BorderSide(color: foregroundColor, width: 1)),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    // Server Tasks — Plex-only (`/activities` API has no
+                    // Jellyfin equivalent), hide the button entirely on
+                    // Jellyfin-only profiles so the chrome doesn't show
+                    // a permanently empty popover.
+                    if (PlatformDetector.isDesktop(context) &&
+                        context.select<MultiServerProvider, bool>((p) => p.hasOnlinePlexServers))
+                      FocusableAction(
+                        onPressed: () => _serverActivitiesButtonKey.currentState?.togglePanel(),
+                        child: ServerActivitiesButton(key: _serverActivitiesButtonKey),
+                      ),
+                    // User menu — profiles + sign out
+                    _buildUserMenuAction(context),
+                  ],
+                ),
               );
             },
           ),

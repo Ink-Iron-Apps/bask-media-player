@@ -1094,6 +1094,37 @@ void main() {
     expect(params.containsKey('subtitleStreamID'), isFalse);
   });
 
+  test('a cast burns a subtitle file too, and asks only for what every receiver plays', () {
+    final client = makeClient((_) async => http.Response('not used', 500));
+    addTearDown(client.close);
+
+    final params = client.buildTranscodeParamsForTesting(
+      ratingKey: '42',
+      mediaIndex: 0,
+      preset: TranscodeQualityPreset.p1080_12mbps,
+      sessionIdentifier: 'session-id',
+      transcodeSessionId: 'transcode-id',
+      forCast: true,
+      selectedSubtitleTrack: MediaSubtitleTrack(
+        id: 403,
+        index: 5,
+        codec: 'srt',
+        languageCode: 'swe',
+        selected: true,
+        forced: false,
+        key: '/library/streams/403',
+        external: true,
+      ),
+    );
+
+    expect(params['subtitles'], 'burn');
+    expect(params['directPlay'], '0');
+    expect(params['directStream'], '0');
+    final profile = params['X-Plex-Client-Profile-Extra']!;
+    expect(profile, contains('container=mpegts&videoCodec=h264&audioCodec=aac)'));
+    expect(profile, contains('name=audio.channels&value=2'));
+  });
+
   test('no burn keeps the per-preset directPlay/directStream pinning', () {
     final client = makeClient((_) async => http.Response('not used', 500));
     addTearDown(client.close);

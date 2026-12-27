@@ -1,4 +1,8 @@
 import '../widgets/video_controls/sheets/subtitle_search_sheet.dart';
+import '../services/cast/cast_controller.dart';
+import '../services/cast/cast_discovery.dart';
+import '../widgets/cast/cast_device_sheet.dart';
+import 'cast_screen.dart';
 import '../services/exact_subtitle_fetcher.dart';
 import '../services/subtitle_rate_guard.dart';
 import 'dart:async';
@@ -146,6 +150,7 @@ import '../watch_together/models/watch_copy.dart';
 import '../watch_together/services/player_adapter.dart';
 import '../utils/error_message_utils.dart';
 
+part 'video_player/parts/casting.dart';
 part 'video_player/parts/companion_remote.dart';
 part 'video_player/parts/display_matching.dart';
 part 'video_player/parts/episode_navigation.dart';

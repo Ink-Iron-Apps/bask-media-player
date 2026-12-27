@@ -598,6 +598,7 @@ class PlexVideoControls extends StatefulWidget {
   final VideoEqualizer videoEqualizer;
   final ValueChanged<VideoEqualizer>? onVideoEqualizerChanged;
   final VoidCallback? onTogglePIPMode;
+  final VoidCallback? onCast;
   final VoidCallback? onCycleBoxFitMode;
   final ValueChanged<double>? onVideoZoomChanged;
   final VoidCallback? onZoomIn;
@@ -744,6 +745,7 @@ class PlexVideoControls extends StatefulWidget {
     this.videoEqualizer = VideoEqualizer.neutral,
     this.onVideoEqualizerChanged,
     this.onTogglePIPMode,
+    this.onCast,
     this.onCycleBoxFitMode,
     this.onVideoZoomChanged,
     this.onZoomIn,

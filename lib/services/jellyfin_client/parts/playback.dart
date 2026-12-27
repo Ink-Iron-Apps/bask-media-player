@@ -318,6 +318,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     // falls through to `Encode` and gets burned in whatever we ask for, so classifying one as
     // externally delivered would leave the client fetching a copy of pixels already in the video.
     final requestedSubtitleIsExternalFile =
+        !options.forCast &&
         effectiveSubtitleStreamId != null &&
         mediaInfo.subtitleTracks.any(
           (track) =>
@@ -351,6 +352,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         // would fetch as well. A selected external *file* keeps `External`, so it is still
         // delivered as a file - the one case where the client genuinely holds it.
         burnSubtitles: !wantsOriginal && !requestedSubtitleIsExternalFile,
+        forCast: options.forCast,
       );
       chosenSource = _selectNegotiatedMediaSource(negotiation['MediaSources'], bundle.selectedSourceId);
     } catch (error, stackTrace) {
@@ -900,6 +902,10 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     /// Drop `External` subtitle delivery from the profile, so the server burns
     /// the selected subtitle into a transcode instead of serving it alongside.
     bool burnSubtitles = false,
+
+    /// Offer only what a Cast device plays; see
+    /// [PlaybackInitializationOptions.forCast].
+    bool forCast = false,
   }) async {
     // The same negotiation fields go out stringified in the query string and
     // typed in the body.
@@ -941,7 +947,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
           // Every mpv backend already consumes fMP4 HLS — the Plex VOD
           // target has shipped it since issue #1859.
           'TranscodingProfiles': <Map<String, Object?>>[
-            if (!isLiveTv || !dialect.requiresMpegTsForLiveTv)
+            if (!forCast && (!isLiveTv || !dialect.requiresMpegTsForLiveTv))
               {
                 'Type': 'Video',
                 'Container': 'mp4',
@@ -975,8 +981,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
               'Type': 'Video',
               'Container': 'ts',
               'Protocol': 'hls',
-              'VideoCodec': _jellyfinTranscodeVideoCodecsTs(),
-              'AudioCodec': 'aac,mp3,ac3,eac3,opus,dts',
+              'VideoCodec': forCast ? 'h264' : _jellyfinTranscodeVideoCodecsTs(),
+              'AudioCodec': forCast ? 'aac' : 'aac,mp3,ac3,eac3,opus,dts',
+              if (forCast) 'MaxAudioChannels': '2',
             },
             // Track playback transcode target: stereo mp3 over plain http.
             // Appended after the video profile so the first-entry-wins
@@ -992,15 +999,16 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
               },
           ],
           'DirectPlayProfiles': <Map<String, Object?>>[
-            {
-              'Type': 'Video',
-              'Container': 'mp4,mkv,m4v,webm,mov,ts,mpegts',
-              'VideoCodec': _jellyfinDirectPlayVideoCodecs(),
-              // No `AudioCodec`: an omitted list means "any codec" to
-              // Jellyfin. mpv decodes every audio codec these containers can
-              // carry and an audio decode is cheap everywhere, so an audio
-              // stream must never be the reason a file cannot direct-play.
-            },
+            if (!forCast)
+              {
+                'Type': 'Video',
+                'Container': 'mp4,mkv,m4v,webm,mov,ts,mpegts',
+                'VideoCodec': _jellyfinDirectPlayVideoCodecs(),
+                // No `AudioCodec`: an omitted list means "any codec" to
+                // Jellyfin. mpv decodes every audio codec these containers can
+                // carry and an audio decode is cheap everywhere, so an audio
+                // stream must never be the reason a file cannot direct-play.
+              },
             // Music containers/codecs mpv plays natively everywhere. This one
             // keeps its `AudioCodec` because Jellyfin falls back to the
             // container list for `Type: Audio`, and a multi-container entry is

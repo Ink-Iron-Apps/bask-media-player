@@ -953,6 +953,22 @@
   "audioTracks": {
     "track": "Audio Track ${n}"
   },
+  "cast": {
+    "button": "Cast to a TV",
+    "chooseDevice": "Cast to",
+    "searching": "Looking for TVs on this network",
+    "noneFound": "No TV answered. It has to be on the same network, or you can add its address",
+    "addAddress": "Add a TV by address",
+    "addressLabel": "IP address or name",
+    "forgetAddress": "Forget this address",
+    "connecting": "Starting on ${device}",
+    "failed": "${device} could not play this video",
+    "castingTo": "Playing on ${device}",
+    "reconnecting": "Looking for ${device} again",
+    "playHere": "Continue here",
+    "stop": "Stop casting",
+    "volume": "TV volume"
+  },
   "pickForMe": {
     "title": "Pick something for me",
     "movie": "A movie",

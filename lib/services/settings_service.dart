@@ -956,6 +956,9 @@ class SettingsService extends BaseSharedPreferencesService {
   /// refusing a codec the user's other devices decode fine. Stores the
   /// unchecked codecs so a codec added to the list later starts accepted.
   static const refusedVideoCodecs = StringListPref('refused_video_codecs');
+
+  /// Receivers added by address, for a television discovery cannot see.
+  static const castAddresses = StringListPref('cast_addresses');
   static const musicQualityPreset = EnumPref<AudioQualityPreset>(
     'music_quality_preset',
     values: AudioQualityPreset.values,
@@ -1952,6 +1955,7 @@ class SettingsService extends BaseSharedPreferencesService {
     companionRemoteLastHostAddress,
     rememberedBrightnessLevel,
     refusedVideoCodecs,
+    castAddresses,
     audioOutputDevice,
   ];
 

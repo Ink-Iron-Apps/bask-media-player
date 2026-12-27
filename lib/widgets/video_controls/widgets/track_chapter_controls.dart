@@ -283,6 +283,21 @@ class TrackChapterControls extends StatelessWidget {
           buttonIndex++;
         }
 
+        if (state.onCast != null) {
+          final currentIndex = buttonIndex;
+          buttons.add(
+            _buildTrackButton(
+              buttonIndex: currentIndex,
+              icon: Symbols.cast_rounded,
+              tooltip: t.cast.button,
+              semanticLabel: t.cast.button,
+              buttons: buttons,
+              onPressed: state.onCast,
+            ),
+          );
+          buttonIndex++;
+        }
+
         // BoxFit mode button
         if (state.onCycleBoxFitMode != null) {
           final currentIndex = buttonIndex;

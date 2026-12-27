@@ -47,6 +47,10 @@ class TrackControlsState {
   final bool isFullscreen;
   final bool isAlwaysOnTop;
   final VoidCallback? onTogglePIPMode;
+
+  /// Opens the list of televisions to cast to. Null where casting is not on
+  /// offer.
+  final VoidCallback? onCast;
   final VoidCallback? onCycleBoxFitMode;
   final ValueChanged<double>? onVideoZoomChanged;
   final ValueChanged<VideoEqualizer>? onVideoEqualizerChanged;
@@ -125,6 +129,7 @@ class TrackControlsState {
     this.isFullscreen = false,
     this.isAlwaysOnTop = false,
     this.onTogglePIPMode,
+    this.onCast,
     this.onCycleBoxFitMode,
     this.onVideoZoomChanged,
     this.onVideoEqualizerChanged,

@@ -76,6 +76,12 @@ class PlaybackInitializationOptions {
   /// could only fail the same way.
   final bool forceTranscode;
 
+  /// Ask for the one rendition every Cast device plays: H.264 and AAC in an
+  /// MPEG-TS stream, with the chosen subtitle drawn into the picture whether
+  /// it is embedded or a file of its own. The receiver fetches the stream
+  /// itself and can apply neither this app's decoders nor its subtitles.
+  final bool forCast;
+
   const PlaybackInitializationOptions({
     required this.metadata,
     required this.selectedMediaIndex,
@@ -90,6 +96,7 @@ class PlaybackInitializationOptions {
     this.transcodeSessionId,
     this.startPosition,
     this.forceTranscode = false,
+    this.forCast = false,
   });
 }
 

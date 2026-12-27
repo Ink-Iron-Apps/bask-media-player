@@ -134,6 +134,17 @@ const _plexHlsVodTsVideoTranscodeTarget =
     '&protocol=hls&container=mpegts&videoCodec=h264'
     '&audioCodec=aac%2Cac3%2Ceac3%2Cmp3)';
 
+/// The rendition a Cast device is sent; see
+/// [PlaybackInitializationOptions.forCast]. AAC only: a receiver built into a
+/// television may have no decoder for the Dolby codecs the player accepts.
+/// Stereo, because Plex otherwise sends six channels of AAC, which Chromecasts
+/// do not decode.
+const _plexHlsCastVideoTranscodeTarget =
+    'add-transcode-target(type=videoProfile&context=streaming'
+    '&protocol=hls&container=mpegts&videoCodec=h264&audioCodec=aac)'
+    '+add-limitation(scope=videoAudioCodec&scopeName=aac&type=upperBound'
+    '&name=audio.channels&value=2&replace=true)';
+
 /// Live TV target for Original quality: MPEG-TS with the broadcast codecs.
 /// Those sessions are copy-dominant (TS→TS remux — hevc/mpeg2video here are
 /// copy targets, and HEVC *copy* into TS is verified clean), so this
@@ -2933,9 +2944,32 @@ class PlexClient
     MediaSubtitleTrack? selectedSubtitleTrack,
     int? partId,
     bool withholdDirectPlay = false,
+    bool forCast = false,
   }) async {
     try {
-      await selectSubtitleStreamForBurn(partId: partId, track: selectedSubtitleTrack);
+      await selectSubtitleStreamForBurn(partId: partId, track: selectedSubtitleTrack, burnFiles: forCast);
+      if (forCast) {
+        final cast = await _runTranscodeDecision(
+          startEndpoint: _plexVideoHlsStartEndpoint,
+          allParams: _buildTranscodeParams(
+            ratingKey: ratingKey,
+            mediaIndex: mediaIndex,
+            partIndex: partIndex,
+            preset: preset,
+            sessionIdentifier: sessionIdentifier,
+            transcodeSessionId: transcodeSessionId,
+            audioStreamId: audioStreamId,
+            selectedSubtitleTrack: selectedSubtitleTrack,
+            withholdDirectPlay: true,
+            forCast: true,
+          ),
+          isOriginal: preset.isOriginal,
+          requiredContainer: _plexHlsVodTsContainer,
+        );
+        return cast.containerHonored
+            ? (startPath: cast.startPath, outcome: cast.outcome, decisionText: cast.decisionText)
+            : (startPath: null, outcome: TranscodeDecisionOutcome.failed, decisionText: cast.decisionText);
+      }
       Map<String, String> paramsFor({required bool useTsFallbackTarget}) => _buildTranscodeParams(
         ratingKey: ratingKey,
         mediaIndex: mediaIndex,
@@ -3000,8 +3034,12 @@ class PlexClient
   /// unconfirmed selection paints whatever the server had stored — a wrong
   /// language welded into the picture that the viewer cannot switch off.
   @visibleForTesting
-  Future<void> selectSubtitleStreamForBurn({required int? partId, required MediaSubtitleTrack? track}) async {
-    final burnTarget = _selectedInternalSubtitleForHls(track);
+  Future<void> selectSubtitleStreamForBurn({
+    required int? partId,
+    required MediaSubtitleTrack? track,
+    bool burnFiles = false,
+  }) async {
+    final burnTarget = _burnTarget(track, burnFiles: burnFiles);
     if (burnTarget == null) return;
     if (partId == null) {
       throw StateError('Cannot burn subtitle stream ${burnTarget.id}: no part id to select it on');
@@ -3151,11 +3189,16 @@ class PlexClient
     MediaSubtitleTrack? selectedSubtitleTrack,
     bool useTsFallbackTarget = false,
     bool withholdDirectPlay = false,
+    bool forCast = false,
   }) {
     final isOriginal = preset.isOriginal;
-    final selectedInternalSubtitle = _selectedInternalSubtitleForHls(selectedSubtitleTrack);
+    final selectedInternalSubtitle = _burnTarget(selectedSubtitleTrack, burnFiles: forCast);
     final clientProfileExtra = _buildPlexHlsClientProfileExtra(
-      videoTranscodeTarget: useTsFallbackTarget ? _plexHlsVodTsVideoTranscodeTarget : _plexHlsVodVideoTranscodeTarget(),
+      videoTranscodeTarget: forCast
+          ? _plexHlsCastVideoTranscodeTarget
+          : useTsFallbackTarget
+          ? _plexHlsVodTsVideoTranscodeTarget
+          : _plexHlsVodVideoTranscodeTarget(),
       maxVideoBitrateKbps: !isOriginal ? preset.videoBitrateKbps : null,
     );
 
@@ -3233,6 +3276,7 @@ class PlexClient
     int? audioStreamId,
     MediaSubtitleTrack? selectedSubtitleTrack,
     bool useTsFallbackTarget = false,
+    bool forCast = false,
   }) {
     return _buildTranscodeParams(
       ratingKey: ratingKey,
@@ -3244,6 +3288,7 @@ class PlexClient
       audioStreamId: audioStreamId,
       selectedSubtitleTrack: selectedSubtitleTrack,
       useTsFallbackTarget: useTsFallbackTarget,
+      forCast: forCast,
     );
   }
 
@@ -3834,7 +3879,10 @@ class PlexClient
       final sourceCodecRefused = !isTrack && _sourceCodecRefused(data);
       final wantTranscode = isTrack
           ? !audioPreset.isOriginal
-          : sourceCodecRefused || options.forceTranscode || _presetNeedsTranscode(options.qualityPreset, data);
+          : options.forCast ||
+                sourceCodecRefused ||
+                options.forceTranscode ||
+                _presetNeedsTranscode(options.qualityPreset, data);
       if (wantTranscode && options.sessionIdentifier != null && options.transcodeSessionId != null) {
         if (isTrack) {
           final result = await buildMusicTranscodeStartPath(
@@ -3878,6 +3926,7 @@ class PlexClient
           selectedSubtitleTrack: requestedSubtitleTrack,
           partId: data.mediaInfo?.partId,
           withholdDirectPlay: sourceCodecRefused || options.forceTranscode,
+          forCast: options.forCast,
         );
 
         // A transcode that cannot carry the requested caption is not the outcome we asked for. The
@@ -3886,6 +3935,7 @@ class PlexClient
         // it and no sidecar to fall back on. Falling through reports the refusal and direct play
         // delivers it, which is what the burn-refusal fallback below already does.
         final burnUndeliverable =
+            !options.forCast &&
             _requestsSubtitleBurn(requestedSubtitleTrack) &&
             _selectedInternalSubtitleForHls(requestedSubtitleTrack) == null;
         if (!burnUndeliverable && result.outcome == TranscodeDecisionOutcome.transcodeOk && result.startPath != null) {
@@ -3910,7 +3960,7 @@ class PlexClient
           );
         }
 
-        if (options.forceTranscode) throw _forcedTranscodeUnavailable(result.outcome);
+        if (options.forceTranscode || options.forCast) throw _forcedTranscodeUnavailable(result.outcome);
         return _transcodeFallbackResult(data, result.outcome, options, activeAudioStreamId: carriedAudioStreamId);
       }
       if (options.forceTranscode && !isTrack) throw _forcedTranscodeUnavailable(null);
@@ -4089,6 +4139,23 @@ class PlexClient
     if (track == null) return null;
     if (track.key != null && track.key!.isNotEmpty) return null;
     return CodecUtils.isTranscodableSubtitleCodec(track.codec) ? track : null;
+  }
+
+  /// The stream to draw into the picture. A subtitle file normally travels
+  /// beside the video; with [burnFiles] it is burned like an embedded one,
+  /// which Plex does with the part's selected stream wherever it lives.
+  MediaSubtitleTrack? _burnTarget(MediaSubtitleTrack? track, {required bool burnFiles}) {
+    if (!burnFiles) return _selectedInternalSubtitleForHls(track);
+    return track != null && CodecUtils.isTranscodableSubtitleCodec(track.codec) ? track : null;
+  }
+
+  /// [url] on each address this server is known by, the working one first. A
+  /// Cast device sits elsewhere on the network and may only reach another.
+  List<String> urlsOnEveryAddress(String url) {
+    final base = config.baseUrl;
+    if (!url.startsWith(base)) return [url];
+    final rest = url.substring(base.length);
+    return {url, for (final endpoint in _http.endpoints) '$endpoint$rest'}.toList();
   }
 
   /// Whether [track] is a row a transcode would have to burn, whatever its codec.

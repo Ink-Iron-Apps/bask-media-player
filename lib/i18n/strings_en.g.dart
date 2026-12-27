@@ -57,6 +57,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$accessibility$en accessibility = Translations$accessibility$en.internal(_root);
 	late final Translations$tooltips$en tooltips = Translations$tooltips$en.internal(_root);
 	late final Translations$audioTracks$en audioTracks = Translations$audioTracks$en.internal(_root);
+	late final Translations$cast$en cast = Translations$cast$en.internal(_root);
 	late final Translations$pickForMe$en pickForMe = Translations$pickForMe$en.internal(_root);
 	late final Translations$videoControls$en videoControls = Translations$videoControls$en.internal(_root);
 	late final Translations$messages$en messages = Translations$messages$en.internal(_root);
@@ -2683,6 +2684,57 @@ class Translations$audioTracks$en {
 
 	/// en: 'Audio Track ${n}'
 	String track({required Object n}) => 'Audio Track ${n}';
+}
+
+// Path: cast
+class Translations$cast$en {
+	Translations$cast$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Cast to a TV'
+	String get button => 'Cast to a TV';
+
+	/// en: 'Cast to'
+	String get chooseDevice => 'Cast to';
+
+	/// en: 'Looking for TVs on this network'
+	String get searching => 'Looking for TVs on this network';
+
+	/// en: 'No TV answered. It has to be on the same network, or you can add its address'
+	String get noneFound => 'No TV answered. It has to be on the same network, or you can add its address';
+
+	/// en: 'Add a TV by address'
+	String get addAddress => 'Add a TV by address';
+
+	/// en: 'IP address or name'
+	String get addressLabel => 'IP address or name';
+
+	/// en: 'Forget this address'
+	String get forgetAddress => 'Forget this address';
+
+	/// en: 'Starting on ${device}'
+	String connecting({required Object device}) => 'Starting on ${device}';
+
+	/// en: '${device} could not play this video'
+	String failed({required Object device}) => '${device} could not play this video';
+
+	/// en: 'Playing on ${device}'
+	String castingTo({required Object device}) => 'Playing on ${device}';
+
+	/// en: 'Looking for ${device} again'
+	String reconnecting({required Object device}) => 'Looking for ${device} again';
+
+	/// en: 'Continue here'
+	String get playHere => 'Continue here';
+
+	/// en: 'Stop casting'
+	String get stop => 'Stop casting';
+
+	/// en: 'TV volume'
+	String get volume => 'TV volume';
 }
 
 // Path: pickForMe
@@ -10046,6 +10098,20 @@ extension on Translations {
 			'tooltips.markAsWatched' => 'Mark as watched',
 			'tooltips.markAsUnwatched' => 'Mark as unwatched',
 			'audioTracks.track' => ({required Object n}) => 'Audio Track ${n}',
+			'cast.button' => 'Cast to a TV',
+			'cast.chooseDevice' => 'Cast to',
+			'cast.searching' => 'Looking for TVs on this network',
+			'cast.noneFound' => 'No TV answered. It has to be on the same network, or you can add its address',
+			'cast.addAddress' => 'Add a TV by address',
+			'cast.addressLabel' => 'IP address or name',
+			'cast.forgetAddress' => 'Forget this address',
+			'cast.connecting' => ({required Object device}) => 'Starting on ${device}',
+			'cast.failed' => ({required Object device}) => '${device} could not play this video',
+			'cast.castingTo' => ({required Object device}) => 'Playing on ${device}',
+			'cast.reconnecting' => ({required Object device}) => 'Looking for ${device} again',
+			'cast.playHere' => 'Continue here',
+			'cast.stop' => 'Stop casting',
+			'cast.volume' => 'TV volume',
 			'pickForMe.title' => 'Pick something for me',
 			'pickForMe.movie' => 'A movie',
 			'pickForMe.show' => 'A show',
@@ -10159,6 +10225,8 @@ extension on Translations {
 			'videoControls.subtitleFixSwitched' => 'Switched to another subtitle track. Still wrong? Press it again',
 			'videoControls.subtitleFixDownloaded' => 'Downloaded a different subtitle. Still wrong? Press it again',
 			'videoControls.subtitleFixExhausted' => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.subtitleFixFailed' => 'That fix didn\'t work. Press it again to try the next one',
 			'videoControls.subtitleFixUndone' => 'Went back to the previous subtitles',
 			'videoControls.subtitleNoPerfectMatch' => 'No exact match for this file — pick one from the list',
@@ -10173,8 +10241,6 @@ extension on Translations {
 			'videoControls.skipCredits' => 'Skip Credits',
 			'videoControls.nextEpisode' => 'Next Episode',
 			'videoControls.nextVideo' => 'Next Video',
-			_ => null,
-		} ?? switch (path) {
 			'videoControls.subtitleTrack' => ({required Object n}) => 'Track ${n}',
 			'videoControls.subtitleFile' => ({required Object name}) => 'Subtitle ${name}',
 			'videoControls.forcedTrack' => ({required Object label}) => '${label} (Forced)',
@@ -10673,6 +10739,8 @@ extension on Translations {
 			'explore.rows.trendingShows' => 'Trending Shows',
 			'explore.rows.popularMovies' => 'Popular Movies',
 			'explore.rows.popularShows' => 'Popular Shows',
+			_ => null,
+		} ?? switch (path) {
 			'explore.rows.trendingAnime' => 'Trending Anime',
 			'explore.rows.suggestedAnime' => 'Suggested Anime',
 			'explore.rows.airingAnime' => 'Top Airing Anime',
@@ -10687,8 +10755,6 @@ extension on Translations {
 			'explore.episodeCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} episode', other: '${n} episodes', ), 
 			'explore.cast' => 'Cast',
 			'explore.characters' => 'Characters',
-			_ => null,
-		} ?? switch (path) {
 			'explore.addToWatchlist' => 'Add to Watchlist',
 			'explore.removeFromWatchlist' => 'Remove from Watchlist',
 			'explore.addedToWatchlist' => 'Added to watchlist',
@@ -11187,6 +11253,8 @@ extension on Translations {
 			'downloads.removeListSyncRuleConfirm' => ({required Object title}) => 'Stop syncing "${title}"?',
 			'downloads.deleteSyncRuleDownloads' => 'Also delete associated downloads',
 			'downloads.deleteSyncRuleDownloadsDescription' => 'Downloads used by another sync rule or profile will be kept.',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleCreated' => ({required Object count}) => 'Sync rule created — keeping ${count} unwatched episodes',
 			'downloads.syncRuleUpdated' => 'Sync rule updated',
 			'downloads.syncRuleRemoved' => 'Sync rule removed',
@@ -11201,8 +11269,6 @@ extension on Translations {
 			'downloads.editSyncFilter' => 'Sync filter',
 			'downloads.syncAllItems' => 'Syncing all items',
 			'downloads.syncUnwatchedItems' => 'Syncing unwatched items',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Available',
 			'downloads.syncRuleOffline' => 'Offline',
@@ -11701,6 +11767,8 @@ extension on Translations {
 			'addServer.couldNotReachServer' => ({required Object error}) => 'Could not reach the server: ${error}',
 			'addServer.signInFailed' => ({required Object error}) => 'Sign-in failed: ${error}',
 			'addServer.quickConnectFailed' => ({required Object error}) => 'Quick Connect failed: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'addServer.addPlexTitle' => 'Sign in with Plex',
 			'addServer.pinExpired' => 'PIN expired before sign-in. Please try again.',
 			'addServer.failedToRegisterAccount' => ({required Object error}) => 'Failed to register account: ${error}',
@@ -11715,8 +11783,6 @@ extension on Translations {
 			'addServer.serverUrlHelper' => 'For example http://192.168.1.10:32400',
 			'addServer.serverToken' => 'Token',
 			'addServer.serverTokenHelper' => 'From Users in the server\'s admin pages.',
-			_ => null,
-		} ?? switch (path) {
 			'addServer.enterDirectServerUrl' => 'Enter the server\'s address',
 			'addServer.enterServerToken' => 'Enter a token',
 			'addServer.notADirectServer' => 'That address answered, but not like a Bask or Plex server.',
