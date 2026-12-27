@@ -57,6 +57,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$accessibility$en accessibility = Translations$accessibility$en.internal(_root);
 	late final Translations$tooltips$en tooltips = Translations$tooltips$en.internal(_root);
 	late final Translations$audioTracks$en audioTracks = Translations$audioTracks$en.internal(_root);
+	late final Translations$pickForMe$en pickForMe = Translations$pickForMe$en.internal(_root);
 	late final Translations$videoControls$en videoControls = Translations$videoControls$en.internal(_root);
 	late final Translations$messages$en messages = Translations$messages$en.internal(_root);
 	late final Translations$subtitlingStyling$en subtitlingStyling = Translations$subtitlingStyling$en.internal(_root);
@@ -2682,6 +2683,72 @@ class Translations$audioTracks$en {
 
 	/// en: 'Audio Track ${n}'
 	String track({required Object n}) => 'Audio Track ${n}';
+}
+
+// Path: pickForMe
+class Translations$pickForMe$en {
+	Translations$pickForMe$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Pick something for me'
+	String get title => 'Pick something for me';
+
+	/// en: 'A movie'
+	String get movie => 'A movie';
+
+	/// en: 'A show'
+	String get show => 'A show';
+
+	/// en: 'Any length'
+	String get lengthAny => 'Any length';
+
+	/// en: 'Under 95 minutes'
+	String get lengthShort => 'Under 95 minutes';
+
+	/// en: 'About two hours'
+	String get lengthMedium => 'About two hours';
+
+	/// en: 'Longer'
+	String get lengthLong => 'Longer';
+
+	/// en: 'Any mood'
+	String get moodAny => 'Any mood';
+
+	/// en: 'Funny'
+	String get moodFunny => 'Funny';
+
+	/// en: 'Exciting'
+	String get moodExciting => 'Exciting';
+
+	/// en: 'Scary'
+	String get moodScary => 'Scary';
+
+	/// en: 'Heartfelt'
+	String get moodHeartfelt => 'Heartfelt';
+
+	/// en: 'Out of this world'
+	String get moodStrange => 'Out of this world';
+
+	/// en: 'Family'
+	String get moodFamily => 'Family';
+
+	/// en: 'True stories'
+	String get moodReal => 'True stories';
+
+	/// en: 'New to me'
+	String get unwatchedOnly => 'New to me';
+
+	/// en: 'Seen it is fine'
+	String get includeWatched => 'Seen it is fine';
+
+	/// en: 'Pick three more'
+	String get again => 'Pick three more';
+
+	/// en: 'Nothing in your libraries fits that. Try another mood or length'
+	String get nothing => 'Nothing in your libraries fits that. Try another mood or length';
 }
 
 // Path: videoControls
@@ -9979,6 +10046,25 @@ extension on Translations {
 			'tooltips.markAsWatched' => 'Mark as watched',
 			'tooltips.markAsUnwatched' => 'Mark as unwatched',
 			'audioTracks.track' => ({required Object n}) => 'Audio Track ${n}',
+			'pickForMe.title' => 'Pick something for me',
+			'pickForMe.movie' => 'A movie',
+			'pickForMe.show' => 'A show',
+			'pickForMe.lengthAny' => 'Any length',
+			'pickForMe.lengthShort' => 'Under 95 minutes',
+			'pickForMe.lengthMedium' => 'About two hours',
+			'pickForMe.lengthLong' => 'Longer',
+			'pickForMe.moodAny' => 'Any mood',
+			'pickForMe.moodFunny' => 'Funny',
+			'pickForMe.moodExciting' => 'Exciting',
+			'pickForMe.moodScary' => 'Scary',
+			'pickForMe.moodHeartfelt' => 'Heartfelt',
+			'pickForMe.moodStrange' => 'Out of this world',
+			'pickForMe.moodFamily' => 'Family',
+			'pickForMe.moodReal' => 'True stories',
+			'pickForMe.unwatchedOnly' => 'New to me',
+			'pickForMe.includeWatched' => 'Seen it is fine',
+			'pickForMe.again' => 'Pick three more',
+			'pickForMe.nothing' => 'Nothing in your libraries fits that. Try another mood or length',
 			'videoControls.audioLabel' => 'Audio',
 			'videoControls.subtitlesLabel' => 'Subtitles',
 			'videoControls.addTime' => ({required Object amount, required Object unit}) => '+${amount}${unit}',
@@ -10087,6 +10173,8 @@ extension on Translations {
 			'videoControls.skipCredits' => 'Skip Credits',
 			'videoControls.nextEpisode' => 'Next Episode',
 			'videoControls.nextVideo' => 'Next Video',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.subtitleTrack' => ({required Object n}) => 'Track ${n}',
 			'videoControls.subtitleFile' => ({required Object name}) => 'Subtitle ${name}',
 			'videoControls.forcedTrack' => ({required Object label}) => '${label} (Forced)',
@@ -10106,8 +10194,6 @@ extension on Translations {
 			'messages.autoRemovedWatchedDownloads' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'Auto-removed ${n} watched download', other: 'Auto-removed ${n} watched downloads', ), 
 			'messages.removedFromContinueWatching' => 'Removed from Continue Watching',
 			'messages.errorLoading' => ({required Object error}) => 'Error: ${error}',
-			_ => null,
-		} ?? switch (path) {
 			'messages.searchPartialResults' => 'Some media servers could not be searched. Showing available results.',
 			'messages.streamInterrupted' => 'The stream was interrupted. Press play or seek to retry.',
 			'messages.liveStreamInterrupted' => 'The live stream was interrupted. Press play to retry.',
@@ -10601,6 +10687,8 @@ extension on Translations {
 			'explore.episodeCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} episode', other: '${n} episodes', ), 
 			'explore.cast' => 'Cast',
 			'explore.characters' => 'Characters',
+			_ => null,
+		} ?? switch (path) {
 			'explore.addToWatchlist' => 'Add to Watchlist',
 			'explore.removeFromWatchlist' => 'Remove from Watchlist',
 			'explore.addedToWatchlist' => 'Added to watchlist',
@@ -10620,8 +10708,6 @@ extension on Translations {
 			'explore.badge.rankPopular' => ({required Object n}) => '#${n} popular',
 			'explore.badge.rankAiring' => ({required Object n}) => '#${n} airing',
 			'explore.badge.rankRated' => ({required Object n}) => '#${n} rated',
-			_ => null,
-		} ?? switch (path) {
 			'explore.badge.rankTrending' => ({required Object n}) => '#${n} trending',
 			'explore.badge.rankSeasonal' => ({required Object n, required Object season}) => '#${n} in ${season}',
 			'explore.badge.watchingNow' => ({required Object n}) => '${n} watching',
@@ -11115,6 +11201,8 @@ extension on Translations {
 			'downloads.editSyncFilter' => 'Sync filter',
 			'downloads.syncAllItems' => 'Syncing all items',
 			'downloads.syncUnwatchedItems' => 'Syncing unwatched items',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Available',
 			'downloads.syncRuleOffline' => 'Offline',
@@ -11134,8 +11222,6 @@ extension on Translations {
 			'downloads.backgroundWarning.reasonStandbyRestricted' => 'Android has put Bask in a restricted standby state. Set its battery usage to "Unrestricted".',
 			'downloads.backgroundWarning.reasonDownloadChannelBlocked' => 'Download notifications are turned off, so progress and controls may be unavailable.',
 			'downloads.backgroundWarning.reasonNotificationsDisabled' => 'Notifications are turned off. On Android 13 or newer, they are required for long background downloads.',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.backgroundWarning.reasonDataSaver' => 'Data Saver is on, which blocks background downloads on mobile data. Downloads should still run on Wi-Fi.',
 			'downloads.backgroundWarning.reasonOemUnknown' => 'Downloads repeatedly stopped while Bask was in the background. Check Bask\'s battery or background usage settings.',
 			'downloads.backgroundWarning.openSettings' => 'Open settings',
@@ -11629,6 +11715,8 @@ extension on Translations {
 			'addServer.serverUrlHelper' => 'For example http://192.168.1.10:32400',
 			'addServer.serverToken' => 'Token',
 			'addServer.serverTokenHelper' => 'From Users in the server\'s admin pages.',
+			_ => null,
+		} ?? switch (path) {
 			'addServer.enterDirectServerUrl' => 'Enter the server\'s address',
 			'addServer.enterServerToken' => 'Enter a token',
 			'addServer.notADirectServer' => 'That address answered, but not like a Bask or Plex server.',
@@ -11648,8 +11736,6 @@ extension on Translations {
 			'addServer.authResponseIncomplete' => 'The sign-in response from the server was incomplete',
 			'addServer.quickConnectRejected' => 'Quick Connect was rejected by the server',
 			'addServer.quickConnectNotJson' => 'The Quick Connect response was not valid JSON',
-			_ => null,
-		} ?? switch (path) {
 			'addServer.quickConnectMissingFields' => 'The Quick Connect response is missing a code or secret',
 			'addServer.quickConnectPollRejected' => 'Quick Connect polling was rejected by the server',
 			'addServer.serverTimedOut' => 'The server did not respond in time',

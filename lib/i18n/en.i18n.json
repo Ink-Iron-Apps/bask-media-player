@@ -953,6 +953,27 @@
   "audioTracks": {
     "track": "Audio Track ${n}"
   },
+  "pickForMe": {
+    "title": "Pick something for me",
+    "movie": "A movie",
+    "show": "A show",
+    "lengthAny": "Any length",
+    "lengthShort": "Under 95 minutes",
+    "lengthMedium": "About two hours",
+    "lengthLong": "Longer",
+    "moodAny": "Any mood",
+    "moodFunny": "Funny",
+    "moodExciting": "Exciting",
+    "moodScary": "Scary",
+    "moodHeartfelt": "Heartfelt",
+    "moodStrange": "Out of this world",
+    "moodFamily": "Family",
+    "moodReal": "True stories",
+    "unwatchedOnly": "New to me",
+    "includeWatched": "Seen it is fine",
+    "again": "Pick three more",
+    "nothing": "Nothing in your libraries fits that. Try another mood or length"
+  },
   "videoControls": {
     "audioLabel": "Audio",
     "subtitlesLabel": "Subtitles",
