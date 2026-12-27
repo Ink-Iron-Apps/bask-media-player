@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../utils/app_logger.dart';
+import 'portable_mode.dart';
+import 'portable_updater.dart';
 
 /// Optional read token for the releases API, supplied at build time.
 ///
@@ -93,6 +96,12 @@ Map<String, dynamic>? selectApkAsset(List<Map<String, dynamic>> assets, {require
   return null;
 }
 
+/// The archive a portable Windows copy is replaced from, or null when a release
+/// carries none. The Windows build finishes after the Android one, so a new
+/// release goes without for its first few minutes.
+Map<String, dynamic>? selectPortableAsset(List<Map<String, dynamic>> assets) =>
+    assets.where((a) => (a['name'] as String? ?? '').endsWith('-windows-x64-portable.zip')).firstOrNull;
+
 /// The ABI order assumed when the device cannot tell us its own.
 ///
 /// 32-bit first, deliberately. This list is only reached when the platform
@@ -105,7 +114,13 @@ const fallbackDeviceAbis = ['armeabi-v7a', 'arm64-v8a'];
 /// An update available on the release mirror.
 @immutable
 class AvailableUpdate {
-  const AvailableUpdate({required this.version, required this.assetUrl, required this.assetName, this.notes = ''});
+  const AvailableUpdate({
+    required this.version,
+    required this.assetUrl,
+    required this.assetName,
+    this.notes = '',
+    this.sha256,
+  });
 
   final String version;
 
@@ -118,10 +133,15 @@ class AvailableUpdate {
   /// release carried none — worth showing when it is there, since a sideloaded
   /// build has no store listing to explain what changed.
   final String notes;
+
+  /// What the asset's bytes hash to, as the release reports it. Null for a
+  /// release that does not say.
+  final String? sha256;
 }
 
-/// Checks the private release mirror, downloads the matching APK, and hands it
-/// to Android's installer.
+/// Checks for a newer release, downloads the build this device runs, and
+/// installs it: through Android's installer, or on Windows by replacing a
+/// portable copy in place.
 class AppUpdateService {
   AppUpdateService({HttpClient? httpClient}) : _httpClient = httpClient ?? HttpClient();
 
@@ -129,9 +149,10 @@ class AppUpdateService {
 
   final HttpClient _httpClient;
 
-  /// Android sideloads update themselves. Static so the Settings screen can
-  /// decide whether to show the section without building a service first.
-  static bool get isSupportedPlatform => !kIsWeb && Platform.isAndroid;
+  /// Android sideloads and portable Windows copies update themselves. Static
+  /// so the Settings screen can decide whether to show the section without
+  /// building a service first.
+  static bool get isSupportedPlatform => !kIsWeb && (Platform.isAndroid || PortableMode.isActive);
 
   bool get isSupported => isSupportedPlatform;
   bool get hasToken => _updateReadToken.isNotEmpty;
@@ -145,6 +166,32 @@ class AppUpdateService {
   Future<AvailableUpdate?> checkForUpdate() async {
     if (!isSupported) return null;
 
+    final body = await _latestRelease();
+    final tag = body['tag_name'] as String? ?? '';
+    final current = (await PackageInfo.fromPlatform()).version;
+    if (!isNewerVersion(latest: tag, current: current)) return null;
+
+    final assets = (body['assets'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    final asset = Platform.isWindows ? selectPortableAsset(assets) : selectApkAsset(assets, abis: await _deviceAbis());
+    if (asset == null) {
+      throw AppUpdateException('$tag is available but carries no build this device can install yet.');
+    }
+    final digest = asset['digest'] as String? ?? '';
+    return AvailableUpdate(
+      version: tag.replaceFirst(RegExp('^v'), ''),
+      assetUrl: asset['url'] as String,
+      assetName: asset['name'] as String,
+      notes: (body['body'] as String? ?? '').trim(),
+      sha256: digest.startsWith('sha256:') ? digest.substring(7).toLowerCase() : null,
+    );
+  }
+
+  /// The newest release's version, for a device that may not be able to
+  /// install it but wants to say which one others should have.
+  Future<String> latestVersion() async =>
+      ((await _latestRelease())['tag_name'] as String? ?? '').replaceFirst(RegExp('^v'), '');
+
+  Future<Map<String, dynamic>> _latestRelease() async {
     final response = await _get(Uri.parse('$_releasesApiBase/releases/latest'), accept: 'application/vnd.github+json');
     if (response.statusCode != 200) {
       throw AppUpdateException(switch (response.statusCode) {
@@ -156,30 +203,25 @@ class AppUpdateService {
       });
     }
 
-    final body = json.decode(await response.transform(utf8.decoder).join()) as Map<String, dynamic>;
-    final tag = body['tag_name'] as String? ?? '';
-    final current = (await PackageInfo.fromPlatform()).version;
-    if (!isNewerVersion(latest: tag, current: current)) return null;
-
-    final assets = (body['assets'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
-    final asset = selectApkAsset(assets, abis: await _deviceAbis());
-    if (asset == null) {
-      throw AppUpdateException('$tag is available but carries no APK this device can install.');
-    }
-    return AvailableUpdate(
-      version: tag.replaceFirst(RegExp('^v'), ''),
-      assetUrl: asset['url'] as String,
-      assetName: asset['name'] as String,
-      notes: (body['body'] as String? ?? '').trim(),
-    );
+    return json.decode(await response.transform(utf8.decoder).join()) as Map<String, dynamic>;
   }
 
   /// Downloads [update] and starts the system installer.
   ///
   /// [onProgress] receives 0..1 while downloading.
   Future<void> downloadAndInstall(AvailableUpdate update, {void Function(double)? onProgress}) async {
+    final file = await download(update, onProgress: onProgress);
+    if (!await canRequestInstall()) {
+      await openInstallPermissionSettings();
+      throw const AppUpdateException('Allow Bask to install unknown apps, then run the update again.');
+    }
+    await install(file);
+  }
+
+  /// Downloads [update] and checks that what arrived is what was published.
+  Future<File> download(AvailableUpdate update, {void Function(double)? onProgress}) async {
     final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/bask-update.apk');
+    final file = File('${dir.path}/bask-update${Platform.isWindows ? '.zip' : '.apk'}');
     if (file.existsSync()) await file.delete();
 
     final response = await _get(Uri.parse(update.assetUrl), accept: 'application/octet-stream');
@@ -190,30 +232,46 @@ class AppUpdateService {
     final total = response.contentLength;
     var received = 0;
     final sink = file.openWrite();
+    Digest? digest;
+    final hasher = sha256.startChunkedConversion(ChunkedConversionSink.withCallback((all) => digest = all.single));
     try {
       await for (final chunk in response) {
         sink.add(chunk);
+        hasher.add(chunk);
         received += chunk.length;
         if (total > 0) onProgress?.call(received / total);
       }
     } finally {
       await sink.close();
+      hasher.close();
     }
 
-    if (!await canRequestInstall()) {
-      await openInstallPermissionSettings();
-      throw const AppUpdateException('Allow Bask to install unknown apps, then run the update again.');
+    if (update.sha256 case final expected? when expected != digest?.toString()) {
+      await file.delete();
+      throw const AppUpdateException('The download was damaged. Try again.');
     }
-    await _channel.invokeMethod<bool>('installApk', {'path': file.path});
+    return file;
+  }
+
+  /// Installs a downloaded build. On Windows this closes the app, which comes
+  /// back as the new version.
+  ///
+  /// [unattended] is an update somebody asked for from another device. Android
+  /// then installs it without a prompt where it allows an app to update itself
+  /// that way, and asks as usual where it does not.
+  Future<void> install(File file, {bool unattended = false}) async {
+    if (Platform.isWindows) return PortableUpdater.replaceAndRestart(file);
+    await _channel.invokeMethod<bool>(unattended ? 'installApkUnattended' : 'installApk', {'path': file.path});
   }
 
   Future<bool> canRequestInstall() async {
     if (!isSupported) return false;
+    if (Platform.isWindows) return true;
     return await _channel.invokeMethod<bool>('canRequestInstall') ?? false;
   }
 
   Future<void> openInstallPermissionSettings() async {
-    if (!isSupported) return;
+    if (!isSupported || Platform.isWindows) return;
     await _channel.invokeMethod<bool>('openInstallPermissionSettings');
   }
 

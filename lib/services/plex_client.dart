@@ -39,6 +39,7 @@ import 'scrub_preview_source.dart';
 import '../utils/media_server_http_client.dart';
 import '../utils/url_utils.dart';
 import '../exceptions/media_server_exceptions.dart';
+import '../models/account_device.dart';
 import '../models/livetv_capture_buffer.dart';
 import '../models/livetv_channel.dart';
 import '../models/livetv_dvr.dart';
@@ -1571,6 +1572,39 @@ class PlexClient
   /// rest of them as they are.
   Future<void> saveSharedSettings(Map<String, Object?> changes) async =>
       throwIfHttpError(await _http.put('/bask/settings', body: {'settings': changes}));
+
+  /// Tells the server what this device is and which version it runs, and
+  /// answers with the version it is asked to move to, empty for none. Null
+  /// where the server keeps no list of devices.
+  Future<String?> reportDevice(String id, Map<String, Object?> description) async {
+    final response = await _http.put('/bask/devices/${Uri.encodeComponent(id)}', body: description);
+    if (response.statusCode == 404) return null;
+    throwIfHttpError(response);
+    return (response.data as Map)['wanted'] as String;
+  }
+
+  /// The devices of this account, or null where the server keeps no list.
+  Future<List<AccountDevice>?> fetchDevices() async {
+    final response = await _http.get('/bask/devices');
+    if (response.statusCode == 404) return null;
+    throwIfHttpError(response);
+    return _parseDevices(response);
+  }
+
+  /// Asks every device of this account that can to move to [version].
+  Future<List<AccountDevice>> askDevicesToUpdate(String version) async {
+    final response = await _http.post('/bask/devices/update', body: {'version': version});
+    throwIfHttpError(response);
+    return _parseDevices(response);
+  }
+
+  Future<void> forgetDevice(String id) async =>
+      throwIfHttpError(await _http.delete('/bask/devices/${Uri.encodeComponent(id)}'));
+
+  List<AccountDevice> _parseDevices(MediaServerResponse response) => [
+    for (final device in (response.data as Map)['devices'] as List)
+      AccountDevice.fromJson((device as Map).cast<String, dynamic>()),
+  ];
 
   /// Search for subtitles from external providers (e.g. OpenSubtitles) via the Plex server.
   /// [language] is an ISO 639-1 two-letter code (e.g. "en", "es").

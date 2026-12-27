@@ -69,6 +69,7 @@ import 'appearance_settings_screen.dart';
 import 'server_activity_screen.dart';
 import 'general_settings_screen.dart';
 import 'keyboard_shortcuts_screen.dart';
+import 'device_updates_screen.dart';
 import 'logs_screen.dart';
 import 'server_health_screen.dart';
 import 'playback_settings_screen.dart';
@@ -901,8 +902,8 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     subtitle: t.settings.autoCheckUpdatesOnStartupDescription,
   );
 
-  /// Android sideloads update themselves from the private release mirror; every
-  /// other platform keeps the upstream check-and-open-a-link behaviour.
+  /// Android sideloads and portable Windows copies update themselves from the
+  /// releases; every other platform keeps the check-and-open-a-link behaviour.
   Widget _buildInAppUpdateSection() {
     final update = _appUpdate;
     final downloading = _appUpdateProgress != null;
@@ -931,6 +932,12 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           onTap: (_isCheckingAppUpdate || downloading)
               ? null
               : () => update != null ? _installAppUpdate(update) : _checkAppUpdate(),
+        ),
+        SettingNavigationTile(
+          icon: Symbols.devices_rounded,
+          title: t.deviceUpdates.title,
+          subtitle: t.deviceUpdates.tileDescription,
+          destinationBuilder: (_) => const DeviceUpdatesScreen(),
         ),
         _buildAutoCheckUpdatesOnStartupTile(),
       ],

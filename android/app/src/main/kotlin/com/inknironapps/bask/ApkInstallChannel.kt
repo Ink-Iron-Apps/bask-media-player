@@ -1,21 +1,30 @@
 package com.inknironapps.bask
 
 import android.app.Activity
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import kotlin.concurrent.thread
 
 /**
  * Hands a downloaded APK to Android's package installer.
  *
  * Sideloaded builds update themselves from a GitHub release rather than a store, and Flutter
- * cannot start the install itself. The APK still goes through the system installer, which shows
- * its own confirmation: a sideloaded app cannot install silently, and should not be able to.
+ * cannot start the install itself. An update started on this device goes through the system
+ * installer, which shows its own confirmation. One the account owner asked for from another device
+ * is offered to Android as needing none, which it grants from Android 12 to an app replacing
+ * itself with the same signature, and otherwise falls back to the same confirmation.
  */
 class ApkInstallChannel(private val activity: Activity) {
 
@@ -24,6 +33,7 @@ class ApkInstallChannel(private val activity: Activity) {
             "canRequestInstall" -> result.success(canRequestInstall())
             "openInstallPermissionSettings" -> result.success(openInstallPermissionSettings())
             "installApk" -> installApk(call.argument<String>("path"), result)
+            "installApkUnattended" -> installApkUnattended(call.argument<String>("path"), result)
             else -> result.notImplemented()
         }
     }
@@ -67,6 +77,69 @@ class ApkInstallChannel(private val activity: Activity) {
             }
         }
         return false
+    }
+
+    /**
+     * Installs without a prompt where Android allows it. Success is not reported, because it ends
+     * this process; the result here only says that the session was handed over.
+     */
+    private fun installApkUnattended(path: String?, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            installApk(path, result)
+            return
+        }
+        val apk = File(path.orEmpty())
+        if (!apk.isFile || apk.length() == 0L) {
+            result.error("missing_apk", "APK not found or empty at $path", null)
+            return
+        }
+        val context = activity.applicationContext
+        // Copying a hundred megabytes into the session is no work for the main thread.
+        thread(name = "apk-install") {
+            val failure = try {
+                commitSession(context, apk)
+                null
+            } catch (e: Exception) {
+                e
+            }
+            Handler(Looper.getMainLooper()).post {
+                if (failure == null) {
+                    result.success(true)
+                } else {
+                    result.error("install_failed", failure.message ?: "Could not start the install", null)
+                }
+            }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun commitSession(context: Context, apk: File) {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(apk.length())
+            setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = installer.createSession(params)
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("bask.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { it.copyTo(out, 1 shl 16) }
+                    session.fsync(out)
+                }
+                // Mutable, because the installer adds its answer to it.
+                val status = PendingIntent.getBroadcast(
+                    context,
+                    id,
+                    Intent(context, ApkInstallReceiver::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                )
+                session.commit(status.intentSender)
+            }
+        } catch (e: Exception) {
+            installer.abandonSession(id)
+            throw e
+        }
     }
 
     private fun installApk(path: String?, result: MethodChannel.Result) {

@@ -119,6 +119,7 @@ published for them. Build those yourself with the instructions below.
 
 ### <img src="assets/readme_icons/integrations.svg" height="20" alt="" align="center" /> Integrations
 - Discord Rich Presence[^desktop]
+- See every device's version and update them all from one of them, through Bask Media Server — Android, Android TV and portable Windows copies install by themselves once nobody is using them
 - The same settings on every device, shared through Bask Media Server, while picture, sound, quality and download settings stay with each one
 - Trakt, MyAnimeList, AniList, and Simkl — ratings, watched sync, and real-time scrobbling[^rt]
 - Scores from connected trackers on detail pages — Trakt, Simkl, MyAnimeList, and AniList, plus Rotten Tomatoes, Metacritic, Letterboxd, IMDb, and TMDB through MDBList

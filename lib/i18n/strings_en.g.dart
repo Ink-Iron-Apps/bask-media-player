@@ -57,6 +57,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$accessibility$en accessibility = Translations$accessibility$en.internal(_root);
 	late final Translations$tooltips$en tooltips = Translations$tooltips$en.internal(_root);
 	late final Translations$audioTracks$en audioTracks = Translations$audioTracks$en.internal(_root);
+	late final Translations$deviceUpdates$en deviceUpdates = Translations$deviceUpdates$en.internal(_root);
 	late final Translations$subtitleCheck$en subtitleCheck = Translations$subtitleCheck$en.internal(_root);
 	late final Translations$cast$en cast = Translations$cast$en.internal(_root);
 	late final Translations$pickForMe$en pickForMe = Translations$pickForMe$en.internal(_root);
@@ -2712,6 +2713,60 @@ class Translations$audioTracks$en {
 
 	/// en: 'Audio Track ${n}'
 	String track({required Object n}) => 'Audio Track ${n}';
+}
+
+// Path: deviceUpdates
+class Translations$deviceUpdates$en {
+	Translations$deviceUpdates$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Update All Devices'
+	String get title => 'Update All Devices';
+
+	/// en: 'See which version each of your devices runs, and update them from here.'
+	String get tileDescription => 'See which version each of your devices runs, and update them from here.';
+
+	/// en: 'Devices update themselves when nothing is playing and nobody is using them. One that is switched off does it after it is next opened.'
+	String get description => 'Devices update themselves when nothing is playing and nobody is using them. One that is switched off does it after it is next opened.';
+
+	/// en: 'None of your connected servers keep a list of devices. This needs an up-to-date Bask Media Server.'
+	String get noServer => 'None of your connected servers keep a list of devices. This needs an up-to-date Bask Media Server.';
+
+	/// en: 'Newest version: ${version}'
+	String newest({required Object version}) => 'Newest version: ${version}';
+
+	/// en: 'Update ${count} to ${version}'
+	String updateAll({required Object count, required Object version}) => 'Update ${count} to ${version}';
+
+	/// en: 'Every device that can update itself is up to date.'
+	String get allCurrent => 'Every device that can update itself is up to date.';
+
+	/// en: 'This device'
+	String get thisDevice => 'This device';
+
+	/// en: 'Version ${version}'
+	String version({required Object version}) => 'Version ${version}';
+
+	/// en: 'Updating to ${version}'
+	String waiting({required Object version}) => 'Updating to ${version}';
+
+	/// en: 'Has to be updated by hand'
+	String get manual => 'Has to be updated by hand';
+
+	/// en: 'Last used ${when}'
+	String lastSeen({required Object when}) => 'Last used ${when}';
+
+	/// en: 'Remove from the list'
+	String get forget => 'Remove from the list';
+
+	/// en: '${name} comes back if it is used again.'
+	String forgetConfirm({required Object name}) => '${name} comes back if it is used again.';
+
+	/// en: 'That did not work: ${error}'
+	String failed({required Object error}) => 'That did not work: ${error}';
 }
 
 // Path: subtitleCheck
@@ -10219,6 +10274,21 @@ extension on Translations {
 			'tooltips.markAsWatched' => 'Mark as watched',
 			'tooltips.markAsUnwatched' => 'Mark as unwatched',
 			'audioTracks.track' => ({required Object n}) => 'Audio Track ${n}',
+			'deviceUpdates.title' => 'Update All Devices',
+			'deviceUpdates.tileDescription' => 'See which version each of your devices runs, and update them from here.',
+			'deviceUpdates.description' => 'Devices update themselves when nothing is playing and nobody is using them. One that is switched off does it after it is next opened.',
+			'deviceUpdates.noServer' => 'None of your connected servers keep a list of devices. This needs an up-to-date Bask Media Server.',
+			'deviceUpdates.newest' => ({required Object version}) => 'Newest version: ${version}',
+			'deviceUpdates.updateAll' => ({required Object count, required Object version}) => 'Update ${count} to ${version}',
+			'deviceUpdates.allCurrent' => 'Every device that can update itself is up to date.',
+			'deviceUpdates.thisDevice' => 'This device',
+			'deviceUpdates.version' => ({required Object version}) => 'Version ${version}',
+			'deviceUpdates.waiting' => ({required Object version}) => 'Updating to ${version}',
+			'deviceUpdates.manual' => 'Has to be updated by hand',
+			'deviceUpdates.lastSeen' => ({required Object when}) => 'Last used ${when}',
+			'deviceUpdates.forget' => 'Remove from the list',
+			'deviceUpdates.forgetConfirm' => ({required Object name}) => '${name} comes back if it is used again.',
+			'deviceUpdates.failed' => ({required Object error}) => 'That did not work: ${error}',
 			'subtitleCheck.title' => 'Check library subtitles',
 			'subtitleCheck.description' => 'Find videos whose subtitles are off, missing or made for something else',
 			'subtitleCheck.language' => ({required Object language}) => 'Looking for ${language} subtitles',
@@ -10322,6 +10392,8 @@ extension on Translations {
 			'videoControls.versionColumnHeader' => 'Version',
 			'videoControls.qualityColumnHeader' => 'Quality',
 			'videoControls.qualityOriginal' => 'Original',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.qualityPresetLabel' => ({required Object resolution, required Object bitrate}) => '${resolution}p ${bitrate} Mbps',
 			'videoControls.transcodeUnavailableFallback' => 'Transcoding unavailable — playing original quality',
 			'videoControls.subtitleUnavailableFallback' => 'Selected subtitles could not be loaded — continuing without subtitles',
@@ -10337,8 +10409,6 @@ extension on Translations {
 			'videoControls.tapToUnlock' => 'Tap to unlock',
 			'videoControls.tapAgainToUnlock' => 'Tap again to unlock',
 			'videoControls.timelineSlider' => 'Video timeline',
-			_ => null,
-		} ?? switch (path) {
 			'videoControls.volumeSlider' => 'Volume level',
 			'videoControls.endsAt' => ({required Object time}) => 'Ends at ${time}',
 			'videoControls.pipActive' => 'Playing in Picture-in-Picture',
@@ -10836,6 +10906,8 @@ extension on Translations {
 			'logs.clearLogs' => 'Clear Logs',
 			'logs.copyLogs' => 'Copy Logs',
 			'logs.uploadLogs' => 'Upload Logs',
+			_ => null,
+		} ?? switch (path) {
 			'startup.failedTitle' => 'Bask could not start',
 			'startup.failedBody' => 'Something went wrong during startup. The details below identify what failed.',
 			'startup.failedBodyRepairable' => 'Bask\'s saved settings file is damaged and has to be rebuilt before Bask can start. Retrying will not help — choose Repair storage.',
@@ -10851,8 +10923,6 @@ extension on Translations {
 			'startup.repairBodyOneCredential' => 'One saved sign-in is damaged and cannot be read. Repairing removes just that one; your other settings are left alone.',
 			'startup.repairBodySignInsKept' => 'Your servers and profiles should stay signed in.',
 			'startup.repairBodySignInsLost' => 'The key protecting your saved sign-ins cannot be recovered from this file, so you will have to sign in to every server and profile again. Nothing on your media server is affected.',
-			_ => null,
-		} ?? switch (path) {
 			'startup.repairBodySessionsUncertain' => 'Trackers (MAL, AniList, Simkl, Trakt) and Seerr are stored separately and may or may not survive. Bask will tell you exactly what it kept.',
 			'startup.repairConfirm' => 'Repair',
 			'startup.repairSucceeded' => 'Storage repaired',
@@ -11350,6 +11420,8 @@ extension on Translations {
 			'downloads.deleteDownload' => 'Delete download',
 			'downloads.retryDownload' => 'Retry download',
 			'downloads.downloadQueued' => 'Download queued',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.downloadResumed' => 'Download resumed',
 			'downloads.serverErrorBitrate' => 'Server error: file may exceed the remote bitrate limit',
 			'downloads.storageFull' => 'Downloads stopped to protect available storage. Free some space or choose another download location, then retry.',
@@ -11365,8 +11437,6 @@ extension on Translations {
 			'downloads.allEpisodesAlreadyDownloaded' => 'All episodes already downloaded',
 			'downloads.resumeDownload' => 'Resume download',
 			'downloads.cancelledDownload' => 'Canceled download',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncingFile' => ({required Object file, required Object status}) => '${file} (syncing ${status})',
 			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			'downloads.partialDownloadClickToComplete' => 'Partially downloaded - Click to complete',
@@ -11864,6 +11934,8 @@ extension on Translations {
 			'services.integrations' => 'Integrations',
 			'services.notConnected' => 'Not connected',
 			'services.connectedAs' => ({required Object username}) => 'Connected as @${username}',
+			_ => null,
+		} ?? switch (path) {
 			'services.scrobble' => 'Track progress automatically',
 			'services.scrobbleDescription' => 'Update your list when you finish an episode or movie.',
 			'services.disconnectConfirm' => ({required Object service}) => 'Disconnect ${service}?',
@@ -11879,8 +11951,6 @@ extension on Translations {
 			'services.deviceCode.title' => ({required Object service}) => 'Activate Bask on ${service}',
 			'services.deviceCode.instructions' => 'Scan the QR code, or visit the address below and enter this code:',
 			'services.deviceCode.openToActivate' => ({required Object service}) => 'Open ${service} to activate',
-			_ => null,
-		} ?? switch (path) {
 			'services.deviceCode.copyCode' => 'Copy activation code',
 			'services.deviceCode.waitingForAuthorization' => 'Waiting for authorization…',
 			'services.deviceCode.codeCopied' => 'Code copied',

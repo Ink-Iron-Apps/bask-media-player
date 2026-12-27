@@ -900,6 +900,10 @@ class SettingsService extends BaseSharedPreferencesService {
   /// what another device chose replace what this one has.
   static const syncSettings = BoolPref('sync_settings');
 
+  /// The version last installed because another device asked, and when it was
+  /// tried, so that one which cannot be installed is not tried for ever.
+  static const unattendedUpdateAttempt = NullableStringPref('unattended_update_attempt');
+
   /// What [SettingsSyncService] last agreed with the server, as JSON.
   static const settingsSyncState = NullableStringPref('settings_sync_state');
 
@@ -1966,6 +1970,7 @@ class SettingsService extends BaseSharedPreferencesService {
   static final List<Pref<Object?>> _resetOnlyPrefs = [
     syncSettings,
     settingsSyncState,
+    unattendedUpdateAttempt,
     restorePromptShown,
     downloadHandoffPromptShown,
     sharedLibraryPromptShown,

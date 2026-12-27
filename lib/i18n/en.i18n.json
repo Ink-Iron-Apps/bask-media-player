@@ -962,6 +962,23 @@
   "audioTracks": {
     "track": "Audio Track ${n}"
   },
+  "deviceUpdates": {
+    "title": "Update All Devices",
+    "tileDescription": "See which version each of your devices runs, and update them from here.",
+    "description": "Devices update themselves when nothing is playing and nobody is using them. One that is switched off does it after it is next opened.",
+    "noServer": "None of your connected servers keep a list of devices. This needs an up-to-date Bask Media Server.",
+    "newest": "Newest version: ${version}",
+    "updateAll": "Update ${count} to ${version}",
+    "allCurrent": "Every device that can update itself is up to date.",
+    "thisDevice": "This device",
+    "version": "Version ${version}",
+    "waiting": "Updating to ${version}",
+    "manual": "Has to be updated by hand",
+    "lastSeen": "Last used ${when}",
+    "forget": "Remove from the list",
+    "forgetConfirm": "${name} comes back if it is used again.",
+    "failed": "That did not work: ${error}"
+  },
   "subtitleCheck": {
     "title": "Check library subtitles",
     "description": "Find videos whose subtitles are off, missing or made for something else",

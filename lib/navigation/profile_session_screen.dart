@@ -29,11 +29,14 @@ import '../screens/main_screen.dart';
 import '../screens/video_player_screen.dart';
 import '../services/api_cache.dart';
 import '../services/agent_control_service.dart';
+import '../services/cast/cast_controller.dart';
 import '../services/catalog/catalog_library_matcher.dart';
+import '../services/device_update_service.dart';
 import '../services/music/music_playback_service.dart';
 import '../services/music/music_playback_service_impl.dart';
 import '../services/music/music_session_store.dart';
 import '../services/offline_watch_sync_service.dart';
+import '../services/playback_coordinator.dart';
 import '../services/settings_service.dart';
 import '../services/storage_service.dart';
 import '../services/system_shelf_service.dart';
@@ -299,6 +302,22 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                       ? null
                       : MusicSessionStore(database: context.read<AppDatabase>(), profileId: activeId),
                 ),
+              ),
+              // Beside the music session, which it has to wait for: installing
+              // an update ends the app.
+              Provider<DeviceUpdateService>(
+                lazy: false,
+                create: (context) {
+                  final music = context.read<MusicPlaybackService>();
+                  return DeviceUpdateService(
+                    servers: context.read<MultiServerProvider>().serverManager,
+                    isPlaying: () =>
+                        PlaybackCoordinator.instance.hasVideoSession ||
+                        CastController.instance.isCasting ||
+                        music.isPlaying,
+                  )..start();
+                },
+                dispose: (_, service) => service.dispose(),
               ),
               // Per profile: a profile switch disposes of it, which leaves the
               // room and closes the party.
