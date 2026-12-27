@@ -1555,6 +1555,23 @@ class PlexClient
     );
   }
 
+  /// The settings this account's devices share, or null where the server does
+  /// not keep any. Bask Media Server does and Plex does not, and asking is how
+  /// the two are told apart.
+  Future<Map<String, Object?>?> fetchSharedSettings() async {
+    final response = await _http.get('/bask/settings');
+    if (response.statusCode == 404) return null;
+    throwIfHttpError(response);
+    final data = response.data;
+    final settings = data is Map ? data['settings'] : null;
+    return settings is Map ? settings.cast<String, Object?>() : null;
+  }
+
+  /// Saves [changes] to the settings this account's devices share, leaving the
+  /// rest of them as they are.
+  Future<void> saveSharedSettings(Map<String, Object?> changes) async =>
+      throwIfHttpError(await _http.put('/bask/settings', body: {'settings': changes}));
+
   /// Search for subtitles from external providers (e.g. OpenSubtitles) via the Plex server.
   /// [language] is an ISO 639-1 two-letter code (e.g. "en", "es").
   Future<List<PlexSubtitleSearchResult>> searchSubtitles(

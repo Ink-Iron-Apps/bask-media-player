@@ -1003,6 +1003,27 @@ class Translations$settings$en {
 	/// en: 'Quietly keep a recent copy of your settings on this device, so a reinstall has something to restore from. Settings only, never sign-ins.'
 	String get autoExportSettingsDescription => 'Quietly keep a recent copy of your settings on this device, so a reinstall has something to restore from. Settings only, never sign-ins.';
 
+	/// en: 'Same Settings on All Devices'
+	String get syncSettings => 'Same Settings on All Devices';
+
+	/// en: 'Share your preferences with your other devices through Bask Media Server. Picture, sound, quality and download settings stay with each device.'
+	String get syncSettingsDescription => 'Share your preferences with your other devices through Bask Media Server. Picture, sound, quality and download settings stay with each device.';
+
+	/// en: 'Preferences you already share from another device will replace the ones on this one. After that, a change on either reaches the other.'
+	String get syncSettingsConfirm => 'Preferences you already share from another device will replace the ones on this one. After that, a change on either reaches the other.';
+
+	/// en: 'Turn on'
+	String get syncSettingsTurnOn => 'Turn on';
+
+	/// en: 'Settings are now shared with your other devices.'
+	String get syncSettingsDone => 'Settings are now shared with your other devices.';
+
+	/// en: 'None of your connected servers can keep settings. This needs an up-to-date Bask Media Server.'
+	String get syncSettingsNoServer => 'None of your connected servers can keep settings. This needs an up-to-date Bask Media Server.';
+
+	/// en: 'The server could not be reached. Try again when it is back.'
+	String get syncSettingsFailed => 'The server could not be reached. Try again when it is back.';
+
 	/// en: 'Restore your settings?'
 	String get restoreBackupFoundTitle => 'Restore your settings?';
 
@@ -9618,6 +9639,13 @@ extension on Translations {
 			'settings.importSettingsDescription' => 'Restore preferences from a file',
 			'settings.autoExportSettings' => 'Keep a Settings Backup',
 			'settings.autoExportSettingsDescription' => 'Quietly keep a recent copy of your settings on this device, so a reinstall has something to restore from. Settings only, never sign-ins.',
+			'settings.syncSettings' => 'Same Settings on All Devices',
+			'settings.syncSettingsDescription' => 'Share your preferences with your other devices through Bask Media Server. Picture, sound, quality and download settings stay with each device.',
+			'settings.syncSettingsConfirm' => 'Preferences you already share from another device will replace the ones on this one. After that, a change on either reaches the other.',
+			'settings.syncSettingsTurnOn' => 'Turn on',
+			'settings.syncSettingsDone' => 'Settings are now shared with your other devices.',
+			'settings.syncSettingsNoServer' => 'None of your connected servers can keep settings. This needs an up-to-date Bask Media Server.',
+			'settings.syncSettingsFailed' => 'The server could not be reached. Try again when it is back.',
 			'settings.restoreBackupFoundTitle' => 'Restore your settings?',
 			'settings.restoreBackupFoundMessage' => ({required Object when}) => 'A settings backup from this device was found, saved ${when}. Restoring it brings back your preferences; starting fresh leaves them at their defaults.',
 			'settings.restoreBackupConfirm' => 'Restore',
@@ -9795,6 +9823,8 @@ extension on Translations {
 			'settings.dvConversionModeDescription' => 'Choose how Dolby Vision Profile 7 files are handled.',
 			'settings.dvConversionAuto' => 'Auto',
 			'settings.dvConversionNative' => 'Native / Disabled',
+			_ => null,
+		} ?? switch (path) {
 			'settings.dvConversionDv81' => 'P7 → P8.1',
 			'settings.dvConversionHevcStrip' => 'P7 → HEVC',
 			'settings.dvConversionAutoDescription' => 'Use device capability detection and normal fallback behavior',
@@ -9802,8 +9832,6 @@ extension on Translations {
 			'settings.dvConversionDv81Description' => 'Force inline RPU conversion to Dolby Vision profile 8.1',
 			'settings.dvConversionHevcStripDescription' => 'Strip Dolby Vision RPU/EL layers and present plain HEVC',
 			'settings.disableDolbyVision' => 'Disable Dolby Vision',
-			_ => null,
-		} ?? switch (path) {
 			'settings.disableDolbyVisionDescription' => 'Play the file\'s HDR10 or HLG layer instead of Dolby Vision, when it has one',
 			'settings.hdrSdrConversion' => 'HDR to SDR Conversion',
 			'settings.hdrSdrConversionDescription' => 'Choose what converts HDR video when the display can\'t show HDR.',
@@ -10309,6 +10337,8 @@ extension on Translations {
 			'videoControls.tapToUnlock' => 'Tap to unlock',
 			'videoControls.tapAgainToUnlock' => 'Tap again to unlock',
 			'videoControls.timelineSlider' => 'Video timeline',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.volumeSlider' => 'Volume level',
 			'videoControls.endsAt' => ({required Object time}) => 'Ends at ${time}',
 			'videoControls.pipActive' => 'Playing in Picture-in-Picture',
@@ -10316,8 +10346,6 @@ extension on Translations {
 			'videoControls.screenshotSaved' => 'Screenshot saved',
 			'videoControls.screenshotFailed' => 'Couldn\'t take a screenshot',
 			'videoControls.zoomPercent' => ({required Object percent}) => 'Zoom ${percent}%',
-			_ => null,
-		} ?? switch (path) {
 			'videoControls.volumePercent' => ({required Object percent}) => 'Volume ${percent}%',
 			'videoControls.pipErrors.androidVersion' => 'Requires Android 8.0 or newer',
 			'videoControls.pipErrors.iosVersion' => 'Requires iOS 15.0 or newer',
@@ -10823,6 +10851,8 @@ extension on Translations {
 			'startup.repairBodyOneCredential' => 'One saved sign-in is damaged and cannot be read. Repairing removes just that one; your other settings are left alone.',
 			'startup.repairBodySignInsKept' => 'Your servers and profiles should stay signed in.',
 			'startup.repairBodySignInsLost' => 'The key protecting your saved sign-ins cannot be recovered from this file, so you will have to sign in to every server and profile again. Nothing on your media server is affected.',
+			_ => null,
+		} ?? switch (path) {
 			'startup.repairBodySessionsUncertain' => 'Trackers (MAL, AniList, Simkl, Trakt) and Seerr are stored separately and may or may not survive. Bask will tell you exactly what it kept.',
 			'startup.repairConfirm' => 'Repair',
 			'startup.repairSucceeded' => 'Storage repaired',
@@ -10830,8 +10860,6 @@ extension on Translations {
 			'startup.restartRequiredBody' => 'Your data was repaired, but Bask has to start fresh before it can use it. Close Bask and open it again.',
 			'startup.quitBask' => 'Quit Bask',
 			'startup.repairFailed' => 'Repair failed',
-			_ => null,
-		} ?? switch (path) {
 			'startup.repairKeptSignIns' => 'Your servers and profiles are still signed in.',
 			'startup.repairLostSignIns' => 'The key protecting your saved sign-ins could not be recovered. You will have to sign in to every server and profile again.',
 			'startup.repairLostSessions' => 'At least one tracker or Seerr connection was lost and has to be reconnected.',
@@ -11337,6 +11365,8 @@ extension on Translations {
 			'downloads.allEpisodesAlreadyDownloaded' => 'All episodes already downloaded',
 			'downloads.resumeDownload' => 'Resume download',
 			'downloads.cancelledDownload' => 'Canceled download',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncingFile' => ({required Object file, required Object status}) => '${file} (syncing ${status})',
 			'downloads.downloadedFileClickToComplete' => ({required Object file}) => 'Downloaded ${file} - Click to complete',
 			'downloads.partialDownloadClickToComplete' => 'Partially downloaded - Click to complete',
@@ -11344,8 +11374,6 @@ extension on Translations {
 			'downloads.deletingWithProgress' => ({required Object title, required Object current, required Object total}) => 'Deleting ${title}... (${current} of ${total})',
 			'downloads.queuedTooltip' => 'Queued',
 			'downloads.queuedFilesTooltip' => ({required Object files}) => 'Queued ${files}',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.downloadingTooltip' => 'Downloading...',
 			'downloads.downloadingFilesTooltip' => ({required Object files}) => 'Downloading ${files}',
 			'downloads.noDownloadsTree' => 'No downloads',
@@ -11851,6 +11879,8 @@ extension on Translations {
 			'services.deviceCode.title' => ({required Object service}) => 'Activate Bask on ${service}',
 			'services.deviceCode.instructions' => 'Scan the QR code, or visit the address below and enter this code:',
 			'services.deviceCode.openToActivate' => ({required Object service}) => 'Open ${service} to activate',
+			_ => null,
+		} ?? switch (path) {
 			'services.deviceCode.copyCode' => 'Copy activation code',
 			'services.deviceCode.waitingForAuthorization' => 'Waiting for authorization…',
 			'services.deviceCode.codeCopied' => 'Code copied',
@@ -11858,8 +11888,6 @@ extension on Translations {
 			'services.oauthProxy.body' => 'Scan this QR code or open the URL on any device.',
 			'services.oauthProxy.openToSignIn' => ({required Object service}) => 'Open ${service} to sign in',
 			'services.pendingAuth.copyUrl' => 'Copy sign-in URL',
-			_ => null,
-		} ?? switch (path) {
 			'services.pendingAuth.urlCopied' => 'URL copied',
 			'services.libraryFilter.title' => 'Library filter',
 			'services.libraryFilter.subtitleAllSyncing' => 'Syncing all libraries',

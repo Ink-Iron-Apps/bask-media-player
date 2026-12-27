@@ -894,6 +894,15 @@ class SettingsService extends BaseSharedPreferencesService {
   /// carry sign-ins.
   static const autoExportSettings = BoolPref('auto_export_settings', defaultValue: true);
 
+  /// Whether this device shares its settings with the account's others.
+  ///
+  /// Off until asked for, and belonging to the device: turning it on lets
+  /// what another device chose replace what this one has.
+  static const syncSettings = BoolPref('sync_settings');
+
+  /// What [SettingsSyncService] last agreed with the server, as JSON.
+  static const settingsSyncState = NullableStringPref('settings_sync_state');
+
   /// Whether this install has already been asked about restoring a settings
   /// backup it found. Set when the question is put, answered either way, so
   /// a declined offer is not repeated every launch. Deliberately outside the
@@ -1955,6 +1964,8 @@ class SettingsService extends BaseSharedPreferencesService {
   /// per-device state plus user-authored player configuration, none of which
   /// should travel between installations.
   static final List<Pref<Object?>> _resetOnlyPrefs = [
+    syncSettings,
+    settingsSyncState,
     restorePromptShown,
     downloadHandoffPromptShown,
     sharedLibraryPromptShown,
@@ -1980,6 +1991,61 @@ class SettingsService extends BaseSharedPreferencesService {
 
   /// Settings carried by settings export/import files.
   static List<Pref<Object?>> get portablePrefs => [..._resetAndPortablePrefs, ..._portableOnlyPrefs];
+
+  /// Settings that describe the viewer rather than the device, which is what
+  /// [SettingsSyncService] carries between somebody's devices.
+  ///
+  /// Narrower than [portablePrefs]. An export is moved by hand to a device
+  /// its owner picked; this happens unasked between a television and a phone.
+  /// So nothing about a screen, a decoder, speakers, a network or a disk is
+  /// here, and nothing that deletes: two installs can share one downloads
+  /// folder, and which of them may clear it is a choice made on each.
+  static final List<Pref<Object?>> sharedPrefs = List.unmodifiable([
+    seekTimeSmall,
+    seekTimeLarge,
+    rewindOnResume,
+    defaultPlaybackSpeed,
+    autoPlayNextEpisode,
+    playNextCountdown,
+    shuffleStartsFromBeginning,
+    specialsOrdering,
+    skipIntroMode,
+    skipCreditsMode,
+    forceSkipMarkerFallback,
+    autoSkipDelay,
+    introPattern,
+    creditsPattern,
+    showChapterMarkersOnTimeline,
+    sleepTimerDuration,
+    sleepTimerFade,
+    rememberTrackSelections,
+    followServerTrackSelections,
+    autoSyncSubtitles,
+    subtitleRateCorrection,
+    subtitleSearchLanguage,
+    autoFetchExactSubtitles,
+    subtitleTextColor,
+    subtitleBorderColor,
+    subtitleBackgroundColor,
+    subtitleBackgroundOpacity,
+    subtitleBold,
+    subtitleItalic,
+    subAssOverride,
+    themePalette,
+    customThemePalette,
+    startupSection,
+    showHeroSection,
+    showUnwatchedCount,
+    showWatchedIndicators,
+    showEpisodeNumberOnCards,
+    hideSpoilers,
+    episodePosterMode,
+    continueWatchingAction,
+    episodeAction,
+    showServerNameOnHubs,
+    groupLibrariesByServer,
+    liveTvDefaultFavorites,
+  ]);
 
   /// Public local settings inventory. Export/reset policy remains independent.
   /// Compound resources are exposed through their owning domain APIs instead.
