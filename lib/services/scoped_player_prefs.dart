@@ -122,6 +122,18 @@ abstract final class ScopedPlayerPrefs {
     return svc.read(pref.global);
   }
 
+  /// Whether a value was stored for [item] at the property's configured scope,
+  /// as opposed to [resolve] answering with a default.
+  static bool hasStored<T>(ScopedPlayerPref<T> pref, MediaItem? item) {
+    final svc = SettingsService.instance;
+    final key = scopeKeyFor(svc.read(pref.scope), item);
+    if (key != null) {
+      final entry = _entriesFor(svc, pref.id)[key];
+      if (entry is Map && pref._decode(entry['v']) != null) return true;
+    }
+    return svc.prefs.containsKey(pref.global.key) && svc.read(pref.global) != pref.global.resolvedDefault;
+  }
+
   /// Persist [value] for [item] at the property's configured scope.
   static Future<void> write<T>(ScopedPlayerPref<T> pref, MediaItem? item, T value) async {
     final svc = SettingsService.instance;

@@ -27,6 +27,7 @@ import '../../../mpv/player/player_native.dart';
 import '../widgets/performance_overlay/performance_stats_service.dart';
 import '../../../providers/shader_provider.dart';
 import '../../../services/file_picker_service.dart';
+import '../../../services/player_sync_offsets.dart';
 import '../../../services/scoped_player_prefs.dart';
 import '../../../services/log_upload_service.dart';
 import '../../../services/playback_problem_report.dart';
@@ -438,7 +439,8 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
     super.initState();
     _audioSyncOffset = _state.audioSyncOffset;
     _subtitleSyncOffset = _state.subtitleSyncOffset;
-    _subtitleSpeed = ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSpeed, _state.metadata);
+    // What the player is running at, which may be a rate it measured itself.
+    _subtitleSpeed = PlayerSyncOffsets.of(widget.player).subtitleSpeed;
     _zoomScale = VideoFilterManager.normalizeZoomScale(_state.videoZoomScale);
     _hdrToneMapping = SettingsService.instance.read(SettingsService.hdrToneMapping);
     _audioChannelLimit = SettingsService.instance.read(SettingsService.audioChannelLimit);
@@ -1566,7 +1568,8 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
     setState(() => _subtitleSyncOffset = offsetMs);
     await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSyncOffset, _state.metadata, offsetMs);
     try {
-      await widget.player.setProperty('sub-delay', (offsetMs / 1000.0).toString());
+      await widget.player.setProperty(PlayerSyncOffsets.subtitleProperty, (offsetMs / 1000.0).toString());
+      PlayerSyncOffsets.of(widget.player).recordApplied(PlayerSyncOffsets.subtitleProperty, offsetMs);
     } catch (e) {
       appLogger.w('Could not apply the subtitle offset', error: e);
     }
@@ -1576,7 +1579,7 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
     setState(() => _subtitleSpeed = speed);
     await ScopedPlayerPrefs.write(ScopedPlayerPrefs.subtitleSpeed, _state.metadata, speed);
     try {
-      await widget.player.setProperty('sub-speed', speed.toStringAsFixed(5));
+      await PlayerSyncOffsets.of(widget.player).chooseSubtitleSpeed(speed);
     } catch (e) {
       appLogger.w('Could not apply the subtitle rate', error: e);
     }

@@ -2234,13 +2234,6 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
 
       await PlayerSyncOffsets.of(currentPlayer).applyFor(_currentMetadata);
 
-      // Rate correction for a file authored against another frame rate, which
-      // an offset cannot fix: the error is proportional to the runtime.
-      final subtitleSpeed = ScopedPlayerPrefs.resolve(ScopedPlayerPrefs.subtitleSpeed, _currentMetadata);
-      if (subtitleSpeed != 1.0) {
-        await currentPlayer.setProperty('sub-speed', subtitleSpeed.toStringAsFixed(5));
-      }
-
       // The audio effects are optional by nature and the builds underneath
       // them are not identical — a device whose mpv lacks a filter refuses
       // the write. None of that is worth a film: the player degrades to

@@ -252,6 +252,7 @@ const String _legacyAudioDownmixKey = 'audio_downmix';
 const String _legacyDeinterlaceKey = 'deinterlace';
 const String _playerScopeGlobalsResetKey = 'player_scope_globals_reset';
 const String _syncOffsetScopeDefaultResetKey = 'sync_offset_scope_default_reset';
+const String _automaticSubtitleSpeedsClearedKey = 'automatic_subtitle_speeds_cleared';
 
 /// Migrates from the legacy enum-string format and clamps to 1..5.
 class _LibraryDensityPref extends Pref<int> {
@@ -1393,6 +1394,7 @@ class SettingsService extends BaseSharedPreferencesService {
     await prefs.remove(_legacyUseExoPlayerKey);
     await _resetGlobalsOfKeyedPlayerScopes();
     await _resetSyncOffsetGlobalsForTitleDefault();
+    await _clearAutomaticSubtitleSpeeds();
 
     // The custom relay of Bask's former Watch Together protocol: no Open
     // Watch Party relay answers there.
@@ -1431,6 +1433,38 @@ class SettingsService extends BaseSharedPreferencesService {
     if (prefs.containsKey(_syncOffsetScopeDefaultResetKey)) return;
     if (!prefs.containsKey(syncOffsetScope.key)) await syncOffsetScope.resetGlobals(this);
     await prefs.setBool(_syncOffsetScopeDefaultResetKey, true);
+  }
+
+  /// One-time repair for automatic rate corrections saved as if chosen.
+  ///
+  /// The automatic pass used to store the rate it measured for one subtitle
+  /// file under the title, which for an episode is the whole show: every other
+  /// episode then ran its own, correct subtitles at that rate. It only ever
+  /// stored rates above normal by default, and never an offset, while marking
+  /// two lines stores both. So an entry that is fast and has no offset beside
+  /// it is dropped; a file that does need the rate is measured again when it
+  /// is played.
+  Future<void> _clearAutomaticSubtitleSpeeds() async {
+    if (prefs.containsKey(_automaticSubtitleSpeedsClearedKey)) return;
+    final store = Map<String, dynamic>.from(read(scopedPlayerPrefValues));
+    final speeds = store['subtitle_speed'];
+    if (speeds is Map) {
+      final offsets = store['subtitle_sync_offset'];
+      final kept = Map<String, dynamic>.from(speeds)
+        ..removeWhere((key, entry) {
+          final value = entry is Map ? entry['v'] : null;
+          return value is num && value > 1.0 && !(offsets is Map && offsets.containsKey(key));
+        });
+      if (kept.length != speeds.length) {
+        if (kept.isEmpty) {
+          store.remove('subtitle_speed');
+        } else {
+          store['subtitle_speed'] = kept;
+        }
+        await write(scopedPlayerPrefValues, store);
+      }
+    }
+    await prefs.setBool(_automaticSubtitleSpeedsClearedKey, true);
   }
 
   /// Raises [UnreadableSensitivePreferenceException] if any stored credential

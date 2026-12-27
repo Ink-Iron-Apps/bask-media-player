@@ -266,6 +266,17 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
       }),
     );
 
+    String? lastSubtitleUri;
+    _playerStreamSubscriptions.add(
+      currentPlayer.streams.track.listen((selection) {
+        if (!mounted || player != currentPlayer) return;
+        final uri = selection.subtitle?.uri;
+        if (uri == lastSubtitleUri) return;
+        lastSubtitleUri = uri;
+        unawaited(_correctSubtitleRateIfMistimed(currentPlayer));
+      }),
+    );
+
     _playerStreamSubscriptions.add(
       currentPlayer.streams.position.listen((position) {
         final activePlayer = player;
@@ -427,21 +438,30 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
   ///
   /// External text subtitles only — an embedded track has no file to read —
   /// and never over a rate already chosen for this item.
+  ///
+  /// Runs again whenever the subtitle on screen changes, because the rate
+  /// belongs to the file: left in place, a correction made for one subtitle
+  /// throws the next one out by exactly as much.
   Future<void> _correctSubtitleRateIfMistimed(Player currentPlayer) async {
+    final offsets = PlayerSyncOffsets.of(currentPlayer);
+    if (offsets.subtitleSpeedChosen) return;
+
+    final itemKey = _currentMetadata.globalKey;
     final track = currentPlayer.state.track.subtitle;
     final uri = track?.uri;
-    if (track == null || uri == null || uri.isEmpty || !track.isExternal) return;
-
-    final duration = currentPlayer.state.duration;
-    if (duration <= Duration.zero) return;
-
-    final speed = await SubtitleRateGuard.applyIfMistimed(
-      metadata: _currentMetadata,
-      subtitleUri: uri,
-      videoDuration: duration,
-    );
-    if (speed == null || !mounted || player != currentPlayer) return;
-    await currentPlayer.setProperty('sub-speed', speed.toStringAsFixed(5));
+    var speed = 1.0;
+    if (track != null && uri != null && uri.isNotEmpty && track.isExternal) {
+      final duration = currentPlayer.state.duration;
+      if (duration <= Duration.zero) return;
+      speed = await SubtitleRateGuard.measure(metadata: _currentMetadata, subtitleUri: uri, videoDuration: duration);
+    }
+    if (!mounted || player != currentPlayer || _currentMetadata.globalKey != itemKey) return;
+    if (currentPlayer.state.track.subtitle?.uri != uri) return;
+    try {
+      await offsets.applyMeasuredSubtitleSpeed(speed);
+    } catch (e) {
+      appLogger.w('Could not apply the subtitle rate', error: e);
+    }
   }
 
   void _wirePerItemPlaybackServices({

@@ -2,10 +2,18 @@ import 'dart:convert';
 
 /// Where a subtitle file's events start and end.
 class SubtitleSpan {
-  const SubtitleSpan({required this.firstStartMs, required this.lastEndMs, required this.eventCount});
+  const SubtitleSpan({required this.firstStartMs, required this.lastEndMs, required this.eventCount, int? tailEndMs})
+    : tailEndMs = tailEndMs ?? lastEndMs;
 
   final int firstStartMs;
   final int lastEndMs;
+
+  /// Where the third-latest event ends.
+  ///
+  /// Subtitle files are routinely signed with an advert or a credit parked at
+  /// an arbitrary time, often long after the film. One or two of those must
+  /// not speak for the timing of the whole file.
+  final int tailEndMs;
   final int eventCount;
 }
 
@@ -29,13 +37,17 @@ SubtitleSpan? parseSubtitleSpan(String content) {
   if (events.isEmpty) return null;
 
   var firstStart = events.first.start;
-  var lastEnd = events.first.end;
   for (final event in events) {
     if (event.start < firstStart) firstStart = event.start;
-    if (event.end > lastEnd) lastEnd = event.end;
   }
+  final ends = [for (final event in events) event.end]..sort();
 
-  return SubtitleSpan(firstStartMs: firstStart, lastEndMs: lastEnd, eventCount: events.length);
+  return SubtitleSpan(
+    firstStartMs: firstStart,
+    lastEndMs: ends.last,
+    tailEndMs: ends[ends.length > 3 ? ends.length - 3 : 0],
+    eventCount: events.length,
+  );
 }
 
 /// `00:01:02,500 --> 00:01:05,000`, with either separator: WebVTT writes the
