@@ -34,9 +34,10 @@ class SubtitleAutoSync {
   final Map<String, int> _failures = {};
   static const int _maxFailures = 2;
 
-  /// Names one subtitle file of one item. Tokens and other query parameters
-  /// change between sessions and say nothing about the file.
-  static String keyFor(MediaItem item, String subtitleUri) => '${item.globalKey}|${subtitleUri.split('?').first}';
+  /// Names one subtitle file of one item. The address a server is reached at
+  /// and its token change between sessions, and say nothing about the file.
+  static String keyFor(MediaItem item, String subtitleUri) =>
+      '${item.globalKey}|${Uri.tryParse(subtitleUri)?.path ?? subtitleUri}';
 
   static SubtitleSyncMeasurement? saved(MediaItem item, String subtitleUri) => SubtitleSyncMeasurement.fromJson(
     SettingsService.instanceOrNull?.read(SettingsService.subtitleSyncMeasurements)[keyFor(item, subtitleUri)],

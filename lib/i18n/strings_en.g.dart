@@ -57,6 +57,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$accessibility$en accessibility = Translations$accessibility$en.internal(_root);
 	late final Translations$tooltips$en tooltips = Translations$tooltips$en.internal(_root);
 	late final Translations$audioTracks$en audioTracks = Translations$audioTracks$en.internal(_root);
+	late final Translations$subtitleCheck$en subtitleCheck = Translations$subtitleCheck$en.internal(_root);
 	late final Translations$cast$en cast = Translations$cast$en.internal(_root);
 	late final Translations$pickForMe$en pickForMe = Translations$pickForMe$en.internal(_root);
 	late final Translations$videoControls$en videoControls = Translations$videoControls$en.internal(_root);
@@ -2690,6 +2691,78 @@ class Translations$audioTracks$en {
 
 	/// en: 'Audio Track ${n}'
 	String track({required Object n}) => 'Audio Track ${n}';
+}
+
+// Path: subtitleCheck
+class Translations$subtitleCheck$en {
+	Translations$subtitleCheck$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Check library subtitles'
+	String get title => 'Check library subtitles';
+
+	/// en: 'Find videos whose subtitles are off, missing or made for something else'
+	String get description => 'Find videos whose subtitles are off, missing or made for something else';
+
+	/// en: 'Looking for ${language} subtitles'
+	String language({required Object language}) => 'Looking for ${language} subtitles';
+
+	/// en: 'Check'
+	String get start => 'Check';
+
+	/// en: 'Stop'
+	String get stop => 'Stop';
+
+	/// en: 'Checked ${done} of ${total}'
+	String scanning({required Object done, required Object total}) => 'Checked ${done} of ${total}';
+
+	/// en: 'Listening to ${title} (${done} of ${total})'
+	String listening({required Object title, required Object done, required Object total}) => 'Listening to ${title} (${done} of ${total})';
+
+	/// en: 'Fixing ${title} (${done} of ${total})'
+	String fixing({required Object title, required Object done, required Object total}) => 'Fixing ${title} (${done} of ${total})';
+
+	/// en: 'Every video checked has subtitles turned on'
+	String get allGood => 'Every video checked has subtitles turned on';
+
+	/// en: '${count} without a known problem'
+	String fine({required Object count}) => '${count} without a known problem';
+
+	/// en: '${count} out of time, and corrected when played on this device'
+	String corrected({required Object count}) => '${count} out of time, and corrected when played on this device';
+
+	/// en: 'Turned off'
+	String get off => 'Turned off';
+
+	/// en: 'No subtitles'
+	String get missing => 'No subtitles';
+
+	/// en: 'Subtitles for something else'
+	String get unrelated => 'Subtitles for something else';
+
+	/// en: 'Fix all ${count}'
+	String fixAll({required Object count}) => 'Fix all ${count}';
+
+	/// en: 'Fixed'
+	String get fixed => 'Fixed';
+
+	/// en: 'Nothing suitable found'
+	String get notFixed => 'Nothing suitable found';
+
+	/// en: 'Listen to ${count} not yet checked for timing'
+	String listen({required Object count}) => 'Listen to ${count} not yet checked for timing';
+
+	/// en: 'Takes about 20 seconds each and reads part of every video. You can stop and carry on another time'
+	String get listenDescription => 'Takes about 20 seconds each and reads part of every video. You can stop and carry on another time';
+
+	/// en: 'No Plex library with films or shows is connected'
+	String get noLibraries => 'No Plex library with films or shows is connected';
+
+	/// en: 'The check stopped: ${error}'
+	String failed({required Object error}) => 'The check stopped: ${error}';
 }
 
 // Path: cast
@@ -10109,6 +10182,27 @@ extension on Translations {
 			'tooltips.markAsWatched' => 'Mark as watched',
 			'tooltips.markAsUnwatched' => 'Mark as unwatched',
 			'audioTracks.track' => ({required Object n}) => 'Audio Track ${n}',
+			'subtitleCheck.title' => 'Check library subtitles',
+			'subtitleCheck.description' => 'Find videos whose subtitles are off, missing or made for something else',
+			'subtitleCheck.language' => ({required Object language}) => 'Looking for ${language} subtitles',
+			'subtitleCheck.start' => 'Check',
+			'subtitleCheck.stop' => 'Stop',
+			'subtitleCheck.scanning' => ({required Object done, required Object total}) => 'Checked ${done} of ${total}',
+			'subtitleCheck.listening' => ({required Object title, required Object done, required Object total}) => 'Listening to ${title} (${done} of ${total})',
+			'subtitleCheck.fixing' => ({required Object title, required Object done, required Object total}) => 'Fixing ${title} (${done} of ${total})',
+			'subtitleCheck.allGood' => 'Every video checked has subtitles turned on',
+			'subtitleCheck.fine' => ({required Object count}) => '${count} without a known problem',
+			'subtitleCheck.corrected' => ({required Object count}) => '${count} out of time, and corrected when played on this device',
+			'subtitleCheck.off' => 'Turned off',
+			'subtitleCheck.missing' => 'No subtitles',
+			'subtitleCheck.unrelated' => 'Subtitles for something else',
+			'subtitleCheck.fixAll' => ({required Object count}) => 'Fix all ${count}',
+			'subtitleCheck.fixed' => 'Fixed',
+			'subtitleCheck.notFixed' => 'Nothing suitable found',
+			'subtitleCheck.listen' => ({required Object count}) => 'Listen to ${count} not yet checked for timing',
+			'subtitleCheck.listenDescription' => 'Takes about 20 seconds each and reads part of every video. You can stop and carry on another time',
+			'subtitleCheck.noLibraries' => 'No Plex library with films or shows is connected',
+			'subtitleCheck.failed' => ({required Object error}) => 'The check stopped: ${error}',
 			'cast.button' => 'Cast to a TV',
 			'cast.chooseDevice' => 'Cast to',
 			'cast.searching' => 'Looking for TVs on this network',
@@ -10213,6 +10307,8 @@ extension on Translations {
 			'videoControls.screenshotFailed' => 'Couldn\'t take a screenshot',
 			'videoControls.zoomPercent' => ({required Object percent}) => 'Zoom ${percent}%',
 			'videoControls.volumePercent' => ({required Object percent}) => 'Volume ${percent}%',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.pipErrors.androidVersion' => 'Requires Android 8.0 or newer',
 			'videoControls.pipErrors.iosVersion' => 'Requires iOS 15.0 or newer',
 			'videoControls.pipErrors.permissionDisabled' => 'Picture-in-picture is disabled. Enable it in system settings.',
@@ -10234,8 +10330,6 @@ extension on Translations {
 			'videoControls.subtitleFixWorking' => 'Trying another fix for the subtitles...',
 			'videoControls.subtitleFixClearedTiming' => 'Removed a timing change. Still wrong? Press it again',
 			'videoControls.subtitleFixAligned' => 'Lined the subtitles up with the speech. Still wrong? Press it again',
-			_ => null,
-		} ?? switch (path) {
 			'videoControls.subtitleFixSwitched' => 'Switched to another subtitle track. Still wrong? Press it again',
 			'videoControls.subtitleFixDownloaded' => 'Downloaded a different subtitle. Still wrong? Press it again',
 			'videoControls.subtitleFixExhausted' => 'Nothing left to try automatically. Use Subtitle Sync to line these up by hand',
@@ -10727,6 +10821,8 @@ extension on Translations {
 			'startup.quitBask' => 'Quit Bask',
 			'startup.repairFailed' => 'Repair failed',
 			'startup.repairKeptSignIns' => 'Your servers and profiles are still signed in.',
+			_ => null,
+		} ?? switch (path) {
 			'startup.repairLostSignIns' => 'The key protecting your saved sign-ins could not be recovered. You will have to sign in to every server and profile again.',
 			'startup.repairLostSessions' => 'At least one tracker or Seerr connection was lost and has to be reconnected.',
 			'startup.backupTitle' => 'A copy of the damaged file was kept',
@@ -10748,8 +10844,6 @@ extension on Translations {
 			'explore.rows.recommendedMovies' => 'Recommended Movies',
 			'explore.rows.recommendedShows' => 'Recommended Shows',
 			'explore.rows.trendingMovies' => 'Trending Movies',
-			_ => null,
-		} ?? switch (path) {
 			'explore.rows.trendingShows' => 'Trending Shows',
 			'explore.rows.popularMovies' => 'Popular Movies',
 			'explore.rows.popularShows' => 'Popular Shows',
@@ -11241,6 +11335,8 @@ extension on Translations {
 			'downloads.queuedTooltip' => 'Queued',
 			'downloads.queuedFilesTooltip' => ({required Object files}) => 'Queued ${files}',
 			'downloads.downloadingTooltip' => 'Downloading...',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.downloadingFilesTooltip' => ({required Object files}) => 'Downloading ${files}',
 			'downloads.noDownloadsTree' => 'No downloads',
 			'downloads.pauseAll' => 'Pause all',
@@ -11262,8 +11358,6 @@ extension on Translations {
 			'downloads.editSyncRule' => 'Edit sync rule',
 			'downloads.removeSyncRule' => 'Remove sync rule',
 			'downloads.removeSyncRuleConfirm' => ({required Object title}) => 'Stop syncing "${title}"? Downloaded episodes will be kept.',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.removeListSyncRuleConfirm' => ({required Object title}) => 'Stop syncing "${title}"?',
 			'downloads.deleteSyncRuleDownloads' => 'Also delete associated downloads',
 			'downloads.deleteSyncRuleDownloadsDescription' => 'Downloads used by another sync rule or profile will be kept.',
@@ -11755,6 +11849,8 @@ extension on Translations {
 			'services.pendingAuth.urlCopied' => 'URL copied',
 			'services.libraryFilter.title' => 'Library filter',
 			'services.libraryFilter.subtitleAllSyncing' => 'Syncing all libraries',
+			_ => null,
+		} ?? switch (path) {
 			'services.libraryFilter.subtitleNoneSyncing' => 'Nothing syncing',
 			'services.libraryFilter.subtitleBlocked' => ({required Object count}) => '${count} blocked',
 			'services.libraryFilter.subtitleAllowed' => ({required Object count}) => '${count} allowed',
@@ -11776,8 +11872,6 @@ extension on Translations {
 			'addServer.signIn' => 'Sign in',
 			'addServer.change' => 'Change',
 			'addServer.required' => 'Required',
-			_ => null,
-		} ?? switch (path) {
 			'addServer.couldNotReachServer' => ({required Object error}) => 'Could not reach the server: ${error}',
 			'addServer.signInFailed' => ({required Object error}) => 'Sign-in failed: ${error}',
 			'addServer.quickConnectFailed' => ({required Object error}) => 'Quick Connect failed: ${error}',

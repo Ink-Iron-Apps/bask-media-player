@@ -335,6 +335,9 @@ bool _shouldFallbackPlexItemLookup(Object error) => error is MediaServerHttpExce
 /// identifier (e.g. `tv.plex.providers.epg.cloud:2`), its grid endpoint, and
 /// the numeric provider id that provider-scoped DVR routes (such as the
 /// subscription mapping endpoint) are mounted under.
+/// What a library check needs to know about one film or episode.
+typedef PlexSubtitleOverview = ({MediaItem item, MediaSourceInfo info, String videoUrl, int? bitrateKbps});
+
 typedef PlexEpgProvider = ({String identifier, String gridEndpoint, String? id});
 
 class _PlexMediaProviderState {
@@ -1465,6 +1468,68 @@ class PlexClient
       headers: firstResponse.headers,
       requestUri: firstResponse.requestUri,
     );
+  }
+
+  /// Elements a subtitle overview has no use for. Without them a page is a
+  /// fraction of the size, which is what makes a whole library practical.
+  static const _subtitleOverviewExclusions =
+      'Director,Writer,Role,Genre,Country,Producer,Guid,Rating,Collection,Label,UltraBlurColors,Chapter,Marker';
+
+  /// One page of a library's films or episodes, with the subtitles of each
+  /// one's first version.
+  ///
+  /// Two requests, because a library listing leaves the streams out. [listed]
+  /// is how many rows the listing held, which is what paging has to count: a
+  /// row without a playable file has no entry in [rows].
+  Future<({List<PlexSubtitleOverview> rows, int listed, int totalSize})> fetchSubtitleOverviewPage(
+    String sectionId, {
+    required MediaKind kind,
+    required int start,
+    int size = 50,
+  }) async {
+    final listing = await _http.get(
+      '/library/sections/$sectionId/all',
+      queryParameters: {
+        'type': kind == MediaKind.movie ? 1 : 4,
+        'sort': kind == MediaKind.movie ? 'titleSort' : 'show.titleSort,season.index,episode.index',
+        'X-Plex-Container-Start': start,
+        'X-Plex-Container-Size': size,
+      },
+    );
+    throwIfHttpError(listing);
+    final ids = [for (final json in _getMetadataJsonList(listing)) ?json['ratingKey']?.toString()];
+    final totalSize = _responseTotalSize(listing, itemCount: ids.length, start: start, requestedSize: size);
+    if (ids.isEmpty) return (rows: const <PlexSubtitleOverview>[], listed: 0, totalSize: totalSize);
+    final rows = await fetchSubtitleOverview(ids);
+    return (rows: rows, listed: ids.length, totalSize: totalSize);
+  }
+
+  /// The subtitles of the first version of each of [ids], as they are now.
+  Future<List<PlexSubtitleOverview>> fetchSubtitleOverview(List<String> ids) async {
+    final response = await _http.get(
+      '/library/metadata/${ids.join(',')}',
+      queryParameters: {
+        'excludeElements': _subtitleOverviewExclusions,
+        'excludeFields': 'summary,tagline',
+        'X-Plex-Container-Start': 0,
+        'X-Plex-Container-Size': ids.length,
+      },
+    );
+    throwIfHttpError(response);
+    final rows = <PlexSubtitleOverview>[];
+    for (final json in _getMetadataJsonList(response)) {
+      final data = parsePlexVideoPlaybackDataFromJson(json, baseUrl: config.baseUrl, token: config.token);
+      final info = data.mediaInfo;
+      final videoUrl = data.videoUrl;
+      if (info == null || videoUrl == null) continue;
+      rows.add((
+        item: PlexMappers.mediaItem(_createTaggedMetadataWithLibrary(json)),
+        info: info,
+        videoUrl: videoUrl,
+        bitrateKbps: data.availableVersions.elementAtOrNull(data.selectedMediaIndex)?.bitrate,
+      ));
+    }
+    return rows;
   }
 
   /// Select specific audio and subtitle streams for playback

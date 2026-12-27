@@ -955,6 +955,29 @@
   "audioTracks": {
     "track": "Audio Track ${n}"
   },
+  "subtitleCheck": {
+    "title": "Check library subtitles",
+    "description": "Find videos whose subtitles are off, missing or made for something else",
+    "language": "Looking for ${language} subtitles",
+    "start": "Check",
+    "stop": "Stop",
+    "scanning": "Checked ${done} of ${total}",
+    "listening": "Listening to ${title} (${done} of ${total})",
+    "fixing": "Fixing ${title} (${done} of ${total})",
+    "allGood": "Every video checked has subtitles turned on",
+    "fine": "${count} without a known problem",
+    "corrected": "${count} out of time, and corrected when played on this device",
+    "off": "Turned off",
+    "missing": "No subtitles",
+    "unrelated": "Subtitles for something else",
+    "fixAll": "Fix all ${count}",
+    "fixed": "Fixed",
+    "notFixed": "Nothing suitable found",
+    "listen": "Listen to ${count} not yet checked for timing",
+    "listenDescription": "Takes about 20 seconds each and reads part of every video. You can stop and carry on another time",
+    "noLibraries": "No Plex library with films or shows is connected",
+    "failed": "The check stopped: ${error}"
+  },
   "cast": {
     "button": "Cast to a TV",
     "chooseDevice": "Cast to",
