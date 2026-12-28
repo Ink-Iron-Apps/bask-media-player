@@ -82,6 +82,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$explore$en explore = Translations$explore$en.internal(_root);
 	late final Translations$liveTv$en liveTv = Translations$liveTv$en.internal(_root);
 	late final Translations$collections$en collections = Translations$collections$en.internal(_root);
+	late final Translations$selection$en selection = Translations$selection$en.internal(_root);
 	late final Translations$playlists$en playlists = Translations$playlists$en.internal(_root);
 	late final Translations$music$en music = Translations$music$en.internal(_root);
 	late final Translations$watchTogether$en watchTogether = Translations$watchTogether$en.internal(_root);
@@ -5011,6 +5012,42 @@ class Translations$collections$en {
 
 	/// en: 'Search collections...'
 	String get searchCollections => 'Search collections...';
+}
+
+// Path: selection
+class Translations$selection$en {
+	Translations$selection$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Select'
+	String get select => 'Select';
+
+	/// en: '${count} selected'
+	String count({required Object count}) => '${count} selected';
+
+	/// en: 'Right-click one to add them all'
+	String get hintPointer => 'Right-click one to add them all';
+
+	/// en: 'Hold one to add them all'
+	String get hintTouch => 'Hold one to add them all';
+
+	/// en: 'Add to playlist...'
+	String get addToPlaylist => 'Add to playlist...';
+
+	/// en: 'Add to collection...'
+	String get addToCollection => 'Add to collection...';
+
+	/// en: 'Clear selection'
+	String get clear => 'Clear selection';
+
+	/// en: 'Select titles from one server at a time'
+	String get oneServer => 'Select titles from one server at a time';
+
+	/// en: 'A collection holds one kind of title from one library'
+	String get oneKind => 'A collection holds one kind of title from one library';
 }
 
 // Path: playlists
@@ -11206,6 +11243,15 @@ extension on Translations {
 			'collections.removeFromCollectionFailed' => 'Failed to remove from collection',
 			'collections.removeFromCollectionError' => ({required Object error}) => 'Error removing from collection: ${error}',
 			'collections.searchCollections' => 'Search collections...',
+			'selection.select' => 'Select',
+			'selection.count' => ({required Object count}) => '${count} selected',
+			'selection.hintPointer' => 'Right-click one to add them all',
+			'selection.hintTouch' => 'Hold one to add them all',
+			'selection.addToPlaylist' => 'Add to playlist...',
+			'selection.addToCollection' => 'Add to collection...',
+			'selection.clear' => 'Clear selection',
+			'selection.oneServer' => 'Select titles from one server at a time',
+			'selection.oneKind' => 'A collection holds one kind of title from one library',
 			'playlists.title' => 'Playlists',
 			'playlists.playlist' => 'Playlist',
 			'playlists.noPlaylists' => 'No playlists found',
@@ -11411,6 +11457,8 @@ extension on Translations {
 			'downloads.title' => 'Downloads',
 			'downloads.manage' => 'Manage',
 			'downloads.tvShows' => 'TV Shows',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.movies' => 'Movies',
 			'downloads.music' => 'Music',
 			'downloads.tracksQueued' => ({required Object count}) => '${count} tracks queued for download',
@@ -11420,8 +11468,6 @@ extension on Translations {
 			'downloads.deleteDownload' => 'Delete download',
 			'downloads.retryDownload' => 'Retry download',
 			'downloads.downloadQueued' => 'Download queued',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.downloadResumed' => 'Download resumed',
 			'downloads.serverErrorBitrate' => 'Server error: file may exceed the remote bitrate limit',
 			'downloads.storageFull' => 'Downloads stopped to protect available storage. Free some space or choose another download location, then retry.',
@@ -11925,6 +11971,8 @@ extension on Translations {
 			'seerr.signInRejected' => 'Sign-in was rejected',
 			'seerr.noSessionCookie' => 'Seerr did not issue a session cookie',
 			'seerr.freshCookieRejected' => 'Seerr rejected the new session cookie',
+			_ => null,
+		} ?? switch (path) {
 			'seerr.noUserInformation' => 'Seerr did not return user information',
 			'seerr.sessionRejectedAfterReauth' => 'The session was rejected after signing in again',
 			'seerr.permissionDenied' => 'Seerr denied this action: your account no longer has the required permission',
@@ -11934,8 +11982,6 @@ extension on Translations {
 			'services.integrations' => 'Integrations',
 			'services.notConnected' => 'Not connected',
 			'services.connectedAs' => ({required Object username}) => 'Connected as @${username}',
-			_ => null,
-		} ?? switch (path) {
 			'services.scrobble' => 'Track progress automatically',
 			'services.scrobbleDescription' => 'Update your list when you finish an episode or movie.',
 			'services.disconnectConfirm' => ({required Object service}) => 'Disconnect ${service}?',

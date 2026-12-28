@@ -30,6 +30,7 @@ import '../utils/download_utils.dart';
 import '../utils/focus_utils.dart';
 import '../utils/global_key_utils.dart';
 import '../providers/download_provider.dart';
+import '../providers/media_selection.dart';
 import '../providers/multi_server_provider.dart';
 import '../providers/offline_mode_provider.dart';
 import '../providers/catalog_sources_provider.dart';
@@ -46,6 +47,7 @@ import '../utils/dialogs.dart';
 import '../utils/downloads_folder_actions.dart';
 import '../services/external_player_service.dart';
 import 'collection_picker_dialog.dart';
+import 'media_selection_region.dart';
 import '../screens/plex_match_screen.dart';
 import '../screens/media_detail_screen.dart';
 import '../screens/metadata_edit_screen.dart';
@@ -259,6 +261,11 @@ class MediaContextMenu extends StatefulWidget {
   /// Extra entries appended after the standard actions.
   final List<MediaMenuExtraEntry> extraEntries;
 
+  /// Whether [child] stands for the title itself, so that it can be picked
+  /// along with others (see [MediaSelection]). A button that only opens the
+  /// menu does not.
+  final bool selectable;
+
   const MediaContextMenu({
     super.key,
     required this.item,
@@ -271,6 +278,7 @@ class MediaContextMenu extends StatefulWidget {
     this.collectionId,
     this.isOffline = false,
     this.extraEntries = const [],
+    this.selectable = false,
   });
 
   @override
@@ -323,6 +331,16 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       }
     }
     _showContextMenu(menuContext);
+  }
+
+  /// The selection this item can be picked into, if there is one. What cannot
+  /// be added to a playlist or collection cannot be picked, and a television
+  /// has nothing to pick with.
+  MediaSelection? get _selection {
+    final item = widget.item;
+    if (!widget.selectable || widget.isOffline || PlatformDetector.isTV()) return null;
+    if (item is! MediaItem || !item.isVideoContent || item.serverId == null) return null;
+    return context.read<MediaSelection?>();
   }
 
   /// Flip the item's watched state without opening the menu.
@@ -421,6 +439,17 @@ class MediaContextMenuState extends State<MediaContextMenu> {
 
     final previousFocus = FocusManager.instance.primaryFocus;
 
+    final selection = _selection;
+    if (selection != null && selection.contains(widget.item as MediaItem)) {
+      try {
+        await _showSelectionMenu(context, selection);
+      } finally {
+        _isContextMenuOpen = false;
+        if (previousFocus != null) FocusUtils.restoreFocusAfterBuild(this, previousFocus);
+      }
+      return;
+    }
+
     final menu = await _resolveMenuContext(context);
     if (!mounted || !context.mounted) {
       // The awaited probe outlived the widget; the try/finally that normally
@@ -489,6 +518,53 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     }
   }
 
+  /// The menu of an item that is one of several picked: what it offers is done
+  /// to all of them.
+  Future<void> _showSelectionMenu(BuildContext context, MediaSelection selection) async {
+    final openedFromKeyboard = _openedFromKeyboard;
+    _openedFromKeyboard = false;
+    final items = selection.items;
+    final backend = items.first.backend;
+    final canManageCollections = backend == MediaBackend.plex || _isAdminFor(context, backend);
+
+    final selected = await showAdaptiveAppMenu<String>(
+      this.context,
+      title: t.selection.count(count: items.length),
+      entries: _menuEntries([
+        _MenuAction(value: 'playlist', icon: Symbols.playlist_add_rounded, label: t.selection.addToPlaylist),
+        if (canManageCollections)
+          _MenuAction(value: 'collection', icon: Symbols.collections_rounded, label: t.selection.addToCollection),
+        _MenuAction(value: 'clear', icon: Symbols.close_rounded, label: t.selection.clear),
+      ]),
+      position: _tapPosition,
+      focusFirstItem: openedFromKeyboard,
+      isScrollControlled: true,
+    );
+    if (!context.mounted) return;
+
+    switch (selected) {
+      case 'playlist':
+        if (await _showAddToPlaylistDialog(context, items)) selection.clear();
+      case 'collection':
+        if (await _showAddToCollectionDialog(context, items)) selection.clear();
+      case 'clear':
+        selection.clear();
+    }
+  }
+
+  /// Backend-neutral: Plex uses the server-owned flag (folded with the active
+  /// Plex Home profile's admin bit, when applicable); MediaBrowser servers use
+  /// `JellyfinConnection.isAdministrator` captured at sign-in.
+  bool _isAdminFor(BuildContext context, MediaBackend? itemBackend) {
+    final serverId = _itemServerId;
+    final servers = context.read<MultiServerProvider>().serverManager;
+    return isAdminActionAllowedForMediaItem(
+      isOwnerOrAdmin: serverId != null && servers.isOwnerOrAdmin(ServerId(serverId)),
+      itemBackend: itemBackend,
+      activeProfile: context.read<ActiveProfileProvider>().active,
+    );
+  }
+
   /// Resolve everything the entry list depends on. The deletion probe is the
   /// one awaited step, so callers re-check `mounted` on return.
   Future<_MenuContext> _resolveMenuContext(BuildContext context) async {
@@ -500,19 +576,8 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       return _MenuContext.downloadsFolder(mediaItem);
     }
 
-    // Check if user has admin privileges. Backend-neutral: Plex uses the
-    // server-owned flag (folded with the active Plex Home profile's admin
-    // bit, when applicable); MediaBrowser servers use `JellyfinConnection.isAdministrator`
-    // captured at sign-in.
     final multiServerProvider = Provider.of<MultiServerProvider>(context, listen: false);
-    final activeProfile = context.read<ActiveProfileProvider>().active;
-    final isOwnerOrAdmin =
-        _itemServerId != null && multiServerProvider.serverManager.isOwnerOrAdmin(ServerId(_itemServerId!));
-    final isAdmin = isAdminActionAllowedForMediaItem(
-      isOwnerOrAdmin: isOwnerOrAdmin,
-      itemBackend: itemBackend,
-      activeProfile: activeProfile,
-    );
+    final isAdmin = _isAdminFor(context, itemBackend);
 
     // Backend capabilities gate menu items so we don't expose actions the
     // active server cannot perform.
@@ -811,6 +876,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
           icon: menu.watchlistRemoveOffered ? Symbols.bookmark_remove_rounded : Symbols.bookmark_add_rounded,
           label: menu.watchlistRemoveOffered ? t.explore.removeFromWatchlist : t.explore.addToWatchlist,
         ),
+      if (_selection != null) _MenuAction(value: 'select', icon: Symbols.check_box_rounded, label: t.selection.select),
       // Add to... (for episodes, movies, shows, and seasons). Every backend
       // implements the playlist and collection create/add calls; which
       // destinations are offered follows [_MenuContext.canManageCollections].
@@ -993,8 +1059,11 @@ class MediaContextMenuState extends State<MediaContextMenu> {
           openedFromKeyboard: openedFromKeyboard,
         );
         break;
+      case 'select':
+        toggleSelected(context, mediaItem);
+
       case 'add_to':
-        await _showAddToSubmenu(context, offerCollections: menu.canManageCollections);
+        await _showAddToSubmenu(context, mediaItem, offerCollections: menu.canManageCollections);
         break;
       case 'delete_media':
         await _handleDeleteMediaItem(context, mediaItem.kind);
@@ -1458,9 +1527,9 @@ class MediaContextMenuState extends State<MediaContextMenu> {
 
   /// Show submenu for Add to... (Playlist or Collection). Without collection
   /// rights the only destination is a playlist, so its picker opens directly.
-  Future<void> _showAddToSubmenu(BuildContext context, {required bool offerCollections}) async {
+  Future<void> _showAddToSubmenu(BuildContext context, MediaItem item, {required bool offerCollections}) async {
     if (!offerCollections) {
-      await _showAddToPlaylistDialog(context);
+      await _showAddToPlaylistDialog(context, [item]);
       return;
     }
     final selected = await showOptionPickerDialog<String>(
@@ -1473,36 +1542,35 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     );
 
     if (selected == 'playlist' && context.mounted) {
-      await _showAddToPlaylistDialog(context);
+      await _showAddToPlaylistDialog(context, [item]);
     } else if (selected == 'collection' && context.mounted) {
-      await _showAddToCollectionDialog(context);
+      await _showAddToCollectionDialog(context, [item]);
     }
   }
 
-  Future<void> _showAddToPlaylistDialog(BuildContext context) async {
+  /// Returns whether [items] were added.
+  Future<bool> _showAddToPlaylistDialog(BuildContext context, List<MediaItem> items) async {
     final client = _getMediaClientForItem();
 
     try {
-      final item = _mediaItem!;
-
       final result = await showScopedDialog<String>(
         context: context,
         builder: (context) => PlaylistSelectionDialog(client: client),
       );
 
-      if (result == null || !context.mounted) return;
+      if (result == null || !context.mounted) return false;
 
-      await _addItemToContainer<MediaPlaylist>(
+      return await _addItemsToContainer<MediaPlaylist>(
         context,
         kind: 'playlist',
-        item: item,
+        items: items,
         client: client,
         result: result,
         createPrompt: (title: t.playlists.create, label: t.playlists.playlistName, hint: t.playlists.enterPlaylistName),
-        create: (name) => client.createPlaylist(title: name, items: [item]),
+        create: (name) => client.createPlaylist(title: name, items: items),
         createdLog: (playlist) => 'Successfully created playlist: ${playlist.title}',
         eagerSyncId: (_) => null,
-        add: () => client.addToPlaylist(playlistId: result, items: [item]),
+        add: () => client.addToPlaylist(playlistId: result, items: items),
         messages: (
           created: t.playlists.created,
           createError: t.playlists.errorCreating,
@@ -1516,14 +1584,16 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       if (context.mounted) {
         showErrorSnackBar(context, '${t.playlists.errorLoading}: ${localizedErrorReason(e)}');
       }
+      return false;
     }
   }
 
-  Future<void> _showAddToCollectionDialog(BuildContext context) async {
+  /// Returns whether [items] were added.
+  Future<bool> _showAddToCollectionDialog(BuildContext context, List<MediaItem> items) async {
     final client = _getMediaClientForItem();
 
     try {
-      final item = _mediaItem!;
+      final item = items.first;
       final itemKind = item.kind;
 
       // Resolve the library/section id from the item itself, falling back to
@@ -1556,22 +1626,28 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         if (context.mounted) {
           showErrorSnackBar(context, t.messages.unableToDetermineLibrarySection);
         }
-        return;
+        return false;
       }
       final resolvedLibraryId = libraryId;
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
+      // A Plex collection belongs to one library and holds one kind of title.
+      final fits = items.every((other) => other.kind == itemKind && (other.libraryId ?? libraryId) == libraryId);
+      if (item.backend == MediaBackend.plex && !fits) {
+        showErrorSnackBar(context, t.selection.oneKind);
+        return false;
+      }
 
       final result = await showScopedDialog<String>(
         context: context,
         builder: (context) => CollectionSelectionDialog(client: client, libraryId: resolvedLibraryId),
       );
 
-      if (result == null || !context.mounted) return;
+      if (result == null || !context.mounted) return false;
 
-      await _addItemToContainer<String>(
+      return await _addItemsToContainer<String>(
         context,
         kind: 'collection',
-        item: item,
+        items: items,
         client: client,
         result: result,
         createPrompt: (
@@ -1580,10 +1656,10 @@ class MediaContextMenuState extends State<MediaContextMenu> {
           hint: t.collections.enterCollectionName,
         ),
         create: (name) =>
-            client.createCollection(libraryId: resolvedLibraryId, title: name, items: [item], itemKind: itemKind),
+            client.createCollection(libraryId: resolvedLibraryId, title: name, items: items, itemKind: itemKind),
         createdLog: (id) => 'Successfully created collection with ID: $id',
         eagerSyncId: (id) => id,
-        add: () => client.addToCollection(collectionId: result, items: [item]),
+        add: () => client.addToCollection(collectionId: result, items: items),
         messages: (
           created: t.collections.created,
           createError: t.collections.errorAddingToCollection,
@@ -1597,6 +1673,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       if (context.mounted) {
         showErrorSnackBar(context, '${t.collections.errorAddingToCollection}: ${localizedErrorReason(e)}');
       }
+      return false;
     }
   }
 
@@ -1605,10 +1682,10 @@ class MediaContextMenuState extends State<MediaContextMenu> {
   /// `_create_new` sentinel to prompt for a name and create one via [create].
   /// [eagerSyncId] maps a freshly created container to the id to eager-sync, or
   /// `null` to skip it.
-  Future<void> _addItemToContainer<T extends Object>(
+  Future<bool> _addItemsToContainer<T extends Object>(
     BuildContext context, {
     required String kind,
-    required MediaItem item,
+    required List<MediaItem> items,
     required MediaServerClient client,
     required String result,
     required ({String title, String label, String hint}) createPrompt,
@@ -1627,12 +1704,12 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         hintText: createPrompt.hint,
       );
 
-      if (name == null || name.isEmpty || !context.mounted) return;
+      if (name == null || name.isEmpty || !context.mounted) return false;
 
-      appLogger.d('Creating $kind "$name" seeded with item ${item.id}');
+      appLogger.d('Creating $kind "$name" with ${items.length} item(s)');
       final created = await create(name);
 
-      if (!context.mounted) return;
+      if (!context.mounted) return created != null;
 
       if (created != null) {
         appLogger.d(createdLog(created));
@@ -1646,11 +1723,12 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         appLogger.e('Failed to create $kind - API returned null');
         showErrorSnackBar(context, messages.createError);
       }
+      return created != null;
     } else {
-      appLogger.d('Adding item ${item.id} to $kind $result');
+      appLogger.d('Adding ${items.length} item(s) to $kind $result');
       final success = await add();
 
-      if (!context.mounted) return;
+      if (!context.mounted) return success;
 
       if (success) {
         appLogger.d('Successfully added item(s) to $kind $result');
@@ -1661,6 +1739,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         appLogger.e('Failed to add item(s) to $kind $result - API returned false');
         showErrorSnackBar(context, messages.addError);
       }
+      return success;
     }
   }
 
@@ -2112,7 +2191,8 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     // GestureDetector wrapping removed — gesture callbacks are now on InkWell
     // directly in the card widgets, saving 1 element level. The context menu
     // is still accessible programmatically via showContextMenu().
-    return widget.child;
+    if (_selection == null) return widget.child;
+    return MediaSelectionRegion(item: widget.item as MediaItem, child: widget.child);
   }
 }
 
