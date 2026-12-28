@@ -2027,6 +2027,8 @@
     "title": "Playlists",
     "playlist": "Playlist",
     "noPlaylists": "No playlists found",
+    "videoTab": "Video",
+    "musicTab": "Music",
     "create": "Create Playlist",
     "playlistName": "Playlist Name",
     "enterPlaylistName": "Enter playlist name",

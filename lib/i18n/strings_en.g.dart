@@ -5067,6 +5067,12 @@ class Translations$playlists$en {
 	/// en: 'No playlists found'
 	String get noPlaylists => 'No playlists found';
 
+	/// en: 'Video'
+	String get videoTab => 'Video';
+
+	/// en: 'Music'
+	String get musicTab => 'Music';
+
 	/// en: 'Create Playlist'
 	String get create => 'Create Playlist';
 
@@ -11255,6 +11261,8 @@ extension on Translations {
 			'playlists.title' => 'Playlists',
 			'playlists.playlist' => 'Playlist',
 			'playlists.noPlaylists' => 'No playlists found',
+			'playlists.videoTab' => 'Video',
+			'playlists.musicTab' => 'Music',
 			'playlists.create' => 'Create Playlist',
 			'playlists.playlistName' => 'Playlist Name',
 			'playlists.enterPlaylistName' => 'Enter playlist name',
@@ -11455,10 +11463,10 @@ extension on Translations {
 			'watchTogether.errors.generic' => 'Something went wrong. Try again.',
 			'watchTogether.untitledEpisode' => ({required Object number}) => 'Episode ${number}',
 			'downloads.title' => 'Downloads',
-			'downloads.manage' => 'Manage',
-			'downloads.tvShows' => 'TV Shows',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.manage' => 'Manage',
+			'downloads.tvShows' => 'TV Shows',
 			'downloads.movies' => 'Movies',
 			'downloads.music' => 'Music',
 			'downloads.tracksQueued' => ({required Object count}) => '${count} tracks queued for download',
@@ -11969,10 +11977,10 @@ extension on Translations {
 			'seerr.noPlexTokenForReauth' => 'No Plex token is available to sign in again',
 			'seerr.noStoredCredentials' => 'No stored credentials are available to sign in again',
 			'seerr.signInRejected' => 'Sign-in was rejected',
-			'seerr.noSessionCookie' => 'Seerr did not issue a session cookie',
-			'seerr.freshCookieRejected' => 'Seerr rejected the new session cookie',
 			_ => null,
 		} ?? switch (path) {
+			'seerr.noSessionCookie' => 'Seerr did not issue a session cookie',
+			'seerr.freshCookieRejected' => 'Seerr rejected the new session cookie',
 			'seerr.noUserInformation' => 'Seerr did not return user information',
 			'seerr.sessionRejectedAfterReauth' => 'The session was rejected after signing in again',
 			'seerr.permissionDenied' => 'Seerr denied this action: your account no longer has the required permission',

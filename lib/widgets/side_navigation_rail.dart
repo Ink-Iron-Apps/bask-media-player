@@ -470,6 +470,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
   static const _kExplore = 'explore';
   static const _kNowPlaying = 'nowPlaying';
   static const _kLibraries = 'libraries';
+  static const _kPlaylists = 'playlists';
   static const _kSearch = 'search';
   static const _kDownloads = 'downloads';
   static const _kSettings = 'settings';
@@ -637,6 +638,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           }
         }
         return _kLibraries;
+      case NavigationTabId.playlists:
+        return _kPlaylists;
       case NavigationTabId.search:
         return _kSearch;
       case NavigationTabId.downloads:
@@ -682,6 +685,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       _kHome,
       if (hasNowPlaying) _kNowPlaying,
       _kLibraries,
+      _kPlaylists,
       if (hasExplore) _kExplore,
       _kSearch,
       if (_showDownloads) _kDownloads,
@@ -776,6 +780,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             if (_hiddenLibrariesExpanded) ..._focusKeysForLibraryRows(hiddenRows),
           ],
         ],
+        _kPlaylists,
         if (hasLiveTv) 'liveTv',
         if (hasExplore) _kExplore,
         _kSearch,
@@ -1038,6 +1043,16 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                                         hiddenRows,
                                         hiddenLibraries.length,
                                         t,
+                                        isCollapsed: isCollapsed,
+                                      ),
+                                      const SizedBox(height: _itemGap),
+                                      _buildNavItem(
+                                        icon: Symbols.playlist_play_rounded,
+                                        selectedIcon: Symbols.playlist_play_rounded,
+                                        label: Translations.of(context).playlists.title,
+                                        isSelected: widget.selectedTab == NavigationTabId.playlists,
+                                        onTap: () => widget.onDestinationSelected(NavigationTabId.playlists),
+                                        focusNode: _focusTracker.get(_kPlaylists),
                                         isCollapsed: isCollapsed,
                                       ),
                                       const SizedBox(height: _itemGap),
