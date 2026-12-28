@@ -73,6 +73,14 @@ void main() {
       expect(ids.indexOf(NavigationTabId.explore), ids.indexOf(NavigationTabId.search) - 1);
     });
 
+    test('Playlists follows the libraries, and needs a server', () {
+      final online = NavigationTab.getVisibleTabs(isOffline: false).map((tab) => tab.id).toList();
+      expect(online.indexOf(NavigationTabId.playlists), online.indexOf(NavigationTabId.libraries) + 1);
+
+      final offline = NavigationTab.getVisibleTabs(isOffline: true).map((tab) => tab.id);
+      expect(offline, isNot(contains(NavigationTabId.playlists)));
+    });
+
     test('Explore is online-only', () {
       final offline = NavigationTab.getVisibleTabs(isOffline: true, hasExplore: true);
       expect(offline.map((tab) => tab.id), isNot(contains(NavigationTabId.explore)));

@@ -149,6 +149,8 @@ class _EpisodeCardState extends State<EpisodeCard> with ContextMenuTapMixin<Epis
             item: episode,
             onRefresh: widget.onRefresh,
             onListRefresh: widget.onListRefresh,
+            isOffline: widget.isOffline,
+            selectable: true,
             child: InkWell(
               key: Key(episode.id),
               mouseCursor: SystemMouseCursors.click,

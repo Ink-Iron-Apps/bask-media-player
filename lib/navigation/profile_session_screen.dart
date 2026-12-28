@@ -19,6 +19,7 @@ import '../providers/discover_provider.dart';
 import '../providers/explore_provider.dart';
 import '../providers/hidden_libraries_provider.dart';
 import '../providers/libraries_provider.dart';
+import '../providers/media_selection.dart';
 import '../providers/multi_server_provider.dart';
 import '../providers/playback_state_provider.dart';
 import '../providers/seerr_account_provider.dart';
@@ -41,8 +42,10 @@ import '../services/settings_service.dart';
 import '../services/storage_service.dart';
 import '../services/system_shelf_service.dart';
 import '../utils/app_logger.dart';
+import '../utils/platform_detector.dart';
 import '../watch_together/providers/watch_together_provider.dart';
 import '../watch_together/watch_together.dart' show WatchNoticeListener;
+import '../widgets/media_selection_bar.dart';
 import '../widgets/music/mini_player.dart';
 import '../widgets/video_mini_player_overlay.dart';
 import '../widgets/agent_control_scope.dart';
@@ -288,6 +291,7 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                 },
               ),
               ChangeNotifierProvider(create: (context) => PlaybackStateProvider()),
+              ChangeNotifierProvider(create: (context) => MediaSelection()),
               // Profile-session scope so a profile switch tears the music
               // session down (dispose stops playback + releases the audio
               // core).
@@ -405,6 +409,7 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> {
     profileNavigationRegistry.detachMainScaffoldMessenger(_mainScaffoldMessengerKey);
     _miniPlayerInsets.dispose();
     _musicRouteObserver.suppress.dispose();
+    _musicRouteObserver.popupOpen.dispose();
     super.dispose();
   }
 
@@ -459,6 +464,7 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> {
                   // navigator so it survives every content route, inside the
                   // profile scope so it dies with the session.
                   const Positioned.fill(child: VideoMiniPlayerOverlay()),
+                  if (!PlatformDetector.isTV()) const Positioned.fill(child: MediaSelectionBar()),
                 ],
               ),
             ),

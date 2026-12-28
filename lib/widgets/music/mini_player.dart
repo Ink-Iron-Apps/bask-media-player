@@ -34,6 +34,9 @@ class MusicUiRouteObserver extends NavigatorObserver {
   /// True while the mini-player should stay hidden for route reasons.
   final ValueNotifier<bool> suppress = ValueNotifier<bool>(false);
 
+  /// True while a dialog or menu is open over the screen.
+  final ValueNotifier<bool> popupOpen = ValueNotifier<bool>(false);
+
   final List<Route<dynamic>> _stack = [];
 
   static bool _isSuppressingRoute(Route<dynamic> route) {
@@ -50,6 +53,7 @@ class MusicUiRouteObserver extends NavigatorObserver {
       break;
     }
     suppress.value = suppressing;
+    popupOpen.value = _stack.isNotEmpty && _stack.last is PopupRoute;
   }
 
   @override

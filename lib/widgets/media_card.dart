@@ -562,6 +562,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
       isInContinueWatching: widget.isInContinueWatching,
       collectionId: widget.collectionId,
       isOffline: widget.isOffline,
+      selectable: true,
       child: cardWidget,
     );
   }

@@ -413,6 +413,7 @@ class _FolderTreeItemState extends State<FolderTreeItem> with ContextMenuTapMixi
         item: widget.item,
         onRefresh: widget.onRefresh,
         onListRefresh: widget.onListRefresh,
+        selectable: true,
         child: gesture,
       );
     }

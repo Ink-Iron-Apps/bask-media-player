@@ -2012,10 +2012,23 @@
     "removeFromCollectionError": "Error removing from collection: ${error}",
     "searchCollections": "Search collections..."
   },
+  "selection": {
+    "select": "Select",
+    "count": "${count} selected",
+    "hintPointer": "Right-click one to add them all",
+    "hintTouch": "Hold one to add them all",
+    "addToPlaylist": "Add to playlist...",
+    "addToCollection": "Add to collection...",
+    "clear": "Clear selection",
+    "oneServer": "Select titles from one server at a time",
+    "oneKind": "A collection holds one kind of title from one library"
+  },
   "playlists": {
     "title": "Playlists",
     "playlist": "Playlist",
     "noPlaylists": "No playlists found",
+    "videoTab": "Video",
+    "musicTab": "Music",
     "create": "Create Playlist",
     "playlistName": "Playlist Name",
     "enterPlaylistName": "Enter playlist name",

@@ -6,7 +6,7 @@ import '../i18n/strings.g.dart';
 import '../utils/platform_detector.dart';
 
 /// Navigation tab identifiers
-enum NavigationTabId { discover, explore, libraries, liveTv, search, downloads, settings }
+enum NavigationTabId { discover, explore, libraries, playlists, liveTv, search, downloads, settings }
 
 /// Represents a navigation tab with its configuration
 class NavigationTab {
@@ -83,6 +83,7 @@ class NavigationTab {
 const startupSectionTabs = [
   NavigationTabId.discover,
   NavigationTabId.libraries,
+  NavigationTabId.playlists,
   NavigationTabId.liveTv,
   NavigationTabId.explore,
   NavigationTabId.search,
@@ -92,6 +93,7 @@ const startupSectionTabs = [
 String _getHomeLabel() => t.common.home;
 String _getExploreLabel() => t.navigation.explore;
 String _getLibrariesLabel() => t.navigation.libraries;
+String _getPlaylistsLabel() => t.playlists.title;
 String _getLiveTvLabel() => t.navigation.liveTv;
 String _getSearchLabel() => t.common.search;
 String _getDownloadsLabel() => t.navigation.downloads;
@@ -105,6 +107,12 @@ const allNavigationTabs = [
     onlineOnly: true,
     icon: Symbols.video_library_rounded,
     getLabel: _getLibrariesLabel,
+  ),
+  NavigationTab(
+    id: NavigationTabId.playlists,
+    onlineOnly: true,
+    icon: Symbols.playlist_play_rounded,
+    getLabel: _getPlaylistsLabel,
   ),
   NavigationTab(id: NavigationTabId.liveTv, onlineOnly: true, icon: Symbols.live_tv_rounded, getLabel: _getLiveTvLabel),
   NavigationTab(

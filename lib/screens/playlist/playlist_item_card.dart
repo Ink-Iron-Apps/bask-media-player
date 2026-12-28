@@ -81,6 +81,7 @@ class PlaylistItemCardState extends State<PlaylistItemCard> with ContextMenuTapM
       key: contextMenuKey,
       item: item,
       onRefresh: widget.onRefresh,
+      selectable: true,
       child: Card(
         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         color: cardColor,
