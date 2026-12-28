@@ -7066,6 +7066,45 @@ class Translations$addServer$en {
 	/// en: 'Add connection'
 	String get addConnectionTitle => 'Add connection';
 
+	/// en: 'Sign in with a Bask account'
+	String get baskAccountCard => 'Sign in with a Bask account';
+
+	/// en: 'For a server somebody has invited you to.'
+	String get baskAccountCardSubtitle => 'For a server somebody has invited you to.';
+
+	/// en: 'Connect the servers your Bask account can use. Binds to ${name}.'
+	String baskAccountCardSubtitleScoped({required Object name}) => 'Connect the servers your Bask account can use. Binds to ${name}.';
+
+	/// en: 'Scan this with your phone, or go to ${page} and enter the code.'
+	String baskAccountInstructions({required Object page}) => 'Scan this with your phone, or go to ${page} and enter the code.';
+
+	/// en: 'Approve in browser'
+	String get baskAccountOpenPage => 'Approve in browser';
+
+	/// en: 'Waiting for you to approve the code...'
+	String get baskAccountWaitingForApproval => 'Waiting for you to approve the code...';
+
+	/// en: 'Connecting to your servers...'
+	String get baskAccountConnecting => 'Connecting to your servers...';
+
+	/// en: 'That code has expired. Try again for a new one.'
+	String get baskAccountCodeExpired => 'That code has expired. Try again for a new one.';
+
+	/// en: 'You are signed in, but no server has been shared with this account yet. Open the invitation you were sent, then try again.'
+	String get baskAccountNoServers => 'You are signed in, but no server has been shared with this account yet. Open the invitation you were sent, then try again.';
+
+	/// en: '${server} has not let this account in yet. Ask its owner to allow you.'
+	String baskAccountWaiting({required Object server}) => '${server} has not let this account in yet. Ask its owner to allow you.';
+
+	/// en: 'Could not reach ${server}. It may be turned off.'
+	String baskAccountUnreachable({required Object server}) => 'Could not reach ${server}. It may be turned off.';
+
+	/// en: 'This device was signed out of your Bask account. Sign in again.'
+	String get baskAccountSignedOut => 'This device was signed out of your Bask account. Sign in again.';
+
+	/// en: '${server} is already connected here.'
+	String baskAccountAlreadyAdded({required Object server}) => '${server} is already connected here.';
+
 	/// en: 'Add Bask Media Server'
 	String get addDirectServerTitle => 'Add Bask Media Server';
 
@@ -12044,6 +12083,19 @@ extension on Translations {
 			'addServer.failedToRegisterAccount' => ({required Object error}) => 'Failed to register account: ${error}',
 			'addServer.enterMediaBrowserUrlError' => ({required Object product}) => 'Enter your ${product} server URL',
 			'addServer.addConnectionTitle' => 'Add connection',
+			'addServer.baskAccountCard' => 'Sign in with a Bask account',
+			'addServer.baskAccountCardSubtitle' => 'For a server somebody has invited you to.',
+			'addServer.baskAccountCardSubtitleScoped' => ({required Object name}) => 'Connect the servers your Bask account can use. Binds to ${name}.',
+			'addServer.baskAccountInstructions' => ({required Object page}) => 'Scan this with your phone, or go to ${page} and enter the code.',
+			'addServer.baskAccountOpenPage' => 'Approve in browser',
+			'addServer.baskAccountWaitingForApproval' => 'Waiting for you to approve the code...',
+			'addServer.baskAccountConnecting' => 'Connecting to your servers...',
+			'addServer.baskAccountCodeExpired' => 'That code has expired. Try again for a new one.',
+			'addServer.baskAccountNoServers' => 'You are signed in, but no server has been shared with this account yet. Open the invitation you were sent, then try again.',
+			'addServer.baskAccountWaiting' => ({required Object server}) => '${server} has not let this account in yet. Ask its owner to allow you.',
+			'addServer.baskAccountUnreachable' => ({required Object server}) => 'Could not reach ${server}. It may be turned off.',
+			'addServer.baskAccountSignedOut' => 'This device was signed out of your Bask account. Sign in again.',
+			'addServer.baskAccountAlreadyAdded' => ({required Object server}) => '${server} is already connected here.',
 			'addServer.addDirectServerTitle' => 'Add Bask Media Server',
 			'addServer.connectToDirectServerCard' => 'Connect to Bask Media Server',
 			'addServer.connectToDirectServerCardSubtitle' => 'Enter the server\'s address and a token.',

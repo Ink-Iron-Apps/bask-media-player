@@ -20,6 +20,8 @@ import 'package:bask/profiles/profile_connection.dart';
 import 'package:bask/profiles/profile_connection_registry.dart';
 import 'package:bask/profiles/profile_registry.dart';
 import 'package:bask/providers/multi_server_provider.dart';
+import 'package:bask/connection/bask_server_setup.dart';
+import 'package:bask/services/bask_account_service.dart';
 import 'package:bask/services/multi_server_manager.dart';
 import 'package:bask/services/plex_api_cache.dart';
 import 'package:bask/services/plex_auth_service.dart';
@@ -123,6 +125,89 @@ void main() {
     expect(activeProfile.lastBindingSucceeded, isTrue);
     expect(binder.debugLastBoundProfileId, profile.id);
     expect(multiServerProvider.serverIds, isEmpty);
+  });
+
+  group('a server reached through a Bask account', () {
+    late _RenewableManager renewable;
+    late List<String> addresses;
+    late int sessions;
+    const session = (token: 'old', machineIdentifier: 'bms-1', name: 'House', address: 'https://one.example');
+
+    Future<PlexAccountConnection> bindWith({required Set<String> accepted}) async {
+      DeviceIdentityService.debugOverride(const DeviceIdentity(platform: 'Linux', isTv: false));
+      addTearDown(() => DeviceIdentityService.debugOverride(null));
+      sessions = 0;
+      renewable = _RenewableManager(accepted);
+      manager.dispose();
+      manager = renewable;
+      multiServerProvider.dispose();
+      multiServerProvider = testMultiServerProvider(manager);
+      binder.dispose();
+      binder = ActiveProfileBinder(
+        activeProfile: activeProfile,
+        connections: connections,
+        profileConnections: profileConnections,
+        serverManager: manager,
+        multiServerProvider: multiServerProvider,
+        pinPrompt: (_, {String? errorMessage}) async => null,
+        baskAccounts: BaskAccountService(
+          origin: 'https://account.example',
+          httpClientFactory: () => MockClient((request) async {
+            http.Response json(Object body) =>
+                http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+            if (request.url.path == '/me/servers') {
+              return json({
+                'servers': [
+                  {'id': 'srv', 'name': 'House', 'addresses': addresses},
+                ],
+              });
+            }
+            if (request.url.path == '/servers/srv/assertion') return json({'assertion': 'assertion-token'});
+            sessions++;
+            return json({'token': 'new', 'machineIdentifier': 'bms-1', 'name': 'House'});
+          }),
+        ),
+      );
+      final connection = BaskServerSetup.fromAccount(
+        account: (token: 'account-token', accountId: 'acc', label: 'Rae'),
+        server: (id: 'srv', name: 'House', addresses: const []),
+        session: session,
+        clientIdentifier: 'device',
+      );
+      final profile = await createActiveLocalProfile('local-rae');
+      await connections.upsert(connection);
+      await profileConnections.upsert(
+        ProfileConnection(
+          profileId: profile.id,
+          connectionId: connection.id,
+          userToken: 'old',
+          userIdentifier: 'bms-1',
+        ),
+      );
+      await binder.rebindActive();
+      return (await connections.getPlexAccount(connection.id))!;
+    }
+
+    test('gets a new token by itself when the old one is refused', () async {
+      addresses = ['https://one.example'];
+      final stored = await bindWith(accepted: {'new'});
+
+      expect(renewable.tried, ['old', 'new']);
+      expect(activeProfile.lastBindingSucceeded, isTrue);
+      expect(stored.accountToken, 'new');
+      expect((await profileConnections.listForProfile('local-rae')).single.userToken, 'new');
+    });
+
+    test('learns where the server moved to without a new token', () async {
+      addresses = ['https://moved.example'];
+      final connection = await bindWith(accepted: {'old'});
+      await pumpUntil(() async {
+        final row = await connections.getPlexAccount(connection.id);
+        return row!.servers.single.connections.any((c) => c.uri.startsWith('https://moved.example'));
+      });
+      expect(sessions, 0);
+      expect((await connections.getPlexAccount(connection.id))!.accountToken, 'old');
+    });
   });
 
   test('started binder does not loop forever after empty local bind', () async {
@@ -1697,6 +1782,31 @@ JellyfinConnection _jellyfinConnection2() {
     deviceId: 'device',
     createdAt: DateTime(2026, 1, 2),
   );
+}
+
+/// Connects a server only with one of the tokens it is told to accept, and
+/// records a refusal otherwise, as the real manager does.
+class _RenewableManager extends MultiServerManager {
+  _RenewableManager(this.accepted);
+
+  final Set<String> accepted;
+  final List<String> tried = [];
+
+  @override
+  Future<Set<String>> refreshTokensForProfile(
+    PlexAccountConnection connection, {
+    required String profileId,
+    Duration timeout = MediaServerTimeouts.perServerConnect,
+  }) async {
+    final server = connection.servers.single;
+    tried.add(server.accessToken);
+    if (!accepted.contains(server.accessToken)) {
+      debugMarkAuthErrorForTesting(ServerId(server.clientIdentifier));
+      return const {};
+    }
+    updateServerStatus(ServerId(server.clientIdentifier), true);
+    return {server.clientIdentifier};
+  }
 }
 
 class _GatedJellyfinManager extends MultiServerManager {

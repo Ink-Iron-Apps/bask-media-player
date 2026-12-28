@@ -79,6 +79,13 @@ class PlexAccountConnection extends Connection {
   /// caller that would call plex.tv checks this first.
   final bool direct;
 
+  /// The Bask account this [direct] server was reached through, when it was.
+  ///
+  /// It holds what adding a server by hand cannot: a way to find the server's
+  /// current addresses and to get a new token when the old one stops working,
+  /// without asking the viewer.
+  final BaskAccountLink? baskAccount;
+
   PlexAccountConnection({
     required this.id,
     required this.accountToken,
@@ -87,6 +94,7 @@ class PlexAccountConnection extends Connection {
     this.activeProfile,
     this.servers = const [],
     this.direct = false,
+    this.baskAccount,
     required this.createdAt,
     this.lastAuthenticatedAt,
   });
@@ -130,6 +138,7 @@ class PlexAccountConnection extends Connection {
       activeProfile: clearActiveProfile ? null : (activeProfile ?? this.activeProfile),
       servers: servers ?? this.servers,
       direct: direct ?? this.direct,
+      baskAccount: baskAccount,
       createdAt: createdAt ?? this.createdAt,
       lastAuthenticatedAt: lastAuthenticatedAt ?? this.lastAuthenticatedAt,
     );
@@ -144,6 +153,7 @@ class PlexAccountConnection extends Connection {
       'activeProfile': activeProfile?.toJson(),
       'servers': servers.map((s) => s.toJson()).toList(),
       'direct': direct,
+      if (baskAccount case final link?) ...{'baskAccountToken': link.token, 'baskAccountServerId': link.serverId},
     };
   }
 
@@ -169,11 +179,19 @@ class PlexAccountConnection extends Connection {
       // Absent in every row written before direct connections existed, and
       // those are all plex.tv accounts.
       direct: json['direct'] == true,
+      baskAccount: switch ((json['baskAccountToken'], json['baskAccountServerId'])) {
+        (final String token, final String serverId) when token.isNotEmpty => (token: token, serverId: serverId),
+        _ => null,
+      },
       createdAt: createdAt,
       lastAuthenticatedAt: lastAuthenticatedAt,
     );
   }
 }
+
+/// This device's sign-in at the Bask account service, and the id that service
+/// knows the server by.
+typedef BaskAccountLink = ({String token, String serverId});
 
 extension PlexAccountConnections on Iterable<Connection> {
   /// The Plex accounts with a plex.tv account behind them.

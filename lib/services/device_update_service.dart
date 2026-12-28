@@ -248,7 +248,7 @@ class DeviceUpdateService with WidgetsBindingObserver {
     final identity = await DeviceIdentityService.resolve();
     return (
       id: await (await StorageService.getInstance()).getOrCreateClientIdentifier(),
-      name: identity.deviceName ?? identity.deviceModel ?? identity.platform,
+      name: identity.displayName,
       platform: identity.isTv ? '${identity.platform} TV' : identity.platform,
       version: version,
     );
