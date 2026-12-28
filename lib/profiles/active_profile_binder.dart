@@ -3,13 +3,16 @@ import '../media/ids.dart';
 
 import 'package:flutter/foundation.dart';
 
+import '../connection/bask_server_setup.dart';
 import '../connection/connection.dart';
 import '../connection/connection_registry.dart';
 import '../exceptions/media_server_exceptions.dart';
 import '../providers/multi_server_provider.dart';
+import '../services/bask_account_service.dart';
 import '../services/multi_server_manager.dart';
 import '../services/plex_auth_service.dart';
 import '../utils/app_logger.dart';
+import '../utils/device_identity.dart';
 import 'active_profile_provider.dart';
 import 'plex_home_switch.dart';
 import 'profile.dart';
@@ -91,7 +94,8 @@ class ActiveProfileBinder {
     required this.pinPrompt,
     this.shouldDeferInitialBind,
     this._plexAuth,
-  }) {
+    BaskAccountService? baskAccounts,
+  }) : _baskAccounts = baskAccounts ?? BaskAccountService() {
     serverManager.plexServerListRefresher = _refreshPlexServerList;
   }
 
@@ -104,6 +108,7 @@ class ActiveProfileBinder {
   final ShouldDeferInitialBind? shouldDeferInitialBind;
 
   PlexAuthService? _plexAuth;
+  final BaskAccountService _baskAccounts;
 
   bool _started = false;
   bool _isSwitching = false;
@@ -712,17 +717,99 @@ class ActiveProfileBinder {
     required int generation,
   }) async {
     final token = pc.hasToken ? pc.userToken! : conn.accountToken;
-    if (token.isEmpty) {
+    if (token.isEmpty && conn.baskAccount == null) {
       // There is no `/switch` to mint a replacement: a direct row without a
       // token has to be added again, which is the user's move, not ours.
       appLogger.w('ActiveProfileBinder: ${profile.displayName} has no token for direct server ${conn.id}');
       return const _ProfileBindResult.empty();
     }
     if (!_isCurrentBind(profile.id, generation)) return const _ProfileBindResult.empty();
-    final result = await _connectFromServers(conn, token, conn.servers, profile.displayName, profileId: profile.id);
+    var result = await _connectFromServers(conn, token, conn.servers, profile.displayName, profileId: profile.id);
     if (!_isCurrentBind(profile.id, generation)) return const _ProfileBindResult.empty();
+    if (conn.baskAccount != null) {
+      if (result.visibleServerIds.isEmpty) {
+        final renewed = await _renewBaskAccountServer(conn, token, profileId: profile.id, generation: generation);
+        if (!_isCurrentBind(profile.id, generation)) return const _ProfileBindResult.empty();
+        if (renewed != null) {
+          result = await _connectFromServers(
+            renewed,
+            renewed.accountToken,
+            renewed.servers,
+            profile.displayName,
+            profileId: profile.id,
+          );
+          if (!_isCurrentBind(profile.id, generation)) return const _ProfileBindResult.empty();
+        }
+      } else {
+        // Connected on what was saved. Learn of any new address now, while
+        // there is a working one, so the next move is not a surprise.
+        unawaited(_renewBaskAccountServer(conn, token, profileId: profile.id, generation: generation));
+      }
+    }
     await profileConnections.markUsed(profile.id, conn.id);
     return result;
+  }
+
+  /// Bring a server reached through a Bask account up to date: where it is
+  /// now, and a new token when it refused the one this device held.
+  ///
+  /// Returns the updated connection, or null when nothing changed or nothing
+  /// could be learned. Never throws: the caller already has the answer that
+  /// the saved details gave.
+  Future<PlexAccountConnection?> _renewBaskAccountServer(
+    PlexAccountConnection conn,
+    String token, {
+    required String profileId,
+    required int generation,
+  }) async {
+    final link = conn.baskAccount!;
+    final known = conn.servers.first;
+    try {
+      final listed = await _baskAccounts.servers(link.token);
+      final server = listed.where((candidate) => candidate.id == link.serverId).firstOrNull;
+      if (server == null || server.addresses.isEmpty) return null;
+
+      var current = token;
+      var addresses = server.addresses;
+      if (token.isEmpty || serverManager.authErrorServerIds.contains(known.clientIdentifier)) {
+        final session = await _baskAccounts.openSession(
+          accountToken: link.token,
+          server: server,
+          deviceName: (await DeviceIdentityService.resolve()).displayName,
+        );
+        // A different server answering at that address is not the one the
+        // viewer's history and downloads belong to.
+        if (session.machineIdentifier != known.clientIdentifier) return null;
+        current = session.token;
+        addresses = [session.address, ...addresses];
+      }
+
+      final updated = conn.copyWith(
+        accountToken: current,
+        servers: [
+          BaskServerSetup.accountServer(
+            name: known.name,
+            machineIdentifier: known.clientIdentifier,
+            token: current,
+            addresses: addresses,
+          ),
+        ],
+      );
+      final moved = !setEquals(
+        updated.servers.first.connections.map((c) => c.uri).toSet(),
+        known.connections.map((c) => c.uri).toSet(),
+      );
+      if (current == token && !moved) return null;
+      if (!_isCurrentBind(profileId, generation)) return null;
+      // Refused when the row changed or was removed meanwhile, so a sign-out
+      // is not undone by an answer that was already on its way.
+      await connections.upsert(updated, expected: conn);
+      if (current != token) await profileConnections.recordToken(profileId, conn.id, current);
+      return updated;
+    } catch (error) {
+      appLogger.w('ActiveProfileBinder: could not refresh ${conn.accountLabel} from its Bask account', error: error);
+      return null;
+    }
   }
 
   Future<PlexHomeSwitchResult?> _mintLocalPlexToken({

@@ -98,6 +98,8 @@ class CredentialVault {
     final token = tokenKey == null ? null : copy[tokenKey];
     if (token is String) copy[tokenKey!] = await protect(token);
     if (kind == 'plex') {
+      final baskToken = copy[_baskAccountTokenKey];
+      if (baskToken is String) copy[_baskAccountTokenKey] = await protect(baskToken);
       copy['servers'] = await _protectPlexServers(copy['servers']);
     }
     return copy;
@@ -119,12 +121,20 @@ class CredentialVault {
       copy[tokenKey!] = revealed ?? '';
     }
     if (kind == 'plex') {
+      final baskToken = copy[_baskAccountTokenKey];
+      if (baskToken is String) {
+        copy[_baskAccountTokenKey] = await reveal(baskToken) ?? '';
+        migrated = migrated || !isProtected(baskToken);
+      }
       final result = await _revealPlexServers(copy['servers']);
       copy['servers'] = result.servers;
       migrated = migrated || result.migrated;
     }
     return (config: copy, migrated: migrated);
   }
+
+  /// A second credential on a server reached through a Bask account.
+  static const _baskAccountTokenKey = 'baskAccountToken';
 
   /// Config key holding the long-lived credential for a `connections.kind`
   /// value. Returning `null` means "nothing to encrypt", so every new kind MUST

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../exceptions/media_server_exceptions.dart';
 import '../i18n/strings.g.dart';
+import '../services/bask_account_service.dart';
 import '../services/plex_auth_service.dart';
 import '../utils/app_logger.dart';
 import '../utils/log_redaction_manager.dart';
@@ -148,6 +149,53 @@ class BaskServerSetup {
       lastAuthenticatedAt: now,
     );
   }
+
+  /// Turn a server a Bask account may use into a connection.
+  ///
+  /// Keyed by account as well as server, so two people sharing this device
+  /// each keep their own token.
+  static PlexAccountConnection fromAccount({
+    required BaskAccountSession account,
+    required BaskAccountServer server,
+    required BaskServerSession session,
+    required String clientIdentifier,
+  }) {
+    final now = DateTime.now();
+    return PlexAccountConnection(
+      id: 'bask.${account.accountId}.${session.machineIdentifier}',
+      accountToken: session.token,
+      clientIdentifier: clientIdentifier,
+      accountLabel: session.name,
+      servers: [
+        accountServer(
+          name: session.name,
+          machineIdentifier: session.machineIdentifier,
+          token: session.token,
+          addresses: [session.address, ...server.addresses],
+        ),
+      ],
+      direct: true,
+      baskAccount: (token: account.token, serverId: server.id),
+      createdAt: now,
+      lastAuthenticatedAt: now,
+    );
+  }
+
+  /// A server at the addresses it published. The caller has already filtered
+  /// them through [BaskAccountService.usableAddresses].
+  static PlexServer accountServer({
+    required String name,
+    required String machineIdentifier,
+    required String token,
+    required List<String> addresses,
+  }) => PlexServer.direct(
+    name: name,
+    clientIdentifier: machineIdentifier,
+    accessToken: token,
+    endpoint: canonicalizeBaseUrl(addresses.first),
+    product: t.addServer.directServerFallbackName,
+    owned: false,
+  )!.withCustomEndpoints([for (final address in addresses.skip(1)) canonicalizeBaseUrl(address)]);
 
   /// Whether the address field holds something this can use. Shared with the
   /// form so what it accepts and what [build] can assemble cannot diverge.

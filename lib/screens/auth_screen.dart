@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:bask/widgets/app_icon.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../connection/connection.dart';
 import '../connection/connection_registry.dart';
@@ -33,6 +35,7 @@ import '../widgets/backend_badge.dart';
 import '../widgets/dialog_action_button.dart';
 import 'auth/plex_pin_auth_flow.dart';
 import 'profile/profile_switch_screen.dart';
+import 'settings/add_bask_account_screen.dart';
 import 'settings/add_jellyfin_screen.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -235,13 +238,15 @@ class _AuthScreenState extends State<AuthScreen> {
     _showDebugTokenDialog();
   }
 
-  Future<void> _connectToMediaBrowser(MediaBrowserDialect dialect) async {
+  Future<void> _connectToMediaBrowser(MediaBrowserDialect dialect) =>
+      _connectThrough((_) => AddJellyfinScreen(dialect: dialect));
+
+  Future<void> _connectToBaskAccount() => _connectThrough((_) => const AddBaskAccountScreen());
+
+  Future<void> _connectThrough(WidgetBuilder screen) async {
     if (!await _prepareDatabaseRecoveryForSignIn()) return;
     if (!mounted) return;
-    final added = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => AddJellyfinScreen(dialect: dialect)),
-    );
+    final added = await Navigator.push<bool>(context, MaterialPageRoute(builder: screen));
     if (!mounted || added != true) return;
     // The connection persisted and the manager registered the client; move
     // straight to the main screen. [MainScreen] reads the active client
@@ -361,6 +366,7 @@ class _AuthScreenState extends State<AuthScreen> {
     void startQrAfterRecovery() => unawaited(_startPlexAfterRecovery(startQr));
     const jellyfinDialect = MediaBrowserDialect.jellyfin;
     const embyDialect = MediaBrowserDialect.emby;
+    void connectToBaskAccount() => unawaited(_connectToBaskAccount());
     void connectToJellyfin() => unawaited(_connectToMediaBrowser(jellyfinDialect));
     void connectToEmby() => unawaited(_connectToMediaBrowser(embyDialect));
     return Column(
@@ -433,6 +439,16 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant)),
           ],
+        ),
+        const SizedBox(height: 12),
+        FocusableButton(
+          onPressed: connectToBaskAccount,
+          child: OutlinedButton.icon(
+            onPressed: connectToBaskAccount,
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+            icon: const AppIcon(Symbols.account_circle_rounded, fill: 1, size: 18),
+            label: Text(t.addServer.baskAccountCard),
+          ),
         ),
         const SizedBox(height: 12),
         FocusableButton(

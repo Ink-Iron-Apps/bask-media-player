@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:bask/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../connection/bask_server_setup.dart';
 import '../../connection/connection.dart';
@@ -11,17 +10,13 @@ import '../../focus/focusable_button.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
-import '../../profiles/active_profile_binder.dart';
-import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
-import '../../profiles/profile_connection.dart';
 import '../../services/storage_service.dart';
 import '../../utils/app_logger.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/loading_indicator_box.dart';
-import '../profile/profile_switch_screen.dart';
 import 'async_form_state_mixin.dart';
-import 'connection_persistence.dart';
+import 'direct_connection_persistence.dart';
 
 /// Add a server that speaks the Plex dialect but is not a Plex account —
 /// Bask Media Server, which issues its own tokens.
@@ -86,67 +81,13 @@ class _AddDirectServerScreenState extends State<AddDirectServerScreen>
     await _persistAndExit(connection);
   }
 
-  /// Provision the connection and its ownership row, then pop.
-  ///
-  /// The profile rules are the MediaBrowser ones, for the same reasons: a
-  /// server binds to one profile, a first run has no profile to bind to yet,
-  /// and an install with several needs the person to say which.
   Future<void> _persistAndExit(PlexAccountConnection connection) async {
-    final activeProvider = context.read<ActiveProfileProvider>();
-    await activeProvider.initialize();
+    final saved = await persistDirectConnections(context, [connection], targetProfile: widget.targetProfile);
     if (!mounted) return;
-
-    final targetProfile = widget.targetProfile;
-    var boundProfile = targetProfile ?? activeProvider.active;
-    if (targetProfile == null && activeProvider.active == null && activeProvider.profiles.isNotEmpty) {
-      await Navigator.of(
-        context,
-        rootNavigator: true,
-      ).push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
-      if (!mounted) return;
-      boundProfile = activeProvider.active;
-    }
-
-    Profile? firstRunProfile;
-    if (targetProfile == null && boundProfile == null && activeProvider.profiles.isEmpty) {
-      final now = DateTime.now();
-      firstRunProfile = Profile.local(
-        id: 'local-${const Uuid().v4()}',
-        displayName: connection.accountLabel,
-        sortOrder: now.millisecondsSinceEpoch,
-        createdAt: now,
-      );
-      boundProfile = firstRunProfile;
-    }
-
-    final bindProfile = boundProfile;
-    if (bindProfile == null) {
+    if (!saved) {
       setErrorText(t.messages.noProfilesAvailable);
       return;
     }
-
-    await persistAndBindConnection(
-      context: context,
-      connection: connection,
-      bindToProfile: ProfileConnection(
-        profileId: bindProfile.id,
-        connectionId: connection.id,
-        // The server's own token is the credential, and there is no plex.tv
-        // `/switch` that could mint a replacement, so it is stored here rather
-        // than left as the lazy-fetch sentinel a Plex account uses.
-        userToken: connection.accountToken,
-        userIdentifier: connection.servers.first.clientIdentifier,
-        tokenAcquiredAt: DateTime.now(),
-      ),
-      firstRunProfile: firstRunProfile,
-    );
-
-    final boundToActive = bindProfile.id == activeProvider.activeId;
-    if (!mounted) return;
-    if (boundToActive) {
-      await context.read<ActiveProfileBinder>().rebindIfActive(bindProfile.id);
-    }
-    if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 

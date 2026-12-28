@@ -34,6 +34,11 @@ class DeviceIdentity {
 /// Resolves the device identity once per process and memoizes it. Never
 /// throws — platform-channel failures (tests, exotic platforms) degrade to
 /// [Platform.operatingSystem] with null name/model.
+extension DeviceIdentityName on DeviceIdentity {
+  /// What to call this device where a person will read it in a list.
+  String get displayName => deviceName ?? deviceModel ?? platform;
+}
+
 class DeviceIdentityService {
   DeviceIdentityService._();
 

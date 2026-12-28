@@ -384,6 +384,7 @@ class PlexServer {
     required String endpoint,
     String? product,
     String? platform,
+    bool owned = true,
   }) {
     final parsed = _parseCustomEndpoint(endpoint);
     if (parsed == null) return null;
@@ -403,8 +404,9 @@ class PlexServer {
         ),
       ],
       // Its own server, with its own tokens: there is no "shared with me" for
-      // a server the user holds the address and the token for.
-      owned: true,
+      // a server the user holds the address and the token for. A server
+      // reached through a Bask account is somebody else's, and says so.
+      owned: owned,
       product: product,
       platform: platform,
       lastSeenAt: DateTime.now(),
