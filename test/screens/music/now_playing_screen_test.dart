@@ -105,6 +105,17 @@ class _FakeMusicService extends StubMusicPlaybackService {
   @override
   MusicPlayContext get playContext => context;
 
+  double _speed = 1;
+
+  @override
+  double get speed => _speed;
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    _speed = speed;
+    notifyListeners();
+  }
+
   @override
   Future<void> seek(Duration position) async {
     seeks.add(position);
@@ -189,6 +200,30 @@ void main() {
       expect(find.text(t.music.playingFrom(title: 'Second Album · 1999')), findsOneWidget);
     });
   }
+
+  testWidgets('a book has thirty-second skips and a speed in place of shuffle, repeat and lyrics', (tester) async {
+    final service = _FakeMusicService(
+      track: _track(id: 'one', title: 'Chapter 1', album: 'Dune', year: 2007),
+      context: const MusicPlayContext(title: 'Dune', kind: MusicPlayContextKind.audiobook),
+    );
+    await pumpNowPlaying(tester, service, isTv: true);
+
+    expect(find.byTooltip(t.common.shuffle), findsNothing);
+    expect(find.byTooltip(t.music.lyrics), findsNothing);
+    // One file, so nothing to step to.
+    expect(find.byTooltip(t.music.nextTrack), findsNothing);
+
+    service.emitPosition(const Duration(seconds: 50));
+    await tester.tap(find.byTooltip(t.audiobooks.forward30));
+    await tester.tap(find.byTooltip(t.audiobooks.back30));
+    await tester.tap(find.byTooltip(t.audiobooks.back30));
+    await tester.tap(find.byTooltip(t.audiobooks.back30));
+    expect(service.seeks, const [Duration(seconds: 80), Duration(seconds: 50), Duration(seconds: 20), Duration.zero]);
+
+    await tester.tap(find.text('1×'));
+    await tester.pump();
+    expect(find.text('1.25×'), findsOneWidget);
+  });
 
   testWidgets('an ended session removes a covered Now Playing without closing the screen above it', (tester) async {
     tester.view.devicePixelRatio = 1;

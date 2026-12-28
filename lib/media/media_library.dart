@@ -33,6 +33,10 @@ class MediaLibrary {
   /// (Plex's "shared with me" surface). Jellyfin returns no such marker.
   final bool isShared;
 
+  /// A library of audiobooks, which the server otherwise presents as music:
+  /// authors for artists, books for albums.
+  final bool isAudiobooks;
+
   final String? serverId;
   final String? serverName;
 
@@ -47,6 +51,7 @@ class MediaLibrary {
     this.createdAt,
     this.hidden = false,
     this.isShared = false,
+    this.isAudiobooks = false,
     this.serverId,
     this.serverName,
   });

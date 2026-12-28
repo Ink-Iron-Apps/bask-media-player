@@ -38,17 +38,29 @@ import 'tabs/library_recommended_tab.dart';
 import 'tabs/library_collections_tab.dart';
 import 'tabs/library_genres_tab.dart';
 import 'tabs/library_playlists_tab.dart';
+import 'tabs/library_books_tab.dart';
 import 'tabs/base_library_tab.dart';
 
-enum LibraryTabType { recommended, browse, collections, playlists, genres }
+enum LibraryTabType { recommended, browse, collections, playlists, genres, books }
+
+/// The tabs of a library with every one but Books, which only a library of
+/// audiobooks has.
+const _usualTabs = [
+  LibraryTabType.recommended,
+  LibraryTabType.browse,
+  LibraryTabType.collections,
+  LibraryTabType.playlists,
+  LibraryTabType.genres,
+];
 
 List<LibraryTabType> visibleLibraryTabs(MediaLibrary library) {
+  if (library.isAudiobooks) return [LibraryTabType.books, LibraryTabType.browse];
   if (library.isShared) return [LibraryTabType.browse, LibraryTabType.playlists];
   // Genres filter the library's own type; only movie and show libraries
   // browse a type both backends tag with genres.
   final hasGenres = library.kind == MediaKind.movie || library.kind == MediaKind.show;
   return [
-    for (final tab in LibraryTabType.values)
+    for (final tab in _usualTabs)
       if (tab != LibraryTabType.genres || hasGenres) tab,
   ];
 }
@@ -81,6 +93,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   final _collectionsTabKey = GlobalKey();
   final _genresTabKey = GlobalKey();
   final _playlistsTabKey = GlobalKey();
+  final _booksTabKey = GlobalKey();
 
   String? _selectedLibraryGlobalKey;
 
@@ -99,10 +112,10 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   final _libraryDropdownKey = GlobalKey<AppMenuButtonState<String>>();
   final _toolbarMenuKey = GlobalKey<AppMenuButtonState<_LibrariesToolbarAction>>();
 
-  List<LibraryTabType> _visibleTabs = LibraryTabType.values;
+  List<LibraryTabType> _visibleTabs = _usualTabs;
   List<FocusNode> _tabFocusNodes = List.generate(
-    LibraryTabType.values.length,
-    (i) => FocusNode(debugLabel: 'tab_chip_${LibraryTabType.values[i].name}'),
+    _usualTabs.length,
+    (i) => FocusNode(debugLabel: 'tab_chip_${_usualTabs[i].name}'),
   );
 
   @override
@@ -334,6 +347,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
       LibraryTabType.collections => _collectionsTabKey.currentState,
       LibraryTabType.genres => _genresTabKey.currentState,
       LibraryTabType.playlists => _playlistsTabKey.currentState,
+      LibraryTabType.books => _booksTabKey.currentState,
     };
   }
 
@@ -439,6 +453,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     LibraryTabType.collections => t.libraries.tabs.collections,
     LibraryTabType.genres => t.libraries.tabs.genres,
     LibraryTabType.playlists => t.libraries.tabs.playlists,
+    LibraryTabType.books => t.libraries.tabs.books,
   };
 
   Widget _buildTabContent(
@@ -485,6 +500,14 @@ class _LibrariesScreenState extends State<LibrariesScreen>
         onDataLoaded: () => _handleTabDataLoaded(tabIndex),
         onBack: focusTabBar,
         onGenreSelected: (genre) => unawaited(_openGenre(library, genre, canGroupByFolders: canGroupByFolders)),
+      ),
+      LibraryTabType.books => LibraryBooksTab(
+        key: _booksTabKey,
+        library: library,
+        isActive: isActive,
+        suppressAutoFocus: suppressAutoFocus,
+        onDataLoaded: () => _handleTabDataLoaded(tabIndex),
+        onBack: focusTabBar,
       ),
       LibraryTabType.playlists => LibraryPlaylistsTab(
         key: _playlistsTabKey,

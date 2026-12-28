@@ -379,6 +379,11 @@ class PlexLibraryDto {
   final int? createdAt;
   @JsonKey(fromJson: flexibleInt)
   final int? hidden;
+
+  /// Set by Bask Media Server on a library of audiobooks, which is otherwise
+  /// a music library.
+  @JsonKey(defaultValue: false)
+  final bool baskBooks;
   @JsonKey(includeFromJson: false)
   final String? serverId;
   @JsonKey(includeFromJson: false)
@@ -398,6 +403,7 @@ class PlexLibraryDto {
     this.updatedAt,
     this.createdAt,
     this.hidden,
+    this.baskBooks = false,
     this.serverId,
     this.serverName,
     this.isShared = false,
@@ -418,6 +424,7 @@ class PlexLibraryDto {
       updatedAt: updatedAt,
       createdAt: createdAt,
       hidden: hidden,
+      baskBooks: baskBooks,
       serverId: serverId ?? this.serverId,
       serverName: serverName ?? this.serverName,
       isShared: isShared ?? this.isShared,
@@ -1271,6 +1278,7 @@ class PlexMappers {
       updatedAt: dto.updatedAt,
       createdAt: dto.createdAt,
       hidden: dto.hidden == 1,
+      isAudiobooks: dto.baskBooks,
       isShared: dto.isShared,
       serverId: dto.serverId,
       serverName: dto.serverName,

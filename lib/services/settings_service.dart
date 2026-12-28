@@ -996,6 +996,7 @@ class SettingsService extends BaseSharedPreferencesService {
   /// [volume] so desktop music listening levels don't drag video loudness
   /// around.
   static const musicVolume = DoublePref('music_volume', defaultValue: 100.0);
+  static const audiobookSpeed = DoublePref('audiobook_speed', defaultValue: 1.0);
 
   /// Restore the last music session parked-paused on launch (#2148).
   static const resumeMusicOnLaunch = BoolPref('resume_music_on_launch', defaultValue: true);
@@ -1850,6 +1851,7 @@ class SettingsService extends BaseSharedPreferencesService {
     disableDolbyVision,
     hdrSdrConversion,
     musicVolume,
+    audiobookSpeed,
     resumeMusicOnLaunch,
     autoPlayNextEpisode,
     playNextCountdown,

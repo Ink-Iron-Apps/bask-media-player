@@ -13,7 +13,7 @@ enum MusicPlaybackStatus { idle, loading, playing, paused, error }
 /// What kind of container playback was started from. The player keeps
 /// artist/playlist/mix provenance stable, while album and ad-hoc queues use
 /// the active track's album for the "Playing from …" line.
-enum MusicPlayContextKind { album, artist, playlist, mix, tracks }
+enum MusicPlayContextKind { album, artist, playlist, mix, tracks, audiobook }
 
 /// Outcome of [MusicPlaybackService.playInstantMix]. Fetch failures throw
 /// instead of surfacing here; [superseded] means a newer play request claimed
@@ -122,6 +122,11 @@ abstract class MusicPlaybackService extends ChangeNotifier {
   double get volume;
   ValueListenable<double> get volumeListenable;
   Future<void> setVolume(double volume, {bool persist = true});
+
+  /// How fast an audiobook is read. Always 1 for music, which has no such
+  /// control; the last choice comes back with the next book.
+  double get speed => 1;
+  Future<void> setSpeed(double speed) async {}
 
   void setRepeatMode(MusicRepeatMode mode);
   void toggleShuffle();

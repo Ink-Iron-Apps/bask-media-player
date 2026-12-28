@@ -178,6 +178,7 @@ class MusicSessionStore {
     MusicPlayContextKind.playlist => 'playlist',
     MusicPlayContextKind.mix => 'mix',
     MusicPlayContextKind.tracks => 'tracks',
+    MusicPlayContextKind.audiobook => 'audiobook',
   };
 
   static MusicPlayContextKind? _contextKindFromId(String id) => switch (id) {
@@ -186,6 +187,7 @@ class MusicSessionStore {
     'playlist' => MusicPlayContextKind.playlist,
     'mix' => MusicPlayContextKind.mix,
     'tracks' => MusicPlayContextKind.tracks,
+    'audiobook' => MusicPlayContextKind.audiobook,
     _ => null,
   };
 }

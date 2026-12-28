@@ -1563,7 +1563,8 @@
       "browse": "Browse",
       "collections": "Collections",
       "genres": "Genres",
-      "playlists": "Playlists"
+      "playlists": "Playlists",
+      "books": "Books"
     },
     "groupings": {
       "title": "Grouping",
@@ -2088,6 +2089,25 @@
       "live": "Live",
       "compilations": "Compilations"
     }
+  },
+  "audiobooks": {
+    "none": "No audiobooks in this library",
+    "continueListening": "Continue listening",
+    "allBooks": "All books",
+    "start": "Start listening",
+    "resume": "Continue",
+    "again": "Listen again",
+    "narratedBy": "Narrated by ${names}",
+    "seriesPosition": "${series}, book ${position}",
+    "timeLeft": "${time} left",
+    "finished": "Finished",
+    "markFinished": "Mark as finished",
+    "markNotFinished": "Start over from the beginning",
+    "noFiles": "This book has no audio files",
+    "changeFailed": "Couldn't save the change to this book",
+    "back30": "Back 30 seconds",
+    "forward30": "Forward 30 seconds",
+    "speed": "Reading speed"
   },
   "watchTogether": {
     "title": "Watch Together",

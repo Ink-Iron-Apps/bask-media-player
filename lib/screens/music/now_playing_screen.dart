@@ -741,36 +741,66 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
+  static const _bookSkip = Duration(seconds: 30);
+
+  static bool _isBook(MusicPlaybackService service) => service.playContext?.kind == MusicPlayContextKind.audiobook;
+
+  void _skipInBook(MusicPlaybackService service, Duration by) {
+    final target = service.position + by;
+    unawaited(service.seek(target.isNegative ? Duration.zero : target));
+  }
+
+  FocusableAction _bookSkipAction(MusicPlaybackService service, {required bool forward}) {
+    void skip() => _skipInBook(service, forward ? _bookSkip : -_bookSkip);
+    return FocusableAction(
+      debugLabel: forward ? 'np_forward_30' : 'np_back_30',
+      onPressed: skip,
+      builder: (context, state) => _transportIcon(
+        state,
+        icon: forward ? Symbols.forward_30_rounded : Symbols.replay_30_rounded,
+        tooltip: forward ? t.audiobooks.forward30 : t.audiobooks.back30,
+        onPressed: skip,
+        size: 30,
+      ),
+    );
+  }
+
   Widget _buildTransportRow(MusicPlaybackService service) {
+    final isBook = _isBook(service);
+    // A book in a single file has nothing before or after it to step to.
+    final hasSteps = !isBook || service.queue.length > 1;
     final transport = FocusableActionBar(
       spacing: 8,
       onNavigateUp: _seekFocusNode.requestFocus,
       onNavigateDown: () => _utilityBarKey.currentState?.requestFocusOnFirst(),
       onBack: _pop,
       actions: [
-        FocusableAction(
-          debugLabel: 'np_shuffle',
-          onPressed: service.toggleShuffle,
-          builder: (context, state) => _transportIcon(
-            state,
-            icon: Symbols.shuffle_rounded,
-            active: service.shuffled,
-            tooltip: t.common.shuffle,
+        if (!isBook)
+          FocusableAction(
+            debugLabel: 'np_shuffle',
             onPressed: service.toggleShuffle,
-            size: 22,
+            builder: (context, state) => _transportIcon(
+              state,
+              icon: Symbols.shuffle_rounded,
+              active: service.shuffled,
+              tooltip: t.common.shuffle,
+              onPressed: service.toggleShuffle,
+              size: 22,
+            ),
           ),
-        ),
-        FocusableAction(
-          debugLabel: 'np_previous',
-          onPressed: () => unawaited(service.previous()),
-          builder: (context, state) => _transportIcon(
-            state,
-            icon: Symbols.skip_previous_rounded,
-            tooltip: t.music.previousTrack,
+        if (hasSteps)
+          FocusableAction(
+            debugLabel: 'np_previous',
             onPressed: () => unawaited(service.previous()),
-            size: 32,
+            builder: (context, state) => _transportIcon(
+              state,
+              icon: Symbols.skip_previous_rounded,
+              tooltip: t.music.previousTrack,
+              onPressed: () => unawaited(service.previous()),
+              size: 32,
+            ),
           ),
-        ),
+        if (isBook) _bookSkipAction(service, forward: false),
         FocusableAction(
           debugLabel: 'np_play_pause',
           focusNode: _playPauseFocusNode,
@@ -779,29 +809,32 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
           builder: (context, state) =>
               _PlayPauseButton(state: state, onPressed: () => unawaited(service.togglePlayPause())),
         ),
-        FocusableAction(
-          debugLabel: 'np_next',
-          onPressed: () => unawaited(service.next()),
-          builder: (context, state) => _transportIcon(
-            state,
-            icon: Symbols.skip_next_rounded,
-            tooltip: t.music.nextTrack,
+        if (isBook) _bookSkipAction(service, forward: true),
+        if (hasSteps)
+          FocusableAction(
+            debugLabel: 'np_next',
             onPressed: () => unawaited(service.next()),
-            size: 32,
+            builder: (context, state) => _transportIcon(
+              state,
+              icon: Symbols.skip_next_rounded,
+              tooltip: t.music.nextTrack,
+              onPressed: () => unawaited(service.next()),
+              size: 32,
+            ),
           ),
-        ),
-        FocusableAction(
-          debugLabel: 'np_repeat',
-          onPressed: () => service.setRepeatMode(nextRepeatMode(service.repeatMode)),
-          builder: (context, state) => _transportIcon(
-            state,
-            icon: repeatModeIcon(service.repeatMode),
-            active: service.repeatMode != MusicRepeatMode.off,
-            tooltip: repeatModeLabel(service.repeatMode),
+        if (!isBook)
+          FocusableAction(
+            debugLabel: 'np_repeat',
             onPressed: () => service.setRepeatMode(nextRepeatMode(service.repeatMode)),
-            size: 22,
+            builder: (context, state) => _transportIcon(
+              state,
+              icon: repeatModeIcon(service.repeatMode),
+              active: service.repeatMode != MusicRepeatMode.off,
+              tooltip: repeatModeLabel(service.repeatMode),
+              onPressed: () => service.setRepeatMode(nextRepeatMode(service.repeatMode)),
+              size: 22,
+            ),
           ),
-        ),
       ],
     );
     return Padding(
@@ -814,7 +847,33 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
+  static const _bookSpeeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
+
+  /// Steps through the speeds, round to the slowest after the fastest.
+  FocusableAction _bookSpeedAction(MusicPlaybackService service) {
+    void step() => unawaited(
+      service.setSpeed(_bookSpeeds.firstWhere((speed) => speed > service.speed, orElse: () => _bookSpeeds.first)),
+    );
+    final label = '${service.speed.toString().replaceFirst(RegExp(r'\.0$'), '')}×';
+    return FocusableAction(
+      debugLabel: 'np_speed',
+      onPressed: step,
+      builder: (context, state) => Container(
+        decoration: FocusTheme.focusBackgroundDecoration(context, isFocused: state.showFocus, borderRadius: 20),
+        child: Tooltip(
+          message: t.audiobooks.speed,
+          child: TextButton(
+            onPressed: step,
+            style: TextButton.styleFrom(foregroundColor: tokens(context).text),
+            child: Text(label, semanticsLabel: '${t.audiobooks.speed}, $label'),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildUtilityRow({required bool showQueueButton}) {
+    final service = context.read<MusicPlaybackService>();
     return Center(
       child: FocusableActionBar(
         key: _utilityBarKey,
@@ -825,18 +884,21 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
         onNavigateDown: () {},
         onBack: _pop,
         actions: [
-          FocusableAction(
-            debugLabel: 'np_lyrics',
-            onPressed: _toggleLyrics,
-            builder: (context, state) => _transportIcon(
-              state,
-              icon: Symbols.lyrics_rounded,
-              active: _showLyrics,
-              tooltip: t.music.lyrics,
+          if (_isBook(service))
+            _bookSpeedAction(service)
+          else
+            FocusableAction(
+              debugLabel: 'np_lyrics',
               onPressed: _toggleLyrics,
-              size: 22,
+              builder: (context, state) => _transportIcon(
+                state,
+                icon: Symbols.lyrics_rounded,
+                active: _showLyrics,
+                tooltip: t.music.lyrics,
+                onPressed: _toggleLyrics,
+                size: 22,
+              ),
             ),
-          ),
           if (showQueueButton)
             FocusableAction(
               debugLabel: 'np_queue',
