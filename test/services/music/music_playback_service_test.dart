@@ -143,6 +143,7 @@ class FakePlayer implements Player {
   final List<Media?> setNextCalls = [];
   final List<Duration> seeks = [];
   final List<double> volumes = [];
+  final List<double> rates = [];
   Completer<void>? playGate;
   Completer<void>? pauseGate;
   final List<_CallGate> _openGates = [];
@@ -355,7 +356,7 @@ class FakePlayer implements Player {
   Future<void> setVolume(double volume) async => volumes.add(volume);
 
   @override
-  Future<void> setRate(double rate) async {}
+  Future<void> setRate(double rate) async => rates.add(rate);
 
   @override
   Future<void> setAudioDevice(AudioDevice device) async {}
@@ -868,6 +869,26 @@ void main() {
       expect(h.service.currentTrack!.id, isNot('p0'));
       expect(h.service.queue.map((t) => t.id).toSet(), playlist.map((t) => t.id).toSet());
     });
+  });
+
+  test('a book plays at its own speed and music after it does not', () async {
+    Future<void> playBook() async {
+      await h.service.playFromList(
+        tracks: [t1],
+        playContext: const MusicPlayContext(title: 'Book', kind: MusicPlayContextKind.audiobook),
+      );
+      await pumpEventQueue();
+    }
+
+    await playBook();
+    await h.service.setSpeed(1.5);
+    expect(h.service.speed, 1.5);
+
+    await h.playTracks([t1]);
+    expect(h.service.speed, 1);
+
+    await playBook();
+    expect(h.player.rates, [1.5, 1, 1.5]);
   });
 
   test('volume updates notify only the dedicated volume listenable', () async {

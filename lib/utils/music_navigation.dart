@@ -5,8 +5,10 @@ import '../media/media_item.dart';
 import '../media/media_playlist.dart';
 import '../media/media_server_client.dart';
 import '../navigation/profile_navigation_scope.dart';
+import '../providers/libraries_provider.dart';
 import '../screens/music/album_detail_screen.dart';
 import '../screens/music/artist_detail_screen.dart';
+import '../screens/music/audiobook_detail_screen.dart';
 import '../screens/music/now_playing_screen.dart';
 import '../services/device_performance.dart';
 import '../services/music/music_playback_service.dart';
@@ -52,13 +54,26 @@ Future<void> openArtistById(BuildContext context, MediaServerClient client, Stri
 }
 
 /// Push the album detail screen for [album] on the profile navigator.
-/// [isOffline] makes the screen read its track list from downloads.
+/// [isOffline] makes the screen read its track list from downloads. An album
+/// of an audiobook library is a book, and opens as one.
 Future<void> navigateToAlbum(BuildContext context, MediaItem album, {bool isOffline = false}) async {
+  final isBook =
+      !isOffline &&
+      (context.read<LibrariesProvider?>()?.libraries.any(
+            (library) => library.isAudiobooks && library.id == album.libraryId && library.serverId == album.serverId,
+          ) ??
+          false);
+  if (isBook) return navigateToAudiobook(context, album);
   await _contentNavigatorOf(context).push(
     MaterialPageRoute(
       builder: (context) => AlbumDetailScreen(album: album, isOffline: isOffline),
     ),
   );
+}
+
+/// Push the page of an audiobook, given as the album it is on the server.
+Future<void> navigateToAudiobook(BuildContext context, MediaItem album) async {
+  await _contentNavigatorOf(context).push(MaterialPageRoute(builder: (context) => AudiobookDetailScreen(album: album)));
 }
 
 /// Push the now-playing screen (slide-up + fade) on the profile navigator.
@@ -120,12 +135,14 @@ Future<void> playTracks(
   MediaItem? startTrack,
   required MusicPlayContext playContext,
   bool shuffle = false,
+  Duration? initialPosition,
 }) async {
   await context.read<MusicPlaybackService>().playFromList(
     tracks: tracks,
     startTrack: startTrack,
     playContext: playContext,
     shuffle: shuffle,
+    initialPosition: initialPosition,
   );
   if (context.mounted) _autoOpenNowPlayingOnTv(context);
 }

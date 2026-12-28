@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
+import '../media/audiobook.dart';
 import '../media/chapter_marker_classifier.dart';
 import '../media/artist_discography.dart';
 import '../media/download_resolution.dart';
@@ -1600,6 +1601,28 @@ class PlexClient
 
   Future<void> forgetDevice(String id) async =>
       throwIfHttpError(await _http.delete('/bask/devices/${Uri.encodeComponent(id)}'));
+
+  /// The audiobooks of one library, each with this account's place in it.
+  Future<List<Audiobook>> fetchAudiobooks(String libraryId) async {
+    final response = await _http.get('/bask/books', queryParameters: {'section': libraryId});
+    throwIfHttpError(response);
+    return [
+      for (final book in (response.data as Map)['books'] as List)
+        Audiobook.fromJson((book as Map).cast<String, dynamic>()),
+    ];
+  }
+
+  /// One audiobook with its files and chapters.
+  Future<Audiobook> fetchAudiobook(String key) async {
+    final response = await _http.get('/bask/books/${Uri.encodeComponent(key)}');
+    throwIfHttpError(response);
+    return Audiobook.fromJson((response.data as Map).cast<String, dynamic>());
+  }
+
+  /// Marks a book finished, or puts it back to its beginning.
+  Future<void> setAudiobookFinished(String key, {required bool finished}) async => throwIfHttpError(
+    await _http.put('/bask/books/${Uri.encodeComponent(key)}/place', body: {'placeMs': 0, 'finished': finished}),
+  );
 
   List<AccountDevice> _parseDevices(MediaServerResponse response) => [
     for (final device in (response.data as Map)['devices'] as List)

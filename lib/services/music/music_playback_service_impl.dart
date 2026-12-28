@@ -150,6 +150,11 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
   /// Persisted music volume (0–100), applied to every audio player instance
   /// (the core is recreated after video claims playback). Falls back to full
   /// volume when settings aren't bootstrapped (tests).
+  double _audiobookSpeed = SettingsService.instanceOrNull?.read(SettingsService.audiobookSpeed) ?? 1.0;
+
+  /// What the current player was last told, so music after a book does not
+  /// play at the book's speed.
+  double _playerSpeed = 1.0;
   double _volume = SettingsService.instanceOrNull?.read(SettingsService.musicVolume) ?? 100.0;
   late final ValueNotifier<double> _volumeNotifier = ValueNotifier<double>(_volume);
   // One settings write stays in flight while rapid updates replace the single
@@ -503,6 +508,8 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
       }
       final player = await _ensurePlayer();
       if (!launchCurrent() || _player != player) return;
+      await _applySpeed(player);
+      if (!launchCurrent() || _player != player) return;
       _ensureMediaControls();
       // Re-asserted per open (cheap, idempotent): the native side drops the
       // background-mode opt-in when the user swipes the task away, so a
@@ -742,6 +749,7 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
     final player = existing == null || existing.disposed ? _audioPlayerFactory() : existing;
     if (isNew) {
       _player = player;
+      _playerSpeed = 1.0;
       _wirePlayerStreams(player);
     }
     if (Platform.isAndroid) {
@@ -838,7 +846,7 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
     }
     final player = _player;
     if (player != null) {
-      _mediaControls?.updatePlaybackState(isPlaying: player.state.isActive, position: position, speed: 1.0);
+      _mediaControls?.updatePlaybackState(isPlaying: player.state.isActive, position: position, speed: speed);
     }
     DiscordRPCService.instance.updatePosition(position);
     if (_status == MusicPlaybackStatus.playing) _maybePersistPositionTick(position);
@@ -867,7 +875,7 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
       _mediaControls?.updatePlaybackState(
         isPlaying: shouldBePlaying && player.state.isActive,
         position: player.currentPosition,
-        speed: 1.0,
+        speed: speed,
         force: true,
       );
     }
@@ -1007,7 +1015,12 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
     _persistSessionProgress(positionOverride: Duration.zero);
     final player = _player;
     if (player != null) {
-      _mediaControls?.updatePlaybackState(isPlaying: false, position: player.currentPosition, speed: 1.0, force: true);
+      _mediaControls?.updatePlaybackState(
+        isPlaying: false,
+        position: player.currentPosition,
+        speed: speed,
+        force: true,
+      );
     }
     unawaited(DiscordRPCService.instance.pausePlayback());
   }
@@ -1172,7 +1185,8 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
         // MediaControlsManager.setControlsEnabled's preferSkipOverTrackButtons,
         // which music deliberately leaves unset.)
         canSkip: true,
-        // Music always plays at 1.0 — never advertise a speed control.
+        // Only an audiobook has a speed, chosen in the app; the OS is told of it
+        // and offered no control.
       ),
     );
   }
@@ -1195,10 +1209,9 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
     onStop: () => unawaited(stop()),
     onSkipForward: (interval) => unawaited(_seekRelative(interval ?? _defaultSkipInterval)),
     onSkipBackward: (interval) => unawaited(_seekRelative(-(interval ?? _defaultSkipInterval))),
-    // Speed is deliberately ignored: music always plays at 1.0 and the control
-    // is not advertised — but Linux MPRIS exposes an always-writable Rate
+    // Speed is deliberately ignored: the control is not advertised — but Linux MPRIS exposes an always-writable Rate
     // property, so the event can still arrive. The periodic playback-state
-    // update reasserts speed 1.0.
+    // update reasserts the speed in use.
     onSetSpeed: (_) {},
   );
 
@@ -1546,6 +1559,25 @@ class MusicPlaybackServiceImpl extends MusicPlaybackService with WidgetsBindingO
   double get volume => _volume;
   @override
   ValueListenable<double> get volumeListenable => _volumeNotifier;
+
+  @override
+  double get speed => _playContext?.kind == MusicPlayContextKind.audiobook ? _audiobookSpeed : 1.0;
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    _audiobookSpeed = speed.clamp(0.5, 3.0);
+    notifyListeners();
+    final player = _player;
+    if (player != null) await _applySpeed(player);
+    await SettingsService.instanceOrNull?.write(SettingsService.audiobookSpeed, _audiobookSpeed);
+  }
+
+  Future<void> _applySpeed(Player player) async {
+    final wanted = speed;
+    if (_playerSpeed == wanted || player.disposed) return;
+    _playerSpeed = wanted;
+    await player.setRate(wanted);
+  }
 
   @override
   Future<void> setVolume(double volume, {bool persist = true}) async {

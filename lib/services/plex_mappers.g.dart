@@ -45,6 +45,7 @@ PlexLibraryDto _$PlexLibraryDtoFromJson(Map<String, dynamic> json) => PlexLibrar
   updatedAt: flexibleInt(json['updatedAt']),
   createdAt: flexibleInt(json['createdAt']),
   hidden: flexibleInt(json['hidden']),
+  baskBooks: json['baskBooks'] as bool? ?? false,
 );
 
 PlexPlaylistDto _$PlexPlaylistDtoFromJson(Map<String, dynamic> json) => PlexPlaylistDto(

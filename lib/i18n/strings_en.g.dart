@@ -85,6 +85,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$selection$en selection = Translations$selection$en.internal(_root);
 	late final Translations$playlists$en playlists = Translations$playlists$en.internal(_root);
 	late final Translations$music$en music = Translations$music$en.internal(_root);
+	late final Translations$audiobooks$en audiobooks = Translations$audiobooks$en.internal(_root);
 	late final Translations$watchTogether$en watchTogether = Translations$watchTogether$en.internal(_root);
 	late final Translations$downloads$en downloads = Translations$downloads$en.internal(_root);
 	late final Translations$shaders$en shaders = Translations$shaders$en.internal(_root);
@@ -5235,6 +5236,66 @@ class Translations$music$en {
 	late final Translations$music$discography$en discography = Translations$music$discography$en.internal(_root);
 }
 
+// Path: audiobooks
+class Translations$audiobooks$en {
+	Translations$audiobooks$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'No audiobooks in this library'
+	String get none => 'No audiobooks in this library';
+
+	/// en: 'Continue listening'
+	String get continueListening => 'Continue listening';
+
+	/// en: 'All books'
+	String get allBooks => 'All books';
+
+	/// en: 'Start listening'
+	String get start => 'Start listening';
+
+	/// en: 'Continue'
+	String get resume => 'Continue';
+
+	/// en: 'Listen again'
+	String get again => 'Listen again';
+
+	/// en: 'Narrated by ${names}'
+	String narratedBy({required Object names}) => 'Narrated by ${names}';
+
+	/// en: '${series}, book ${position}'
+	String seriesPosition({required Object series, required Object position}) => '${series}, book ${position}';
+
+	/// en: '${time} left'
+	String timeLeft({required Object time}) => '${time} left';
+
+	/// en: 'Finished'
+	String get finished => 'Finished';
+
+	/// en: 'Mark as finished'
+	String get markFinished => 'Mark as finished';
+
+	/// en: 'Start over from the beginning'
+	String get markNotFinished => 'Start over from the beginning';
+
+	/// en: 'This book has no audio files'
+	String get noFiles => 'This book has no audio files';
+
+	/// en: 'Couldn't save the change to this book'
+	String get changeFailed => 'Couldn\'t save the change to this book';
+
+	/// en: 'Back 30 seconds'
+	String get back30 => 'Back 30 seconds';
+
+	/// en: 'Forward 30 seconds'
+	String get forward30 => 'Forward 30 seconds';
+
+	/// en: 'Reading speed'
+	String get speed => 'Reading speed';
+}
+
 // Path: watchTogether
 class Translations$watchTogether$en {
 	Translations$watchTogether$en.internal(this._root);
@@ -8058,6 +8119,9 @@ class Translations$libraries$tabs$en {
 
 	/// en: 'Playlists'
 	String get playlists => 'Playlists';
+
+	/// en: 'Books'
+	String get books => 'Books';
 }
 
 // Path: libraries.groupings
@@ -10905,6 +10969,7 @@ extension on Translations {
 			'libraries.tabs.collections' => 'Collections',
 			'libraries.tabs.genres' => 'Genres',
 			'libraries.tabs.playlists' => 'Playlists',
+			'libraries.tabs.books' => 'Books',
 			'libraries.groupings.title' => 'Grouping',
 			'libraries.groupings.all' => 'All',
 			'libraries.groupings.movies' => 'Movies',
@@ -10987,9 +11052,9 @@ extension on Translations {
 			'hubDetail.noItemsFound' => 'No items found',
 			'logs.clearLogs' => 'Clear Logs',
 			'logs.copyLogs' => 'Copy Logs',
-			'logs.uploadLogs' => 'Upload Logs',
 			_ => null,
 		} ?? switch (path) {
+			'logs.uploadLogs' => 'Upload Logs',
 			'startup.failedTitle' => 'Bask could not start',
 			'startup.failedBody' => 'Something went wrong during startup. The details below identify what failed.',
 			'startup.failedBodyRepairable' => 'Bask\'s saved settings file is damaged and has to be rebuilt before Bask can start. Retrying will not help — choose Repair storage.',
@@ -11354,6 +11419,23 @@ extension on Translations {
 			'music.discography.singlesAndEps' => 'Singles & EPs',
 			'music.discography.live' => 'Live',
 			'music.discography.compilations' => 'Compilations',
+			'audiobooks.none' => 'No audiobooks in this library',
+			'audiobooks.continueListening' => 'Continue listening',
+			'audiobooks.allBooks' => 'All books',
+			'audiobooks.start' => 'Start listening',
+			'audiobooks.resume' => 'Continue',
+			'audiobooks.again' => 'Listen again',
+			'audiobooks.narratedBy' => ({required Object names}) => 'Narrated by ${names}',
+			'audiobooks.seriesPosition' => ({required Object series, required Object position}) => '${series}, book ${position}',
+			'audiobooks.timeLeft' => ({required Object time}) => '${time} left',
+			'audiobooks.finished' => 'Finished',
+			'audiobooks.markFinished' => 'Mark as finished',
+			'audiobooks.markNotFinished' => 'Start over from the beginning',
+			'audiobooks.noFiles' => 'This book has no audio files',
+			'audiobooks.changeFailed' => 'Couldn\'t save the change to this book',
+			'audiobooks.back30' => 'Back 30 seconds',
+			'audiobooks.forward30' => 'Forward 30 seconds',
+			'audiobooks.speed' => 'Reading speed',
 			'watchTogether.title' => 'Watch Together',
 			'watchTogether.description' => 'Watch content in sync with friends and family',
 			'watchTogether.createRoom' => 'Create Room',
@@ -11484,6 +11566,8 @@ extension on Translations {
 			'watchTogether.ended.ended' => 'The host ended the room',
 			'watchTogether.ended.kicked' => 'You were removed from the room',
 			'watchTogether.ended.expired' => 'The room expired',
+			_ => null,
+		} ?? switch (path) {
 			'watchTogether.ended.replaced' => 'You joined this room on another device',
 			'watchTogether.ended.lost' => 'Lost the connection to the room',
 			'watchTogether.errors.invalidCode' => 'That isn\'t a room code. Codes have 6 letters and digits, without 0, 1, I, L or O.',
@@ -11502,8 +11586,6 @@ extension on Translations {
 			'watchTogether.errors.generic' => 'Something went wrong. Try again.',
 			'watchTogether.untitledEpisode' => ({required Object number}) => 'Episode ${number}',
 			'downloads.title' => 'Downloads',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.manage' => 'Manage',
 			'downloads.tvShows' => 'TV Shows',
 			'downloads.movies' => 'Movies',
@@ -11998,6 +12080,8 @@ extension on Translations {
 			'seerr.noTags' => 'No tags',
 			'seerr.defaultOption' => ({required Object name}) => '${name} (Default)',
 			'seerr.animeNote' => 'This series is an anime.',
+			_ => null,
+		} ?? switch (path) {
 			'seerr.requestSubmitted' => 'Request submitted',
 			'seerr.requestFailed' => ({required Object error}) => 'Request failed: ${error}',
 			'seerr.requestsLoadFailed' => 'Couldn\'t load request options',
@@ -12016,8 +12100,6 @@ extension on Translations {
 			'seerr.noPlexTokenForReauth' => 'No Plex token is available to sign in again',
 			'seerr.noStoredCredentials' => 'No stored credentials are available to sign in again',
 			'seerr.signInRejected' => 'Sign-in was rejected',
-			_ => null,
-		} ?? switch (path) {
 			'seerr.noSessionCookie' => 'Seerr did not issue a session cookie',
 			'seerr.freshCookieRejected' => 'Seerr rejected the new session cookie',
 			'seerr.noUserInformation' => 'Seerr did not return user information',

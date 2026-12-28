@@ -6,15 +6,17 @@ import '../../i18n/strings.g.dart';
 import '../app_icon.dart';
 
 /// Standard action list for the music detail screens (album/artist):
-/// a labeled Play pill, a shuffle icon, an optional Instant Mix icon (pass
+/// a labeled Play pill, a shuffle icon (none for a book), an optional Instant Mix icon (pass
 /// null when the server lacks the capability), an optional [download]
 /// action (the album download button), and an optional [trailing] action
 /// (the album overflow ⋮). Render inside a [FocusableActionBar] —
 /// icon actions get the bar's default focus-background treatment.
 List<FocusableAction> buildMusicActions({
   required VoidCallback onPlay,
-  required VoidCallback onShuffle,
+  VoidCallback? onShuffle,
   VoidCallback? onInstantMix,
+  String? playLabel,
+  List<FocusableAction> extra = const [],
   FocusableAction? download,
   FocusableAction? trailing,
 }) {
@@ -22,14 +24,16 @@ List<FocusableAction> buildMusicActions({
     FocusableAction(
       debugLabel: 'music_play',
       onPressed: onPlay,
-      builder: (context, state) => _MusicPlayButton(onPressed: onPlay, showFocus: state.showFocus),
+      builder: (context, state) =>
+          _MusicPlayButton(onPressed: onPlay, showFocus: state.showFocus, label: playLabel ?? t.common.play),
     ),
-    FocusableAction(
-      debugLabel: 'music_shuffle',
-      icon: Symbols.shuffle_rounded,
-      tooltip: t.common.shuffle,
-      onPressed: onShuffle,
-    ),
+    if (onShuffle != null)
+      FocusableAction(
+        debugLabel: 'music_shuffle',
+        icon: Symbols.shuffle_rounded,
+        tooltip: t.common.shuffle,
+        onPressed: onShuffle,
+      ),
     if (onInstantMix != null)
       FocusableAction(
         debugLabel: 'music_instant_mix',
@@ -37,6 +41,7 @@ List<FocusableAction> buildMusicActions({
         tooltip: t.music.instantMix,
         onPressed: onInstantMix,
       ),
+    ...extra,
     ?download,
     ?trailing,
   ];
@@ -47,8 +52,9 @@ List<FocusableAction> buildMusicActions({
 class _MusicPlayButton extends StatelessWidget {
   final VoidCallback onPressed;
   final bool showFocus;
+  final String label;
 
-  const _MusicPlayButton({required this.onPressed, required this.showFocus});
+  const _MusicPlayButton({required this.onPressed, required this.showFocus, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +68,7 @@ class _MusicPlayButton extends StatelessWidget {
             )
           : null,
       icon: const AppIcon(Symbols.play_arrow_rounded, fill: 1, size: 20),
-      label: Text(t.common.play, style: const TextStyle(fontWeight: .w700)),
+      label: Text(label, style: const TextStyle(fontWeight: .w700)),
     );
   }
 }
