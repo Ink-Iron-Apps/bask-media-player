@@ -24,6 +24,7 @@ import '../media/media_kind.dart';
 import '../media/media_library.dart';
 import '../media/media_person.dart';
 import '../media/media_playlist.dart';
+import '../media/timeline.dart';
 import '../media/ids.dart';
 import '../media/media_server_client.dart';
 import '../media/playback_report_metadata.dart';
@@ -1631,6 +1632,30 @@ class PlexClient
   Future<void> setAudiobookFinished(String key, {required bool finished}) async => throwIfHttpError(
     await _http.put('/bask/books/${Uri.encodeComponent(key)}/place', body: {'placeMs': 0, 'finished': finished}),
   );
+
+  /// The universes this server has in one order, or none where it does not
+  /// offer them, which is how Plex answers.
+  Future<List<Timeline>> fetchTimelines() async {
+    final response = await _http.get('/bask/timelines');
+    if (response.statusCode == 404) return const [];
+    throwIfHttpError(response);
+    final data = response.data;
+    return [
+      if (data is Map && data['timelines'] is List)
+        for (final line in data['timelines'] as List) Timeline.fromJson((line as Map).cast<String, dynamic>()),
+    ];
+  }
+
+  /// Makes a playlist of a timeline for this account and answers with it. One
+  /// it already has is answered with again, not made twice.
+  Future<MediaPlaylist?> takeTimeline(String id) async {
+    final response = await _http.post('/bask/timelines/${Uri.encodeComponent(id)}');
+    throwIfHttpError(response);
+    final playlist = await _getPlaylistMetadata((response.data as Map)['playlist'] as String);
+    return playlist == null
+        ? null
+        : PlexMappers.mediaPlaylist(playlist.copyWith(serverId: serverId, serverName: serverName));
+  }
 
   List<AccountDevice> _parseDevices(MediaServerResponse response) => [
     for (final device in (response.data as Map)['devices'] as List)

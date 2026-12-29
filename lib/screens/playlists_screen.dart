@@ -13,14 +13,20 @@ import '../media/media_backend.dart';
 import '../media/media_library.dart';
 import '../media/media_playlist.dart';
 import '../media/media_server_client.dart';
+import '../media/timeline.dart';
 import '../mixins/refreshable.dart';
 import '../mixins/tab_navigation_mixin.dart';
 import '../mixins/tab_visibility_aware.dart';
 import '../providers/multi_server_provider.dart';
+import '../services/plex_client.dart';
 import '../utils/app_logger.dart';
+import '../utils/dialogs.dart';
+import '../utils/error_message_utils.dart';
 import '../utils/library_refresh_notifier.dart';
+import '../utils/media_navigation_helper.dart';
 import '../utils/media_server_http_client.dart';
 import '../utils/platform_detector.dart';
+import '../utils/snackbar_helper.dart';
 import '../widgets/desktop_app_bar.dart';
 import '../widgets/focusable_tab_chip.dart';
 import 'libraries/tabs/base_library_tab.dart';
@@ -60,16 +66,25 @@ class _PlaylistsScreenState extends State<PlaylistsScreen>
   @override
   List<FocusNode> get tabChipFocusNodes => _chipFocusNodes;
 
+  late final MultiServerProvider _servers = context.read<MultiServerProvider>();
+
+  /// What the connected servers offer in one order. Only a Bask Media Server
+  /// has any, and without them there is no button.
+  List<({PlexClient client, Timeline timeline})> _timelines = const [];
+
   _PlaylistsTabState? get _currentTab => _tabKeys[tabController.index].currentState;
 
   @override
   void initState() {
     super.initState();
     initTabNavigation();
+    _servers.addOnlineServersListener(_onServersChanged);
+    unawaited(_loadTimelines());
   }
 
   @override
   void dispose() {
+    _servers.removeOnlineServersListener(_onServersChanged);
     disposeTabNavigation();
     _outerScrollController.dispose();
     for (final node in _chipFocusNodes) {
@@ -108,8 +123,59 @@ class _PlaylistsScreenState extends State<PlaylistsScreen>
     _focusCurrentTab();
   }
 
+  void _onServersChanged(Set<String> _) => unawaited(_loadTimelines());
+
+  Future<void> _loadTimelines() async {
+    Future<List<({PlexClient client, Timeline timeline})>> from(PlexClient client) async {
+      try {
+        return [for (final timeline in await client.fetchTimelines()) (client: client, timeline: timeline)];
+      } catch (error) {
+        appLogger.w('Could not list the timelines of ${client.serverId}', error: error);
+        return const [];
+      }
+    }
+
+    final lists = await Future.wait([
+      for (final id in _servers.onlineServerIds)
+        if (_servers.getClientForServer(ServerId(id)) case final PlexClient client) from(client),
+    ]);
+    if (mounted) setState(() => _timelines = [for (final list in lists) ...list]);
+  }
+
+  /// Offer the timelines, and open the chosen one as a playlist.
+  Future<void> _chooseTimeline() async {
+    final chosen = await showOptionPickerDialog<({PlexClient client, Timeline timeline})>(
+      context,
+      title: t.playlists.timelines,
+      options: [
+        for (final one in _timelines)
+          (
+            icon: one.timeline.taken ? Symbols.playlist_add_check_rounded : Symbols.playlist_add_rounded,
+            label: (one.timeline.story ? t.playlists.timelineStory : t.playlists.timelineRelease)(
+              title: one.timeline.title,
+              count: one.timeline.held,
+            ),
+            value: one,
+          ),
+      ],
+    );
+    if (chosen == null || !mounted) return;
+    try {
+      final playlist = await chosen.client.takeTimeline(chosen.timeline.id);
+      LibraryRefreshNotifier().notifyPlaylistsChanged();
+      unawaited(_loadTimelines());
+      if (playlist != null && mounted) await navigateToMediaItem(context, playlist);
+    } catch (error, stackTrace) {
+      appLogger.w('Could not take a timeline', error: error, stackTrace: stackTrace);
+      if (mounted) showErrorSnackBar(context, '${t.playlists.errorCreating}: ${localizedErrorReason(error)}');
+    }
+  }
+
   @override
-  void manualRefresh() => _currentTab?.refresh();
+  void manualRefresh() {
+    _currentTab?.refresh();
+    unawaited(_loadTimelines());
+  }
 
   /// Another device may have changed the playlists since this was last open.
   @override
@@ -167,6 +233,12 @@ class _PlaylistsScreenState extends State<PlaylistsScreen>
                     onNavigateLeft: () => getTabChipFocusNode(tabCount - 1).requestFocus(),
                     onNavigateDown: _focusCurrentTab,
                     actions: [
+                      if (_timelines.isNotEmpty)
+                        FocusableAction(
+                          icon: Symbols.timeline_rounded,
+                          tooltip: t.playlists.timelines,
+                          onPressed: () => unawaited(_chooseTimeline()),
+                        ),
                       FocusableAction(
                         icon: Symbols.refresh_rounded,
                         tooltip: t.common.refresh,
