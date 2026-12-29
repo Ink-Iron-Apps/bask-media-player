@@ -322,6 +322,7 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     final result = await _wrapBoolApiCall(
       () => _http.delete('/library/collections/$collectionId'),
       'Failed to delete collection',
+      noContentIsSuccess: true,
     );
     if (result) appLogger.d('Delete collection response: 200');
     return result;
@@ -388,6 +389,7 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     final result = await _wrapBoolApiCall(
       () => _http.delete('/library/collections/$collectionId/items/${item.id}'),
       'Failed to remove item from collection',
+      noContentIsSuccess: true,
     );
     if (result) appLogger.d('Remove from collection response: 200');
     return result;

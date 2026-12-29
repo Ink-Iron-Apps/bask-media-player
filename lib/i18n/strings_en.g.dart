@@ -5848,8 +5848,11 @@ class Translations$downloads$en {
 	/// en: 'Sync rules'
 	String get activeSyncRules => 'Sync rules';
 
-	/// en: 'No sync rules yet. Open a show, playlist or collection, choose Download, and pick how many episodes to keep.'
-	String get noSyncRules => 'No sync rules yet. Open a show, playlist or collection, choose Download, and pick how many episodes to keep.';
+	/// en: 'No sync rules'
+	String get noSyncRules => 'No sync rules';
+
+	/// en: 'To start one, open a show, playlist or collection and choose Download'
+	String get noSyncRulesDescription => 'To start one, open a show, playlist or collection and choose Download';
 
 	/// en: 'Manage sync'
 	String get manageSyncRule => 'Manage sync';
@@ -11679,7 +11682,8 @@ extension on Translations {
 			'downloads.syncRuleCleanupUnavailable' => 'Associated downloads could not be identified safely. Reconnect the server and try again, or remove the rule without deleting downloads.',
 			'downloads.syncedNewEpisodes' => ({required Object count, required Object title}) => 'Synced ${count} new episodes for ${title}',
 			'downloads.activeSyncRules' => 'Sync rules',
-			'downloads.noSyncRules' => 'No sync rules yet. Open a show, playlist or collection, choose Download, and pick how many episodes to keep.',
+			'downloads.noSyncRules' => 'No sync rules',
+			'downloads.noSyncRulesDescription' => 'To start one, open a show, playlist or collection and choose Download',
 			'downloads.manageSyncRule' => 'Manage sync',
 			'downloads.editEpisodeCount' => 'Episode count',
 			'downloads.editSyncFilter' => 'Sync filter',
@@ -12100,9 +12104,9 @@ extension on Translations {
 			'seerr.seasons' => 'Seasons',
 			'seerr.allSeasons' => 'All seasons',
 			'seerr.advancedOptions' => 'Advanced',
-			'seerr.destinationServer' => 'Destination server',
 			_ => null,
 		} ?? switch (path) {
+			'seerr.destinationServer' => 'Destination server',
 			'seerr.qualityProfile' => 'Quality profile',
 			'seerr.rootFolder' => 'Root folder',
 			'seerr.languageProfile' => 'Language profile',

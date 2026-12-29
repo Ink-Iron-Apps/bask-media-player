@@ -150,9 +150,15 @@ mixin FocusableDetailScreenMixin<T extends StatefulWidget> on State<T>, GridFocu
       return false;
     }
 
-    // Stepping to the app bar first helps a remote; without focus navigation
-    // it only makes the first press look dead.
-    if (isAppBarFocused || getAppBarActions().isEmpty || !InputModeTracker.isKeyboardMode(context)) {
+    // Stepping to the app bar first helps a remote; to someone with a mouse it
+    // only makes the first press look dead.
+    final usesPointer = switch (Theme.of(context).platform) {
+      TargetPlatform.windows ||
+      TargetPlatform.linux ||
+      TargetPlatform.macOS => !InputModeTracker.isKeyboardMode(context, listen: false),
+      _ => false,
+    };
+    if (isAppBarFocused || getAppBarActions().isEmpty || usesPointer) {
       return true;
     } else {
       // Focus app bar first

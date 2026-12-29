@@ -52,7 +52,12 @@ class _SyncRulesScreenState extends State<SyncRulesScreen> {
               slivers: [
                 if (syncRules.isEmpty)
                   SliverFillRemaining(
-                    child: EmptyStateWidget(message: t.downloads.noSyncRules, icon: Symbols.sync_rounded, iconSize: 80),
+                    child: EmptyStateWidget(
+                      message: t.downloads.noSyncRules,
+                      subtitle: t.downloads.noSyncRulesDescription,
+                      icon: Symbols.sync_rounded,
+                      iconSize: 80,
+                    ),
                   )
                 else
                   SliverList(

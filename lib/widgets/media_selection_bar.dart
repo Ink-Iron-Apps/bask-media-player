@@ -52,7 +52,8 @@ class _MediaSelectionBarState extends State<MediaSelectionBar> {
     if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || !_visible) return false;
     // A right-click menu opens above this navigator, so [_visible] cannot see
     // it. Escape closes the menu; the titles stay picked.
-    if (topRouteOf(Navigator.of(context, rootNavigator: true)) is PopupRoute) return false;
+    final root = Navigator.maybeOf(context, rootNavigator: true);
+    if (root != null && topRouteOf(root) is PopupRoute) return false;
     // The same press would also take the viewer back a screen on release.
     BackKeyUpSuppressor.suppressBackUntilKeyUp();
     _selection.clear();

@@ -401,7 +401,11 @@ mixin _PlexClientInternals on MediaServerCacheMixin {
     String? librarySectionTitle,
   });
 
-  Future<bool> _wrapBoolApiCall(Future<MediaServerResponse> Function() apiCall, String errorMessage);
+  Future<bool> _wrapBoolApiCall(
+    Future<MediaServerResponse> Function() apiCall,
+    String errorMessage, {
+    bool noContentIsSuccess = false,
+  });
 
   Future<List<T>> _wrapListApiCall<T>(
     Future<MediaServerResponse> Function() apiCall,
@@ -1364,14 +1368,19 @@ class PlexClient
   ///     [throwIfHttpError]) so callers can show a real error rather than a
   ///     silent "success: false".
   ///   - Network/IO failure → exception bubbles unchanged.
-  ///   - Anything else (a redirect, say) → returns `false`.
+  ///   - HTTP 204 → `true` only with [noContentIsSuccess], which deletions
+  ///     pass. Elsewhere it means nothing was stored, so it is not a success.
+  ///   - Anything else → returns `false`.
   @override
-  Future<bool> _wrapBoolApiCall(Future<MediaServerResponse> Function() apiCall, String errorMessage) async {
+  Future<bool> _wrapBoolApiCall(
+    Future<MediaServerResponse> Function() apiCall,
+    String errorMessage, {
+    bool noContentIsSuccess = false,
+  }) async {
     try {
       final response = await apiCall();
       throwIfHttpError(response);
-      // Plex answers some of these with 204 (deleting a playlist, for one).
-      return response.statusCode >= 200 && response.statusCode < 300;
+      return response.statusCode == 200 || (noContentIsSuccess && response.statusCode == 204);
     } catch (e, st) {
       appLogger.e(errorMessage, error: e, stackTrace: st);
       rethrow;

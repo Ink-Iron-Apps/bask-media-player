@@ -1975,6 +1975,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byIcon(Symbols.subtitles_off_rounded), findsOneWidget);
       chrome.cancelAutoHide();
+      // Let the on-screen note about the toggle run out.
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });

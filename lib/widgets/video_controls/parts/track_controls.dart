@@ -36,7 +36,7 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
 
   /// The key may land where nobody is speaking, and then nothing on screen
   /// changes to say that it worked.
-  void _announceSubtitles(String message) => widget.toastController.show(Symbols.subtitles_rounded, message);
+  void _announceSubtitles(String message) => widget.toastController.show(Symbols.closed_caption_rounded, message);
 
   /// The same question [TrackControlsState.burnsSelectedSubtitle] answers, but
   /// asked of the raw inputs: the state object drops the selection when source
