@@ -20,7 +20,8 @@ typedef BaskAccountSession = ({String token, String accountId, String label});
 typedef BaskAccountServer = ({String id, String name, List<String> addresses});
 
 /// What a server gave this device in exchange for an assertion.
-typedef BaskServerSession = ({String token, String machineIdentifier, String name, String address});
+/// [admin] is whether that account administers the server.
+typedef BaskServerSession = ({String token, String machineIdentifier, String name, String address, bool admin});
 
 /// The Bask account service: signing a device in, and getting it into the
 /// servers that account has been invited to with nothing typed.
@@ -170,6 +171,7 @@ class BaskAccountService {
           machineIdentifier: _text(body, 'machineIdentifier'),
           name: (body['name'] as String?) ?? server.name,
           address: address,
+          admin: body['admin'] == true,
         );
       } on MediaServerAuthException {
         // The server answered and said no; another address is the same server.

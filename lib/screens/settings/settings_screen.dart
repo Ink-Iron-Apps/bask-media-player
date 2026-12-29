@@ -23,6 +23,7 @@ import '../../providers/account_preferences_controller.dart';
 import '../../providers/hidden_libraries_provider.dart';
 import '../../providers/download_provider.dart';
 import '../../providers/libraries_provider.dart';
+import '../../providers/multi_server_provider.dart';
 import '../../services/donation_service.dart';
 import '../../services/download_storage_service.dart';
 import '../../services/file_picker_service.dart';
@@ -72,6 +73,7 @@ import 'keyboard_shortcuts_screen.dart';
 import 'device_updates_screen.dart';
 import 'logs_screen.dart';
 import 'server_health_screen.dart';
+import 'server_manage_screen.dart';
 import 'playback_settings_screen.dart';
 import '../profile/profile_switch_screen.dart';
 import 'services_settings_screen.dart';
@@ -393,6 +395,13 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           },
         ),
         _buildProfilesTile(context),
+        if (context.select<MultiServerProvider?, bool>((p) => p?.serverManager.ownedBaskServers.isNotEmpty ?? false))
+          SettingNavigationTile(
+            icon: Symbols.admin_panel_settings_rounded,
+            title: t.serverManage.title,
+            subtitle: t.serverManage.subtitle,
+            destinationBuilder: (_) => const ServerManageScreen(),
+          ),
         if (context.select<AccountPreferencesController, bool>((c) => c.accounts.isNotEmpty))
           _buildAccountPreferencesTile(context),
       ],

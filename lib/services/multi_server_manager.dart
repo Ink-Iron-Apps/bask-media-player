@@ -6,11 +6,13 @@ import 'package:clock/clock.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import '../connection/bask_server_setup.dart';
 import '../connection/connection.dart';
 import '../i18n/app_locale_utils.dart';
 import '../media/media_server_client.dart';
 import '../exceptions/media_server_exceptions.dart';
 
+import 'bask_server_admin.dart';
 import 'connectivity_probe.dart';
 import 'jellyfin_client.dart';
 import 'jellyfin_endpoint_discovery.dart';
@@ -536,6 +538,20 @@ class MultiServerManager {
     }
     return false;
   }
+
+  /// The Bask Media Servers this profile holds an owner's token for, with
+  /// every address they are known at, the one in use first.
+  List<BaskServerRef> get ownedBaskServers => [
+    for (final MapEntry(key: serverId, value: server) in _plexServers.entries)
+      if (server.owned && BaskServerSetup.isBaskConnection(_plexAccountByServer[serverId]?.id ?? ''))
+        if (_clients[serverId] case final PlexClient client)
+          (
+            serverId: serverId,
+            name: serverDisplayName(ServerId(serverId)),
+            token: client.config.token ?? server.accessToken,
+            addresses: {client.config.baseUrl, for (final known in server.connections) known.uri}.toList(),
+          ),
+  ];
 
   Map<String, MediaServerClient> get onlineClients {
     final result = <String, MediaServerClient>{};

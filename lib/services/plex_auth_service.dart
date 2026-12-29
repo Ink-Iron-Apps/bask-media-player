@@ -405,7 +405,8 @@ class PlexServer {
       ],
       // Its own server, with its own tokens: there is no "shared with me" for
       // a server the user holds the address and the token for. A server
-      // reached through a Bask account is somebody else's, and says so.
+      // reached through a Bask account is the user's only when it says that
+      // account administers it.
       owned: owned,
       product: product,
       platform: platform,

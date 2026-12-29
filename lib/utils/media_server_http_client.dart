@@ -158,6 +158,9 @@ class MediaServerHttpClient {
     abort: abort,
   );
 
+  Future<MediaServerResponse> patch(String path, {Map<String, String>? headers, Object? body, Duration? timeout}) =>
+      _send('PATCH', path, headers: headers, body: body, timeout: timeout);
+
   Future<MediaServerResponse> delete(
     String path, {
     Map<String, dynamic>? queryParameters,

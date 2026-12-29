@@ -101,6 +101,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$services$en services = Translations$services$en.internal(_root);
 	late final Translations$addServer$en addServer = Translations$addServer$en.internal(_root);
 	late final Translations$serverHealth$en serverHealth = Translations$serverHealth$en.internal(_root);
+	late final Translations$serverManage$en serverManage = Translations$serverManage$en.internal(_root);
 	late final Translations$serverActivity$en serverActivity = Translations$serverActivity$en.internal(_root);
 	late final Translations$deepLinks$en deepLinks = Translations$deepLinks$en.internal(_root);
 }
@@ -7383,6 +7384,218 @@ class Translations$serverHealth$en {
 	String get empty => 'No servers are connected';
 }
 
+// Path: serverManage
+class Translations$serverManage$en {
+	Translations$serverManage$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Manage server'
+	String get title => 'Manage server';
+
+	/// en: 'Libraries, scans, people and settings of your Bask Media Server'
+	String get subtitle => 'Libraries, scans, people and settings of your Bask Media Server';
+
+	/// en: 'Connect a Bask Media Server you administer to manage it here.'
+	String get noServer => 'Connect a Bask Media Server you administer to manage it here.';
+
+	/// en: 'This account does not administer $server.'
+	String notAdministrator({required Object server}) => 'This account does not administer ${server}.';
+
+	/// en: '$server can only be managed from your own network or your tailnet. The address you are using now has no management on it.'
+	String awayFromHome({required Object server}) => '${server} can only be managed from your own network or your tailnet. The address you are using now has no management on it.';
+
+	/// en: 'Could not reach $server.'
+	String unreachable({required Object server}) => 'Could not reach ${server}.';
+
+	/// en: 'That did not work: $error'
+	String failed({required Object error}) => 'That did not work: ${error}';
+
+	/// en: '(one) {$n stream playing now} (other) {$n streams playing now}'
+	String playing({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} stream playing now',
+		other: '${n} streams playing now',
+	);
+
+	/// en: 'Nothing is playing'
+	String get nothingPlaying => 'Nothing is playing';
+
+	/// en: 'Version $version'
+	String version({required Object version}) => 'Version ${version}';
+
+	/// en: 'Activity'
+	String get activity => 'Activity';
+
+	/// en: 'Nothing is running'
+	String get idle => 'Nothing is running';
+
+	/// en: 'Start a task'
+	String get start => 'Start a task';
+
+	/// en: 'Scan, fetch posters, detect intros and more'
+	String get startSubtitle => 'Scan, fetch posters, detect intros and more';
+
+	/// en: 'Started'
+	String get started => 'Started';
+
+	/// en: 'Stop'
+	String get stop => 'Stop';
+
+	/// en: 'Stop this task?'
+	String get stopTask => 'Stop this task?';
+
+	/// en: 'What it has already done is kept.'
+	String get stopTaskBody => 'What it has already done is kept.';
+
+	late final Translations$serverManage$tasks$en tasks = Translations$serverManage$tasks$en.internal(_root);
+
+	/// en: 'Scanning $library'
+	String scanning({required Object library}) => 'Scanning ${library}';
+
+	/// en: 'Libraries'
+	String get libraries => 'Libraries';
+
+	/// en: '(one) {$n title} (other) {$n titles}'
+	String titles({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} title',
+		other: '${n} titles',
+	);
+
+	/// en: '(one) {$n episode} (other) {$n episodes}'
+	String episodes({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${n} episode',
+		other: '${n} episodes',
+	);
+
+	/// en: 'scanned $when'
+	String scanned({required Object when}) => 'scanned ${when}';
+
+	/// en: 'not scanned yet'
+	String get neverScanned => 'not scanned yet';
+
+	/// en: 'Not reachable: $folder'
+	String missingFolder({required Object folder}) => 'Not reachable: ${folder}';
+
+	/// en: 'Scan $library'
+	String scan({required Object library}) => 'Scan ${library}';
+
+	/// en: 'Looks for new, changed and removed files.'
+	String get scanBody => 'Looks for new, changed and removed files.';
+
+	/// en: 'Scan'
+	String get scanConfirm => 'Scan';
+
+	/// en: 'People'
+	String get people => 'People';
+
+	/// en: 'Administrator'
+	String get administrator => 'Administrator';
+
+	/// en: 'Viewer'
+	String get viewer => 'Viewer';
+
+	/// en: 'Waiting to be allowed'
+	String get waiting => 'Waiting to be allowed';
+
+	/// en: '$name (you)'
+	String you({required Object name}) => '${name} (you)';
+
+	/// en: 'Every library'
+	String get everyLibrary => 'Every library';
+
+	/// en: 'Allow'
+	String get allow => 'Allow';
+
+	/// en: 'Suspend'
+	String get suspend => 'Suspend';
+
+	/// en: '$name is signed out everywhere until you allow them again. Their history is kept.'
+	String suspendBody({required Object name}) => '${name} is signed out everywhere until you allow them again. Their history is kept.';
+
+	/// en: 'Choose libraries'
+	String get chooseLibraries => 'Choose libraries';
+
+	/// en: 'Choose at least one library.'
+	String get chooseOne => 'Choose at least one library.';
+
+	/// en: 'Saved'
+	String get saved => 'Saved';
+
+	/// en: 'Invite somebody'
+	String get invite => 'Invite somebody';
+
+	/// en: 'Makes a link to send to them'
+	String get inviteSubtitle => 'Makes a link to send to them';
+
+	/// en: 'Their email address'
+	String get inviteEmail => 'Their email address';
+
+	/// en: 'Send this link to $email'
+	String inviteLink({required Object email}) => 'Send this link to ${email}';
+
+	/// en: 'It works once, for that address only, for seven days.'
+	String get inviteLinkBody => 'It works once, for that address only, for seven days.';
+
+	/// en: 'Copy'
+	String get copy => 'Copy';
+
+	/// en: 'Copied'
+	String get copied => 'Copied';
+
+	/// en: 'Server settings'
+	String get settings => 'Server settings';
+
+	/// en: 'Server name'
+	String get name => 'Server name';
+
+	/// en: 'Posters without a key'
+	String get sharedMetadata => 'Posters without a key';
+
+	/// en: 'Fetch posters and details through Bask's own service'
+	String get sharedMetadataSubtitle => 'Fetch posters and details through Bask\'s own service';
+
+	/// en: 'OpenSubtitles API key'
+	String get subtitleKey => 'OpenSubtitles API key';
+
+	/// en: 'Trakt client ID'
+	String get traktKey => 'Trakt client ID';
+
+	/// en: 'Saved'
+	String get keySaved => 'Saved';
+
+	/// en: 'Not set'
+	String get keyMissing => 'Not set';
+
+	/// en: 'OpenSubtitles sign-in'
+	String get subtitleAccount => 'OpenSubtitles sign-in';
+
+	/// en: 'Username'
+	String get subtitleUser => 'Username';
+
+	/// en: 'Password'
+	String get subtitlePassword => 'Password';
+
+	/// en: 'Signed in as $name'
+	String signedInAs({required Object name}) => 'Signed in as ${name}';
+
+	/// en: 'Not signed in'
+	String get notSignedIn => 'Not signed in';
+
+	/// en: 'Sign out'
+	String get signOut => 'Sign out';
+
+	/// en: 'Next'
+	String get next => 'Next';
+
+	/// en: 'All server settings'
+	String get everything => 'All server settings';
+
+	/// en: 'Opens the server's own site in your browser'
+	String get everythingSubtitle => 'Opens the server\'s own site in your browser';
+}
+
 // Path: serverActivity
 class Translations$serverActivity$en {
 	Translations$serverActivity$en.internal(this._root);
@@ -9526,6 +9739,39 @@ class Translations$services$libraryFilter$en {
 
 	/// en: 'No libraries available'
 	String get noLibraries => 'No libraries available';
+}
+
+// Path: serverManage.tasks
+class Translations$serverManage$tasks$en {
+	Translations$serverManage$tasks$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Scan every library'
+	String get scan => 'Scan every library';
+
+	/// en: 'Fetch posters and details'
+	String get enrich => 'Fetch posters and details';
+
+	/// en: 'Detect intros and credits'
+	String get markers => 'Detect intros and credits';
+
+	/// en: 'Check subtitle timing'
+	String get timing => 'Check subtitle timing';
+
+	/// en: 'Find better subtitles'
+	String get subtitles => 'Find better subtitles';
+
+	/// en: 'Gather film series and universes'
+	String get collections => 'Gather film series and universes';
+
+	/// en: 'Back up the database'
+	String get backup => 'Back up the database';
+
+	/// en: 'Import from another server'
+	String get import => 'Import from another server';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -12271,6 +12517,78 @@ extension on Translations {
 			'serverHealth.reRaceRunning' => 'Racing endpoints…',
 			'serverHealth.reRaceDone' => 'Endpoints re-raced',
 			'serverHealth.empty' => 'No servers are connected',
+			'serverManage.title' => 'Manage server',
+			'serverManage.subtitle' => 'Libraries, scans, people and settings of your Bask Media Server',
+			'serverManage.noServer' => 'Connect a Bask Media Server you administer to manage it here.',
+			'serverManage.notAdministrator' => ({required Object server}) => 'This account does not administer ${server}.',
+			'serverManage.awayFromHome' => ({required Object server}) => '${server} can only be managed from your own network or your tailnet. The address you are using now has no management on it.',
+			'serverManage.unreachable' => ({required Object server}) => 'Could not reach ${server}.',
+			'serverManage.failed' => ({required Object error}) => 'That did not work: ${error}',
+			'serverManage.playing' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} stream playing now', other: '${n} streams playing now', ), 
+			'serverManage.nothingPlaying' => 'Nothing is playing',
+			'serverManage.version' => ({required Object version}) => 'Version ${version}',
+			'serverManage.activity' => 'Activity',
+			'serverManage.idle' => 'Nothing is running',
+			'serverManage.start' => 'Start a task',
+			'serverManage.startSubtitle' => 'Scan, fetch posters, detect intros and more',
+			'serverManage.started' => 'Started',
+			'serverManage.stop' => 'Stop',
+			'serverManage.stopTask' => 'Stop this task?',
+			'serverManage.stopTaskBody' => 'What it has already done is kept.',
+			'serverManage.tasks.scan' => 'Scan every library',
+			'serverManage.tasks.enrich' => 'Fetch posters and details',
+			'serverManage.tasks.markers' => 'Detect intros and credits',
+			'serverManage.tasks.timing' => 'Check subtitle timing',
+			'serverManage.tasks.subtitles' => 'Find better subtitles',
+			'serverManage.tasks.collections' => 'Gather film series and universes',
+			'serverManage.tasks.backup' => 'Back up the database',
+			'serverManage.tasks.import' => 'Import from another server',
+			'serverManage.scanning' => ({required Object library}) => 'Scanning ${library}',
+			'serverManage.libraries' => 'Libraries',
+			'serverManage.titles' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} title', other: '${n} titles', ), 
+			'serverManage.episodes' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: '${n} episode', other: '${n} episodes', ), 
+			'serverManage.scanned' => ({required Object when}) => 'scanned ${when}',
+			'serverManage.neverScanned' => 'not scanned yet',
+			'serverManage.missingFolder' => ({required Object folder}) => 'Not reachable: ${folder}',
+			'serverManage.scan' => ({required Object library}) => 'Scan ${library}',
+			'serverManage.scanBody' => 'Looks for new, changed and removed files.',
+			'serverManage.scanConfirm' => 'Scan',
+			'serverManage.people' => 'People',
+			'serverManage.administrator' => 'Administrator',
+			'serverManage.viewer' => 'Viewer',
+			'serverManage.waiting' => 'Waiting to be allowed',
+			'serverManage.you' => ({required Object name}) => '${name} (you)',
+			'serverManage.everyLibrary' => 'Every library',
+			'serverManage.allow' => 'Allow',
+			'serverManage.suspend' => 'Suspend',
+			'serverManage.suspendBody' => ({required Object name}) => '${name} is signed out everywhere until you allow them again. Their history is kept.',
+			'serverManage.chooseLibraries' => 'Choose libraries',
+			'serverManage.chooseOne' => 'Choose at least one library.',
+			'serverManage.saved' => 'Saved',
+			'serverManage.invite' => 'Invite somebody',
+			'serverManage.inviteSubtitle' => 'Makes a link to send to them',
+			'serverManage.inviteEmail' => 'Their email address',
+			'serverManage.inviteLink' => ({required Object email}) => 'Send this link to ${email}',
+			'serverManage.inviteLinkBody' => 'It works once, for that address only, for seven days.',
+			'serverManage.copy' => 'Copy',
+			'serverManage.copied' => 'Copied',
+			'serverManage.settings' => 'Server settings',
+			'serverManage.name' => 'Server name',
+			'serverManage.sharedMetadata' => 'Posters without a key',
+			'serverManage.sharedMetadataSubtitle' => 'Fetch posters and details through Bask\'s own service',
+			'serverManage.subtitleKey' => 'OpenSubtitles API key',
+			'serverManage.traktKey' => 'Trakt client ID',
+			'serverManage.keySaved' => 'Saved',
+			'serverManage.keyMissing' => 'Not set',
+			'serverManage.subtitleAccount' => 'OpenSubtitles sign-in',
+			'serverManage.subtitleUser' => 'Username',
+			'serverManage.subtitlePassword' => 'Password',
+			'serverManage.signedInAs' => ({required Object name}) => 'Signed in as ${name}',
+			'serverManage.notSignedIn' => 'Not signed in',
+			'serverManage.signOut' => 'Sign out',
+			'serverManage.next' => 'Next',
+			'serverManage.everything' => 'All server settings',
+			'serverManage.everythingSubtitle' => 'Opens the server\'s own site in your browser',
 			'serverActivity.title' => 'Now playing',
 			'serverActivity.subtitle' => 'What is streaming from your servers right now',
 			'serverActivity.empty' => 'Nothing is playing right now',

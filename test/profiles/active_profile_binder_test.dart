@@ -131,7 +131,13 @@ void main() {
     late _RenewableManager renewable;
     late List<String> addresses;
     late int sessions;
-    const session = (token: 'old', machineIdentifier: 'bms-1', name: 'House', address: 'https://one.example');
+    const session = (
+      token: 'old',
+      machineIdentifier: 'bms-1',
+      name: 'House',
+      address: 'https://one.example',
+      admin: false,
+    );
 
     Future<PlexAccountConnection> bindWith({required Set<String> accepted}) async {
       DeviceIdentityService.debugOverride(const DeviceIdentity(platform: 'Linux', isTv: false));
@@ -164,7 +170,7 @@ void main() {
             }
             if (request.url.path == '/servers/srv/assertion') return json({'assertion': 'assertion-token'});
             sessions++;
-            return json({'token': 'new', 'machineIdentifier': 'bms-1', 'name': 'House'});
+            return json({'token': 'new', 'machineIdentifier': 'bms-1', 'name': 'House', 'admin': true});
           }),
         ),
       );
@@ -195,6 +201,9 @@ void main() {
       expect(renewable.tried, ['old', 'new']);
       expect(activeProfile.lastBindingSucceeded, isTrue);
       expect(stored.accountToken, 'new');
+      // The server says so with every new token, so an account made an
+      // administrator since is offered its management.
+      expect(stored.servers.single.owned, isTrue);
       expect((await profileConnections.listForProfile('local-rae')).single.userToken, 'new');
     });
 
