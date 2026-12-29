@@ -772,6 +772,7 @@ class ActiveProfileBinder {
 
       var current = token;
       var addresses = server.addresses;
+      var owned = known.owned;
       if (token.isEmpty || serverManager.authErrorServerIds.contains(known.clientIdentifier)) {
         final session = await _baskAccounts.openSession(
           accountToken: link.token,
@@ -782,6 +783,7 @@ class ActiveProfileBinder {
         // viewer's history and downloads belong to.
         if (session.machineIdentifier != known.clientIdentifier) return null;
         current = session.token;
+        owned = session.admin;
         addresses = [session.address, ...addresses];
       }
 
@@ -793,6 +795,7 @@ class ActiveProfileBinder {
             machineIdentifier: known.clientIdentifier,
             token: current,
             addresses: addresses,
+            owned: owned,
           ),
         ],
       );

@@ -172,6 +172,7 @@ class BaskServerSetup {
           machineIdentifier: session.machineIdentifier,
           token: session.token,
           addresses: [session.address, ...server.addresses],
+          owned: session.admin,
         ),
       ],
       direct: true,
@@ -181,6 +182,9 @@ class BaskServerSetup {
     );
   }
 
+  /// Whether a connection with this id reaches a Bask Media Server.
+  static bool isBaskConnection(String id) => id.startsWith('direct.') || id.startsWith('bask.');
+
   /// A server at the addresses it published. The caller has already filtered
   /// them through [BaskAccountService.usableAddresses].
   static PlexServer accountServer({
@@ -188,13 +192,14 @@ class BaskServerSetup {
     required String machineIdentifier,
     required String token,
     required List<String> addresses,
+    required bool owned,
   }) => PlexServer.direct(
     name: name,
     clientIdentifier: machineIdentifier,
     accessToken: token,
     endpoint: canonicalizeBaseUrl(addresses.first),
     product: t.addServer.directServerFallbackName,
-    owned: false,
+    owned: owned,
   )!.withCustomEndpoints([for (final address in addresses.skip(1)) canonicalizeBaseUrl(address)]);
 
   /// Whether the address field holds something this can use. Shared with the

@@ -77,7 +77,13 @@ void main() {
     final made = BaskServerSetup.fromAccount(
       account: (token: 'account-token', accountId: 'acc', label: 'Rae'),
       server: house,
-      session: (token: 'device', machineIdentifier: 'bms-1', name: 'House', address: 'https://two.example:8443'),
+      session: (
+        token: 'device',
+        machineIdentifier: 'bms-1',
+        name: 'House',
+        address: 'https://two.example:8443',
+        admin: false,
+      ),
       clientIdentifier: 'this-device',
     );
     expect(made.id, 'bask.acc.bms-1');
