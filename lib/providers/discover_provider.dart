@@ -263,6 +263,13 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   /// did not actually replace the hubs stays stale and is retried.
   DateTime? _hubsLoadedAt;
 
+  bool _hubsFailed = false;
+
+  /// The last pass got no rows from any server and there were none to keep,
+  /// so what is missing below Continue Watching is a failure, not an empty
+  /// library.
+  bool get hubsFailed => _hubsFailed && _hubs.isEmpty;
+
   Set<String> get _fullyLoadedServerIds => _loadedOnDeckServerIds.intersection(_loadedHubServerIds);
 
   late final CoalescedLoadCoordinator<String> _loadCoordinator;
@@ -464,6 +471,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       _onDeckState = DiscoverLoadState.loading;
       _hubsState = DiscoverLoadState.loading;
       _errorMessage = null;
+      _hubsFailed = false;
       safeNotifyListeners();
 
       if (!_multiServer.hasConnectedServers) throw Exception('No servers available');
@@ -484,14 +492,35 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       // every preparatory await: a patch recorded later has a higher sequence
       // and must survive this pass's observations.
       observation = _beginObservation();
+      //
+      // While Home is still empty, a server that hangs must not keep the
+      // others' rows off the screen for its whole time budget: rows already in
+      // hand are shown, and the settled pass below replaces them. The states
+      // stay "loading" until then.
       final onDeckFuture = aggregation.getOnDeckFromAllServers(
         limit: _continueWatchingProbeLimit,
         hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys,
+        onPartial: (items, copies) {
+          if (isDisposed || isProfileBinding() || _onDeck.isNotEmpty || items.isEmpty) return;
+          _applyOnDeck(items, copies: copies);
+          ++expectedCommitRevision;
+          _onDeckState = DiscoverLoadState.loaded;
+          safeNotifyListeners();
+        },
       );
       final hubsFuture = aggregation.getHubsFromAllServers(
         hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys,
         useGlobalHubs: useGlobalHubs,
         includePlaybackHubs: false,
+        onPartial: (hubs) {
+          if (isDisposed || isProfileBinding() || _hubs.isNotEmpty) return;
+          final partial = _filterDiscoverHubs(hubs);
+          if (partial.isEmpty) return;
+          sortMediaHubsByLibraryOrder(partial, _libraries.libraries);
+          _replaceHubs(partial);
+          ++expectedCommitRevision;
+          safeNotifyListeners();
+        },
       );
 
       // A pass in which zero servers succeeded is never authoritative: it
@@ -571,7 +600,35 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
         return;
       }
 
-      final filteredHubs = _filterDiscoverHubs(fetchedHubs.hubs);
+      if (fetchedHubs.succeededServerIds.isEmpty && fetchedHubs.failedServerIds.isNotEmpty) {
+        // Every server failed and there are no earlier rows to keep. Committing
+        // "loaded, empty" here told the viewer their libraries were empty and
+        // held the next automatic refresh off for the whole stale window. An
+        // unstamped pass stays stale, and the state carries a retry.
+        appLogger.w('DiscoverProvider: hub pass failed on all servers with nothing to show');
+        _hubsFailed = true;
+        _hubsState = _onDeck.isEmpty ? DiscoverLoadState.error : DiscoverLoadState.loaded;
+        if (_onDeck.isEmpty) {
+          _onDeckState = DiscoverLoadState.error;
+          _errorMessage = 'All servers failed: ${fetchedHubs.failedServerIds.join(', ')}';
+        }
+        _loadedHubServerIds = {};
+        settlePassOutcome();
+        safeNotifyListeners();
+        return;
+      }
+
+      // One slow server must not take its rows down with it: a server that
+      // failed keeps the rows it last answered with, and one it still answered
+      // in part is replaced by what it sent.
+      final answeredHubServers = {for (final hub in fetchedHubs.hubs) hub.serverId};
+      final missingHubServers = {...fetchedHubs.failedServerIds, ...fetchedHubs.cancelledServerIds}
+        ..removeAll(fetchedHubs.succeededServerIds);
+      final filteredHubs = [
+        ..._filterDiscoverHubs(fetchedHubs.hubs),
+        for (final hub in _hubs)
+          if (missingHubServers.contains(hub.serverId) && !answeredHubServers.contains(hub.serverId)) hub,
+      ];
       sortMediaHubsByLibraryOrder(filteredHubs, _libraries.libraries);
 
       appLogger.d('DiscoverProvider: ${_onDeck.length} on-deck items, ${filteredHubs.length} hubs');

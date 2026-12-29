@@ -7,6 +7,7 @@ import '../media/media_kind.dart';
 import '../media/media_library.dart';
 import '../media/media_server_client.dart';
 import '../utils/app_logger.dart';
+import '../utils/content_utils.dart';
 
 /// How long the viewer has. Films only: a show's runtime says little about
 /// an evening.
@@ -77,10 +78,33 @@ class PickRequest {
   bool accepts(MediaItem item) {
     if (item.kind != kind) return false;
     if (kind == MediaKind.movie && !length.accepts(item.durationMs)) return false;
+    if (mood == PickMood.family && !_suitsFamily(item)) return false;
     // Something half finished is already on Continue Watching.
     if (unwatchedOnly && (item.isWatched || item.isPartiallyWatched || item.hasActiveProgress)) return false;
     return !_isVideoFeed(item);
   }
+
+  /// Ratings that mean "for children, or for everyone", across the systems
+  /// servers use. A country prefix ("gb/PG") is dropped first.
+  static const _familyRatings = {
+    'g', 'pg', 'tv-y', 'tv-y7', 'tv-y7-fv', 'tv-g', 'tv-pg', 'u', 'uc', 'approved', //
+    'all', 'al', 'tp', 't', 'l', '0', '0+', '6', '6+', '7', '7+', '8', '8+', '9', '9+', '10', '10+',
+  };
+
+  /// The genre alone is not enough: plenty of animation is made for adults.
+  /// A title without a rating anyone recognises has to be filed as family or
+  /// children's viewing, not merely as animation.
+  static bool _suitsFamily(MediaItem item) {
+    final rating = formatContentRating(item.contentRating).trim().toLowerCase();
+    if (_familyRatings.contains(rating)) return true;
+    if (!_unrated.contains(rating)) return false;
+    return (item.genres ?? const <String>[]).map((genre) => genre.toLowerCase()).any(_isFamilyGenre);
+  }
+
+  static const _unrated = {'', 'nr', 'not rated', 'unrated', 'none'};
+
+  static bool _isFamilyGenre(String genre) =>
+      genre.contains('family') || genre.contains('children') || genre.contains('kids');
 
   /// Home videos and channel archives sit in libraries of the same kind, and
   /// are not what anyone means by a film or a show.

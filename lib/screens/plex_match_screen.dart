@@ -20,6 +20,7 @@ import '../widgets/focused_scroll_scaffold.dart';
 import '../widgets/pill_input_decoration.dart';
 import '../widgets/optimized_media_image.dart';
 import '../widgets/loading_indicator_box.dart';
+import '../utils/error_message_utils.dart';
 
 /// Fix / apply a metadata match on a movie or show. Plex-only feature; the
 /// underlying [PlexClient.findMatches]/[PlexClient.applyMatch] endpoints
@@ -93,7 +94,7 @@ class _PlexMatchScreenState extends State<PlexMatchScreen> with ControllerDispos
       // [PlexClient._wrapListApiCall] rethrows — catch here so the screen
       // doesn't get stuck on the loading spinner.
       appLogger.e('Failed to search for matches', error: e, stackTrace: st);
-      if (mounted) showErrorSnackBar(context, t.errors.searchFailed(error: e));
+      if (mounted) showErrorSnackBar(context, t.errors.searchFailed(error: localizedErrorReason(e)));
     }
     if (!mounted) return;
     setState(() {

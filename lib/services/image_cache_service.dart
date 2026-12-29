@@ -386,7 +386,9 @@ class _RequestLimiter {
 
   void _release() {
     if (_queue.isNotEmpty) {
-      _queue.removeFirst().complete(_RequestPermit(this));
+      // Newest first: after a fast scroll the posters on screen were asked for
+      // last, and the rows flown past can fill in afterwards.
+      _queue.removeLast().complete(_RequestPermit(this));
       return;
     }
     if (_active > 0) _active--;

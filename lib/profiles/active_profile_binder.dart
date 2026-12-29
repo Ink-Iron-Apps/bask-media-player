@@ -13,6 +13,7 @@ import '../services/multi_server_manager.dart';
 import '../services/plex_auth_service.dart';
 import '../utils/app_logger.dart';
 import '../utils/device_identity.dart';
+import '../utils/media_server_timeouts.dart';
 import 'active_profile_provider.dart';
 import 'plex_home_switch.dart';
 import 'profile.dart';
@@ -1315,7 +1316,7 @@ class ActiveProfileBinder {
     required String profileId,
     required int generation,
   }) async {
-    final ok = await serverManager.addJellyfinConnection(conn);
+    final ok = await serverManager.addJellyfinConnection(conn, settleAfter: MediaServerTimeouts.settleWithoutServer);
     if (!_isCurrentBind(profileId, generation)) {
       return _ProfileBindResult(visibleServerIds: const {}, expectedServerIds: {conn.serverMachineId});
     }

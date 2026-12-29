@@ -116,7 +116,9 @@ mixin FocusableChipStateMixin<T extends StatefulWidget> on State<T> {
   /// but is deliberately kept separate: a chip leaves the context-menu key
   /// unconsumed when [ChipKeyCallbacks.onLongPress] is null and traps RIGHT/DOWN
   /// so focus cannot escape the strip, where a wrapper does the opposite on both
-  /// counts.
+  /// counts. A chip with no arrow callbacks at all is not part of a wired strip:
+  /// it leaves the arrows to directional traversal, or a remote could never
+  /// leave it.
   KeyEventResult handleChipKeyEvent(FocusNode _, KeyEvent event, ChipKeyCallbacks callbacks) {
     final key = event.logicalKey;
 
@@ -158,6 +160,13 @@ mixin FocusableChipStateMixin<T extends StatefulWidget> on State<T> {
     if (!event.isActionable) {
       return KeyEventResult.ignored;
     }
+
+    final isStandalone =
+        callbacks.onNavigateLeft == null &&
+        callbacks.onNavigateRight == null &&
+        callbacks.onNavigateUp == null &&
+        callbacks.onNavigateDown == null;
+    if (isStandalone) return KeyEventResult.ignored;
 
     if (key.isLeftKey) {
       if (callbacks.onNavigateLeft != null) {

@@ -165,6 +165,11 @@ class ContentStateBuilder<T> extends StatelessWidget {
   /// Callback when user taps retry button
   final VoidCallback onRetry;
 
+  /// Lets the owner move remote focus onto the retry button.
+  final FocusNode? retryFocusNode;
+  final VoidCallback? onRetryNavigateUp;
+  final VoidCallback? onRetryBack;
+
   /// Builder for the content when items are available
   final Widget Function(List<T> items) builder;
 
@@ -177,6 +182,9 @@ class ContentStateBuilder<T> extends StatelessWidget {
     required this.emptyMessage,
     required this.onRetry,
     required this.builder,
+    this.retryFocusNode,
+    this.onRetryNavigateUp,
+    this.onRetryBack,
   });
 
   @override
@@ -191,6 +199,10 @@ class ContentStateBuilder<T> extends StatelessWidget {
         icon: Symbols.error_outline_rounded,
         onRetry: onRetry,
         retryLabel: t.common.retry,
+        actionFocusNode: retryFocusNode,
+        onActionNavigateUp: onRetryNavigateUp,
+        onActionBack: onRetryBack,
+        actionUseBackgroundFocus: true,
       );
     }
 

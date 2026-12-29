@@ -1364,15 +1364,14 @@ class PlexClient
   ///     [throwIfHttpError]) so callers can show a real error rather than a
   ///     silent "success: false".
   ///   - Network/IO failure → exception bubbles unchanged.
-  ///   - Non-2xx success that the server reports without an error code is
-  ///     vanishingly rare for these endpoints; we still return `false` so
-  ///     callers don't celebrate a non-200 silently.
+  ///   - Anything else (a redirect, say) → returns `false`.
   @override
   Future<bool> _wrapBoolApiCall(Future<MediaServerResponse> Function() apiCall, String errorMessage) async {
     try {
       final response = await apiCall();
       throwIfHttpError(response);
-      return response.statusCode == 200;
+      // Plex answers some of these with 204 (deleting a playlist, for one).
+      return response.statusCode >= 200 && response.statusCode < 300;
     } catch (e, st) {
       appLogger.e(errorMessage, error: e, stackTrace: st);
       rethrow;

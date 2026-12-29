@@ -49,7 +49,6 @@ class KeyboardShortcutsScreen extends StatelessWidget {
                     for (final action in actions)
                       FocusableListTile(
                         title: Text(keyboardService.getActionDisplayName(action)),
-                        subtitle: Text(action),
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(

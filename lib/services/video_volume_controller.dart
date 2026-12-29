@@ -61,6 +61,7 @@ final class VideoVolumeController implements ValueListenable<double> {
   /// the attenuation is over.
   bool _attenuationDeclined = false;
   double _preferredVolume;
+  late double _lastAudibleVolume = _preferredVolume > 0 ? _preferredVolume : SettingsService.volume.defaultValue;
   double _lastPersistedVolume;
   bool _draining = false;
   bool _disposed = false;
@@ -92,8 +93,12 @@ final class VideoVolumeController implements ValueListenable<double> {
   /// Applies and persists a relative change against the latest user intent.
   void adjust(double delta) {
     if (_disposed || !delta.isFinite) return;
+    if (value > 0) _lastAudibleVolume = value;
     final target = _clamp(value + delta);
-    _applyUserVolume(target, persistedVolume: target);
+    // Turning down what is already muted changes nothing the viewer can hear,
+    // so it must not replace the level unmuting goes back to.
+    final staysMuted = value == 0 && target == 0;
+    _applyUserVolume(target, persistedVolume: staysMuted ? _preferredVolume : target);
   }
 
   /// Applies an absolute slider preview without persisting intermediate values.
@@ -106,6 +111,7 @@ final class VideoVolumeController implements ValueListenable<double> {
   void commit(double volume) {
     if (_disposed || !volume.isFinite) return;
     final target = _clamp(volume);
+    if (target > 0) _lastAudibleVolume = target;
     _applyUserVolume(target, persistedVolume: target);
   }
 
@@ -118,9 +124,9 @@ final class VideoVolumeController implements ValueListenable<double> {
       return;
     }
 
-    final preferred = _preferredVolume.isFinite && _preferredVolume > 0
-        ? _preferredVolume
-        : SettingsService.volume.defaultValue;
+    // Turned all the way down by hand leaves no preferred level; the last one
+    // that could be heard is a far better answer than full volume.
+    final preferred = _preferredVolume.isFinite && _preferredVolume > 0 ? _preferredVolume : _lastAudibleVolume;
     final restored = _clamp(preferred);
     _applyUserVolume(restored, persistedVolume: restored);
   }

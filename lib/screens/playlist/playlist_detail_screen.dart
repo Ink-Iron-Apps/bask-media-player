@@ -278,7 +278,10 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
   /// Navigate from app bar down to content - overridden to handle both grid and list
   @override
   void navigateToGrid() {
-    if (!hasItems) return;
+    if (!hasItems) {
+      focusRetryIfShown();
+      return;
+    }
 
     if (_isReadOnly) {
       super.navigateToGrid();
@@ -695,6 +698,9 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
       primary: true,
       slivers: [
         CustomAppBar(
+          // The back arrow must stay in reach: a click on any row starts it
+          // playing, so there is no safe way out of a long playlist otherwise.
+          pinned: true,
           title: Column(
             crossAxisAlignment: .start,
             children: [

@@ -36,6 +36,7 @@ import '../../../widgets/app_menu.dart';
 import '../../../widgets/clickable_cursor.dart';
 import '../../../widgets/optimized_media_image.dart';
 import '../livetv_styles.dart';
+import '../../../utils/error_message_utils.dart';
 
 class GuideTab extends StatefulWidget {
   final List<LiveTvChannel> channels;
@@ -133,6 +134,7 @@ class GuideTabState extends State<GuideTab>
   /// programs keep their stale `subscriptionID` attributes until refetched.
   Map<String, bool> _recordingOverrides = const {};
   bool _isLoading = true;
+  String? _loadError;
 
   /// Whether a load has completed at least once for this tab. Until the
   /// first successful load the guide shows a full-screen spinner; in-session
@@ -468,6 +470,8 @@ class GuideTabState extends State<GuideTab>
       final allPrograms = <LiveTvProgram>[];
       final scheduledRecordingKeys = <String>{};
       final multiServer = context.read<MultiServerProvider>();
+      Object? firstFailure;
+      var answered = false;
 
       await forEachLiveTvServer(
         multiServer,
@@ -477,6 +481,7 @@ class GuideTabState extends State<GuideTab>
           final programs = await client.liveTv.fetchSchedule(from: from, to: to);
           if (!_isCurrentProgramLoad(loadGeneration)) return;
           allPrograms.addAll(programs);
+          answered = true;
           await _addScheduledRecordingKeysForServer(
             client: client,
             serverId: ServerId(serverInfo.serverId),
@@ -487,10 +492,22 @@ class GuideTabState extends State<GuideTab>
         onError: (client, serverInfo, error, stackTrace) {
           if (!_isCurrentProgramLoad(loadGeneration)) return;
           appLogger.e('Failed to load programs from server ${serverInfo.serverId}', error: error);
+          firstFailure ??= error;
         },
       );
 
       if (!_isCurrentProgramLoad(loadGeneration)) return;
+      final failure = firstFailure;
+      if (failure != null && !answered) {
+        // Keep what is on the grid and say why nothing new came: an emptied
+        // guide looks like channels with nothing on.
+        setState(() {
+          _loadError = localizedLoadErrorText(failure, context: t.liveTv.guide);
+          _isLoading = false;
+          _hasLoadedOnce = true;
+        });
+        return;
+      }
       final shouldFocus = _pendingFocus;
       final programsByChannelScope = _indexProgramsByChannel(allPrograms, widget.channels);
       final pendingJumpChannel = _pendingJumpChannel;
@@ -499,6 +516,7 @@ class GuideTabState extends State<GuideTab>
       _pendingJumpProgram = null;
 
       setState(() {
+        _loadError = null;
         _programs = allPrograms;
         _programsByChannelScope = programsByChannelScope;
         _scheduledRecordingKeys = scheduledRecordingKeys;
@@ -538,7 +556,11 @@ class GuideTabState extends State<GuideTab>
     } catch (e) {
       if (!_isCurrentProgramLoad(loadGeneration)) return;
       appLogger.e('Failed to load guide programs', error: e);
-      setState(() => _isLoading = false);
+      setState(() {
+        _loadError = localizedLoadErrorText(e, context: t.liveTv.guide);
+        _isLoading = false;
+        _hasLoadedOnce = true;
+      });
     }
   }
 
@@ -1164,6 +1186,25 @@ class GuideTabState extends State<GuideTab>
     return Column(
       children: [
         _buildTimeNavigation(theme),
+        if (_loadError != null)
+          Material(
+            color: theme.colorScheme.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(_loadError!, style: TextStyle(color: theme.colorScheme.onErrorContainer)),
+                  ),
+                  // Touch and mouse only: the guide owns every arrow key, and
+                  // the toolbar's reload button is the remote's way to retry.
+                  ExcludeFocus(
+                    child: TextButton(onPressed: () => unawaited(_loadPrograms()), child: Text(t.common.retry)),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Expanded(
           child: ListenableBuilder(
             listenable: _gridHorizontalController,

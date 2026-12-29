@@ -159,6 +159,12 @@ class _SearchScreenState extends State<SearchScreen>
         query,
         hiddenLibraryKeys: hiddenLibraries.hiddenLibraryKeys,
         abort: abort,
+        // A chosen filter ranks its own pool, which only the full answer has.
+        onPartial: (partial) {
+          if (!mounted || _selectedFilter is! _AllResults) return;
+          _filteredResults = null;
+          showPartialResults(query, partial.hits);
+        },
       );
       abort.throwIfAborted();
       if (result.succeededServerIds.isEmpty && result.failedServerIds.isNotEmpty) {
@@ -574,7 +580,7 @@ class _SearchScreenState extends State<SearchScreen>
                 hintText: t.search.hint,
                 tvTextInputController: _tvTextInputController,
                 onNavigateLeft: _navigateToSidebar,
-                onNavigateDown: searchResults.isNotEmpty && !isSearching
+                onNavigateDown: searchResults.isNotEmpty && (!isSearching || hasPartialResults)
                     ? (_showFilterChips ? _focusFilterChips : firstResultFocusNode.requestFocus)
                     : null,
                 onEditingComplete: PlatformDetector.isTV() ? handleSearchSubmit : null,
@@ -587,7 +593,7 @@ class _SearchScreenState extends State<SearchScreen>
                 },
               ),
             ),
-            if (isSearching)
+            if (isSearching && !hasPartialResults)
               LoadingIndicatorBox.sliver
             else if (!hasSearched)
               SliverFillRemaining(
@@ -614,6 +620,13 @@ class _SearchScreenState extends State<SearchScreen>
             else ...[
               if (_showFilterChips) _buildFilterChips(),
               _buildResultsList(context),
+              if (isSearching)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ),
             ],
           ],
         ),

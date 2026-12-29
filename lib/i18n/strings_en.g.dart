@@ -967,8 +967,8 @@ class Translations$settings$en {
 	/// en: '${free} free of ${total} — downloads and playback buffering need room'
 	String deviceStorageLow({required Object free, required Object total}) => '${free} free of ${total} — downloads and playback buffering need room';
 
-	/// en: 'Free space unavailable on this platform'
-	String get deviceStorageUnknown => 'Free space unavailable on this platform';
+	/// en: 'Free space can't be read on this device'
+	String get deviceStorageUnknown => 'Free space can\'t be read on this device';
 
 	/// en: 'Image cache cleared successfully'
 	String get clearImageCacheSuccess => 'Image cache cleared successfully';
@@ -3001,6 +3001,15 @@ class Translations$videoControls$en {
 	/// en: 'Playback will pause in ${duration}'
 	String playbackWillPauseIn({required Object duration}) => 'Playback will pause in ${duration}';
 
+	/// en: 'Subtitles on'
+	String get subtitlesShown => 'Subtitles on';
+
+	/// en: 'Subtitles off'
+	String get subtitlesHidden => 'Subtitles off';
+
+	/// en: 'No subtitles selected'
+	String get subtitlesNoneSelected => 'No subtitles selected';
+
 	/// en: 'End of current video'
 	String get sleepTimerEndOfVideo => 'End of current video';
 
@@ -3351,8 +3360,8 @@ class Translations$messages$en {
 	/// en: 'The stream was interrupted. Press play or seek to retry.'
 	String get streamInterrupted => 'The stream was interrupted. Press play or seek to retry.';
 
-	/// en: 'The live stream was interrupted. Press play to retry.'
-	String get liveStreamInterrupted => 'The live stream was interrupted. Press play to retry.';
+	/// en: 'The live stream was interrupted.'
+	String get liveStreamInterrupted => 'The live stream was interrupted.';
 
 	/// en: 'File information not available'
 	String get fileInfoNotAvailable => 'File information not available';
@@ -4186,6 +4195,9 @@ class Translations$errors$en {
 	/// en: 'Couldn't update rating'
 	String get failedToRate => 'Couldn\'t update rating';
 
+	/// en: 'Could not load more titles, still trying: ${reason}'
+	String couldNotLoadMore({required Object reason}) => 'Could not load more titles, still trying: ${reason}';
+
 	/// en: 'the connection timed out'
 	String get reasonTimedOut => 'the connection timed out';
 
@@ -4369,8 +4381,8 @@ class Translations$about$en {
 	/// en: 'Version ${version}'
 	String versionLabel({required Object version}) => 'Version ${version}';
 
-	/// en: 'A beautiful Plex, Jellyfin, and Emby client for Flutter'
-	String get appDescription => 'A beautiful Plex, Jellyfin, and Emby client for Flutter';
+	/// en: 'A media player for Bask Media Server, Plex, Jellyfin, and Emby'
+	String get appDescription => 'A media player for Bask Media Server, Plex, Jellyfin, and Emby';
 
 	/// en: 'View licenses of third-party libraries'
 	String get viewLicensesDescription => 'View licenses of third-party libraries';
@@ -5230,6 +5242,12 @@ class Translations$music$en {
 	/// en: 'The instant mix came back with no tracks'
 	String get instantMixEmpty => 'The instant mix came back with no tracks';
 
+	/// en: 'This music could not be played'
+	String get playbackFailed => 'This music could not be played';
+
+	/// en: 'The server can't find the file for this music. It may have been moved or deleted.'
+	String get fileMissing => 'The server can\'t find the file for this music. It may have been moved or deleted.';
+
 	/// en: 'No audio URL is available for ${track}'
 	String noAudioUrl({required Object track}) => 'No audio URL is available for ${track}';
 
@@ -5650,8 +5668,8 @@ class Translations$downloads$en {
 	/// en: 'No downloads yet'
 	String get noDownloads => 'No downloads yet';
 
-	/// en: 'Downloaded content will appear here for offline viewing'
-	String get noDownloadsDescription => 'Downloaded content will appear here for offline viewing';
+	/// en: 'Open a title and choose Download to watch it here without a connection'
+	String get noDownloadsDescription => 'Open a title and choose Download to watch it here without a connection';
 
 	/// en: 'Download'
 	String get downloadNow => 'Download';
@@ -5830,8 +5848,8 @@ class Translations$downloads$en {
 	/// en: 'Sync rules'
 	String get activeSyncRules => 'Sync rules';
 
-	/// en: 'No sync rules'
-	String get noSyncRules => 'No sync rules';
+	/// en: 'No sync rules yet. Open a show, playlist or collection, choose Download, and pick how many episodes to keep.'
+	String get noSyncRules => 'No sync rules yet. Open a show, playlist or collection, choose Download, and pick how many episodes to keep.';
 
 	/// en: 'Manage sync'
 	String get manageSyncRule => 'Manage sync';
@@ -6606,6 +6624,9 @@ class Translations$metadataEdit$en {
 
 	/// en: 'Failed to update metadata'
 	String get metadataUpdateFailed => 'Failed to update metadata';
+
+	/// en: 'Could not load the details to edit. ${reason}'
+	String metadataLoadFailed({required Object reason}) => 'Could not load the details to edit. ${reason}';
 
 	/// en: 'Artwork updated'
 	String get artworkUpdated => 'Artwork updated';
@@ -9827,7 +9848,7 @@ extension on Translations {
 			'settings.deviceStorage' => 'Device storage',
 			'settings.deviceStorageFree' => ({required Object free, required Object total}) => '${free} free of ${total}',
 			'settings.deviceStorageLow' => ({required Object free, required Object total}) => '${free} free of ${total} — downloads and playback buffering need room',
-			'settings.deviceStorageUnknown' => 'Free space unavailable on this platform',
+			'settings.deviceStorageUnknown' => 'Free space can\'t be read on this device',
 			'settings.clearImageCacheSuccess' => 'Image cache cleared successfully',
 			'settings.resetSettings' => 'Reset Settings',
 			'settings.resetSettingsDescription' => 'Restore default settings. This can\'t be undone.',
@@ -10500,6 +10521,9 @@ extension on Translations {
 			'videoControls.unlockRotation' => 'Unlock rotation',
 			'videoControls.timerActive' => 'Timer Active',
 			'videoControls.playbackWillPauseIn' => ({required Object duration}) => 'Playback will pause in ${duration}',
+			'videoControls.subtitlesShown' => 'Subtitles on',
+			'videoControls.subtitlesHidden' => 'Subtitles off',
+			'videoControls.subtitlesNoneSelected' => 'No subtitles selected',
 			'videoControls.sleepTimerEndOfVideo' => 'End of current video',
 			'videoControls.sleepTimerEndOfVideos' => ({required Object count}) => 'End of ${count} videos',
 			'videoControls.sleepTimerEndOfQueue' => 'End of queue',
@@ -10535,11 +10559,11 @@ extension on Translations {
 			'videoControls.tracksButton' => 'Audio & Subtitles',
 			'videoControls.chaptersButton' => 'Chapters',
 			'videoControls.versionQualityButton' => 'Version & Quality',
+			_ => null,
+		} ?? switch (path) {
 			'videoControls.versionColumnHeader' => 'Version',
 			'videoControls.qualityColumnHeader' => 'Quality',
 			'videoControls.qualityOriginal' => 'Original',
-			_ => null,
-		} ?? switch (path) {
 			'videoControls.qualityPresetLabel' => ({required Object resolution, required Object bitrate}) => '${resolution}p ${bitrate} Mbps',
 			'videoControls.transcodeUnavailableFallback' => 'Transcoding unavailable — playing original quality',
 			'videoControls.subtitleUnavailableFallback' => 'Selected subtitles could not be loaded — continuing without subtitles',
@@ -10622,7 +10646,7 @@ extension on Translations {
 			'messages.errorLoading' => ({required Object error}) => 'Error: ${error}',
 			'messages.searchPartialResults' => 'Some media servers could not be searched. Showing available results.',
 			'messages.streamInterrupted' => 'The stream was interrupted. Press play or seek to retry.',
-			'messages.liveStreamInterrupted' => 'The live stream was interrupted. Press play to retry.',
+			'messages.liveStreamInterrupted' => 'The live stream was interrupted.',
 			'messages.fileInfoNotAvailable' => 'File information not available',
 			'messages.playbackAuthenticationRequired' => 'Sign in to the media server again to play this item.',
 			'messages.playbackServerUnavailable' => 'The media server is unavailable. Try again later.',
@@ -10914,6 +10938,7 @@ extension on Translations {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Failed to switch to ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Failed to delete ${displayName}',
 			'errors.failedToRate' => 'Couldn\'t update rating',
+			'errors.couldNotLoadMore' => ({required Object reason}) => 'Could not load more titles, still trying: ${reason}',
 			'errors.reasonTimedOut' => 'the connection timed out',
 			'errors.reasonUnreachable' => 'the server could not be reached',
 			'errors.reasonRefused' => 'the server refused the request',
@@ -11040,7 +11065,7 @@ extension on Translations {
 			'about.title' => 'About',
 			'about.openSourceLicenses' => 'Open Source Licenses',
 			'about.versionLabel' => ({required Object version}) => 'Version ${version}',
-			'about.appDescription' => 'A beautiful Plex, Jellyfin, and Emby client for Flutter',
+			'about.appDescription' => 'A media player for Bask Media Server, Plex, Jellyfin, and Emby',
 			'about.viewLicensesDescription' => 'View licenses of third-party libraries',
 			'serverSelection.noServersFoundForAccount' => ({required Object username, required Object email}) => 'No servers found for ${username} (${email})',
 			'serverSelection.failedToLoadServers' => ({required Object error}) => 'Failed to load servers: ${error}',
@@ -11048,12 +11073,12 @@ extension on Translations {
 			'hubDetail.title' => 'Title',
 			'hubDetail.releaseYear' => 'Release Year',
 			'hubDetail.dateAdded' => 'Date Added',
+			_ => null,
+		} ?? switch (path) {
 			'hubDetail.rating' => 'Rating',
 			'hubDetail.noItemsFound' => 'No items found',
 			'logs.clearLogs' => 'Clear Logs',
 			'logs.copyLogs' => 'Copy Logs',
-			_ => null,
-		} ?? switch (path) {
 			'logs.uploadLogs' => 'Upload Logs',
 			'startup.failedTitle' => 'Bask could not start',
 			'startup.failedBody' => 'Something went wrong during startup. The details below identify what failed.',
@@ -11415,6 +11440,8 @@ extension on Translations {
 			'music.instantMixNoServer' => 'No server is available for an instant mix',
 			'music.instantMixFailed' => 'Failed to load the instant mix',
 			'music.instantMixEmpty' => 'The instant mix came back with no tracks',
+			'music.playbackFailed' => 'This music could not be played',
+			'music.fileMissing' => 'The server can\'t find the file for this music. It may have been moved or deleted.',
 			'music.noAudioUrl' => ({required Object track}) => 'No audio URL is available for ${track}',
 			'music.discography.singlesAndEps' => 'Singles & EPs',
 			'music.discography.live' => 'Live',
@@ -11560,14 +11587,14 @@ extension on Translations {
 			'watchTogether.notices.controlRefused' => 'Only the host can control playback',
 			'watchTogether.notices.searchFailed' => 'Some servers couldn\'t be searched for the room\'s video',
 			'watchTogether.notices.playBlocked' => 'Press play to start',
+			_ => null,
+		} ?? switch (path) {
 			'watchTogether.notices.shareFailed' => 'Couldn\'t share this video with the room',
 			'watchTogether.notices.downloadNotShared' => 'Downloads aren\'t shared with the room while their server is offline',
 			'watchTogether.notices.openFailed' => 'Couldn\'t open the room\'s video',
 			'watchTogether.ended.ended' => 'The host ended the room',
 			'watchTogether.ended.kicked' => 'You were removed from the room',
 			'watchTogether.ended.expired' => 'The room expired',
-			_ => null,
-		} ?? switch (path) {
 			'watchTogether.ended.replaced' => 'You joined this room on another device',
 			'watchTogether.ended.lost' => 'Lost the connection to the room',
 			'watchTogether.errors.invalidCode' => 'That isn\'t a room code. Codes have 6 letters and digits, without 0, 1, I, L or O.',
@@ -11592,7 +11619,7 @@ extension on Translations {
 			'downloads.music' => 'Music',
 			'downloads.tracksQueued' => ({required Object count}) => '${count} tracks queued for download',
 			'downloads.noDownloads' => 'No downloads yet',
-			'downloads.noDownloadsDescription' => 'Downloaded content will appear here for offline viewing',
+			'downloads.noDownloadsDescription' => 'Open a title and choose Download to watch it here without a connection',
 			'downloads.downloadNow' => 'Download',
 			'downloads.deleteDownload' => 'Delete download',
 			'downloads.retryDownload' => 'Retry download',
@@ -11652,7 +11679,7 @@ extension on Translations {
 			'downloads.syncRuleCleanupUnavailable' => 'Associated downloads could not be identified safely. Reconnect the server and try again, or remove the rule without deleting downloads.',
 			'downloads.syncedNewEpisodes' => ({required Object count, required Object title}) => 'Synced ${count} new episodes for ${title}',
 			'downloads.activeSyncRules' => 'Sync rules',
-			'downloads.noSyncRules' => 'No sync rules',
+			'downloads.noSyncRules' => 'No sync rules yet. Open a show, playlist or collection, choose Download, and pick how many episodes to keep.',
 			'downloads.manageSyncRule' => 'Manage sync',
 			'downloads.editEpisodeCount' => 'Episode count',
 			'downloads.editSyncFilter' => 'Sync filter',
@@ -11980,6 +12007,7 @@ extension on Translations {
 			'metadataEdit.imageUrl' => 'Image URL',
 			'metadataEdit.metadataUpdated' => 'Metadata updated',
 			'metadataEdit.metadataUpdateFailed' => 'Failed to update metadata',
+			'metadataEdit.metadataLoadFailed' => ({required Object reason}) => 'Could not load the details to edit. ${reason}',
 			'metadataEdit.artworkUpdated' => 'Artwork updated',
 			'metadataEdit.artworkUpdateFailed' => 'Failed to update artwork',
 			'metadataEdit.noArtworkAvailable' => 'No artwork available',
@@ -12073,6 +12101,8 @@ extension on Translations {
 			'seerr.allSeasons' => 'All seasons',
 			'seerr.advancedOptions' => 'Advanced',
 			'seerr.destinationServer' => 'Destination server',
+			_ => null,
+		} ?? switch (path) {
 			'seerr.qualityProfile' => 'Quality profile',
 			'seerr.rootFolder' => 'Root folder',
 			'seerr.languageProfile' => 'Language profile',
@@ -12080,8 +12110,6 @@ extension on Translations {
 			'seerr.noTags' => 'No tags',
 			'seerr.defaultOption' => ({required Object name}) => '${name} (Default)',
 			'seerr.animeNote' => 'This series is an anime.',
-			_ => null,
-		} ?? switch (path) {
 			'seerr.requestSubmitted' => 'Request submitted',
 			'seerr.requestFailed' => ({required Object error}) => 'Request failed: ${error}',
 			'seerr.requestsLoadFailed' => 'Couldn\'t load request options',

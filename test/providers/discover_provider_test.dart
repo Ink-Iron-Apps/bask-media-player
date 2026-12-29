@@ -83,12 +83,14 @@ class _FakeAggregationService extends DataAggregationService {
   Future<void>? hubGate;
   Completer<void>? onDeckStarted;
   Completer<void>? hubStarted;
+  void Function(List<MediaHub> hubs)? onHubPartial;
 
   @override
   Future<OnDeckAggregationResult> getOnDeckFromAllServers({
     int? limit,
     Set<String>? hiddenLibraryKeys,
     Set<String>? serverIds,
+    void Function(List<MediaItem> items, Map<String, List<MediaItem>> copies)? onPartial,
   }) async {
     onDeckCalls++;
     lastOnDeckServerIds = serverIds;
@@ -114,8 +116,10 @@ class _FakeAggregationService extends DataAggregationService {
     bool useGlobalHubs = true,
     bool includePlaybackHubs = true,
     Set<String>? serverIds,
+    void Function(List<MediaHub> hubs)? onPartial,
   }) async {
     hubCalls++;
+    onHubPartial = onPartial;
     lastHubsServerIds = serverIds;
     final started = hubStarted;
     if (started != null && !started.isCompleted) started.complete();
@@ -962,6 +966,62 @@ void main() {
     expect(provider.onDeck, isEmpty);
     expect(provider.hubs, isEmpty);
     expect(provider.errorMessage, isNull);
+  });
+
+  test('every server failing with nothing to show is an error, not an empty library', () async {
+    aggregation.onDeckResult = () => const [];
+    aggregation.hubsResult = () => const [];
+    aggregation.onDeckSucceededServerIds = const {};
+    aggregation.hubSucceededServerIds = const {};
+    aggregation.onDeckFailedServerIds = const {'server_1'};
+    aggregation.hubFailedServerIds = const {'server_1'};
+
+    await provider.load();
+
+    expect(provider.isLoading, isFalse);
+    expect(provider.areHubsLoading, isFalse);
+    expect(provider.errorMessage, isNotNull);
+    expect(provider.hubsFailed, isTrue);
+  });
+
+  test('rows already in hand show while a server hangs, then the settled pass replaces them', () async {
+    final gate = Completer<void>();
+    aggregation.hubGate = gate.future;
+    aggregation.hubStarted = Completer<void>();
+    aggregation.hubsResult = () => [_hub('settled')];
+
+    final pass = provider.load();
+    await aggregation.hubStarted!.future;
+    aggregation.onHubPartial!([_hub('early')]);
+
+    expect(provider.hubs.map((h) => h.id), ['early']);
+    expect(provider.areHubsLoading, isTrue);
+
+    gate.complete();
+    await pass;
+    expect(provider.hubs.map((h) => h.id), ['settled']);
+    expect(provider.areHubsLoading, isFalse);
+  });
+
+  test('failed rows under a working Continue Watching are reported, and cleared by a good pass', () async {
+    aggregation.onDeckResult = () => [_item('a')];
+    aggregation.hubsResult = () => const [];
+    aggregation.hubSucceededServerIds = const {};
+    aggregation.hubFailedServerIds = const {'server_1'};
+
+    await provider.load();
+
+    expect(provider.onDeck.map((i) => i.id), ['a']);
+    expect(provider.errorMessage, isNull);
+    expect(provider.hubsFailed, isTrue);
+
+    aggregation.hubSucceededServerIds = null;
+    aggregation.hubFailedServerIds = const {};
+    aggregation.hubsResult = () => [_hub('hub-1')];
+    await provider.load();
+
+    expect(provider.hubsFailed, isFalse);
+    expect(provider.hubs.map((h) => h.id), ['hub-1']);
   });
 
   test('totally failed refresh keeps previous content instead of wiping it', () async {

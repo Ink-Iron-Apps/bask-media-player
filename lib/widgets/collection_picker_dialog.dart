@@ -16,6 +16,7 @@ import 'dialog_action_button.dart';
 import 'focusable_list_tile.dart';
 import 'pill_input_decoration.dart';
 import 'scroll_ink_boundary.dart';
+import '../utils/error_message_utils.dart';
 
 typedef _PickerPageLoader<T> = Future<LibraryPage<T>> Function(int start, int size, AbortController abort);
 
@@ -109,7 +110,7 @@ class _PickerDialogScaffoldState<T> extends State<_PickerDialogScaffold<T>> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = localizedErrorReason(e);
         _isLoading = false;
       });
     }
@@ -147,7 +148,7 @@ class _PickerDialogScaffoldState<T> extends State<_PickerDialogScaffold<T>> {
       child: AlertDialog(
         title: Text(widget.title),
         content: SizedBox(
-          width: double.maxFinite,
+          width: 420,
           child: Column(
             mainAxisSize: .min,
             children: [

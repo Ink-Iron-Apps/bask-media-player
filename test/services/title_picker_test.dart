@@ -90,6 +90,28 @@ void main() {
     expect(client.queries.single.sort?.field, 'random');
   });
 
+  test('Family leaves out what is animated but not for children', () async {
+    MediaItem cartoon(String title, {String? rating, List<String>? genres}) => MediaItem(
+      id: title,
+      backend: MediaBackend.plex,
+      kind: MediaKind.movie,
+      title: title,
+      contentRating: rating,
+      genres: genres,
+    );
+    final client = _Client(
+      [
+        cartoon('Adult cartoon', rating: 'TV-MA', genres: const ['Animation', 'Family']),
+        cartoon('Unrated cartoon', genres: const ['Animation']),
+        cartoon('Unrated family film', genres: const ['Family']),
+        cartoon('Rated PG', rating: 'gb/PG'),
+      ],
+      genres: const [LibraryGenre(title: 'Animation', filterValue: '1')],
+    );
+    final picks = await pickerFor({'1': client}).pick(const PickRequest(mood: PickMood.family), [_library('1')]);
+    expect(picks.map((item) => item.title), unorderedEquals(['Unrated family film', 'Rated PG']));
+  });
+
   test('a library without the mood offers nothing rather than anything', () async {
     final client = _Client(
       [_film('Alien')],

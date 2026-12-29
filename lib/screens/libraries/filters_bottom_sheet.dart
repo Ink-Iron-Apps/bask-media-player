@@ -108,12 +108,20 @@ class _FiltersBottomSheetState extends State<FiltersBottomSheet> {
     super.dispose();
   }
 
+  static const _upkeepFilters = ['unmatched', 'duplicate', 'trash'];
+
   void _sortFilters() {
-    // Booleans first: they are one-touch on the category list, so keeping
-    // them above the drill-in rows puts the cheapest controls in reach.
+    // One-touch switches first, but only those about watching: the rest
+    // (unmatched, duplicate, trash) are for tidying a library, and pushed
+    // genre and year off the first screen.
     final booleanFilters = widget.filters.where((f) => f.isBoolean).toList();
     final regularFilters = widget.filters.where((f) => !f.isBoolean).toList();
-    _sortedFilters = [...booleanFilters, ...regularFilters];
+    bool isUpkeep(MediaFilter f) => _upkeepFilters.any(f.filter.toLowerCase().contains);
+    _sortedFilters = [
+      ...booleanFilters.where((f) => !isUpkeep(f)),
+      ...regularFilters,
+      ...booleanFilters.where(isUpkeep),
+    ];
   }
 
   // ---------------------------------------------------------------------

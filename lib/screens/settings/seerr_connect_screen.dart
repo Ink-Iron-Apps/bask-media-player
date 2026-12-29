@@ -18,6 +18,7 @@ import '../../widgets/loading_indicator_box.dart';
 import '../../widgets/quick_connect_code_panel.dart';
 import 'async_form_state_mixin.dart';
 import 'quick_connect_flow_mixin.dart';
+import '../../utils/error_message_utils.dart';
 
 /// Which credential form is on screen after the probe.
 enum _CredentialForm { none, jellyfin, emby, local }
@@ -215,7 +216,7 @@ class _SeerrConnectScreenState extends State<SeerrConnectScreen>
     SeerrUrlException(:final message, :final display) => display ?? message,
     SeerrAuthException(:final message, :final display) => display ?? message,
     SeerrProxyException(:final display) => display,
-    _ => t.addServer.couldNotReachServer(error: e.toString()),
+    _ => t.addServer.couldNotReachServer(error: localizedErrorReason(e)),
   };
 
   @override

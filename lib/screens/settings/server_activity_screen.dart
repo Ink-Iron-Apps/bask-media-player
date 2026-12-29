@@ -19,6 +19,7 @@ import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/settings_page.dart';
 import '../../widgets/settings_section.dart';
+import '../../utils/error_message_utils.dart';
 
 /// What every server this user administers is streaming right now, and the two
 /// things an owner wants to do about it: tell someone, and stop them.
@@ -145,7 +146,7 @@ class _ServerActivityScreenState extends State<ServerActivityScreen> with Mounte
       await client.stopSession(session, reason: reason.isEmpty ? null : reason);
       if (mounted) showSuccessSnackBar(context, t.serverActivity.stopped);
     } catch (e) {
-      if (mounted) showErrorSnackBar(context, t.serverActivity.stopFailed(error: e.toString()));
+      if (mounted) showErrorSnackBar(context, t.serverActivity.stopFailed(error: localizedErrorReason(e)));
     } finally {
       setStateIfMounted(() => _busy = false);
       await _refresh(quiet: true);
@@ -168,7 +169,7 @@ class _ServerActivityScreenState extends State<ServerActivityScreen> with Mounte
       await client.messageSession(session, message: message);
       if (mounted) showSuccessSnackBar(context, t.serverActivity.messageSent);
     } catch (e) {
-      if (mounted) showErrorSnackBar(context, t.serverActivity.messageFailed(error: e.toString()));
+      if (mounted) showErrorSnackBar(context, t.serverActivity.messageFailed(error: localizedErrorReason(e)));
     } finally {
       setStateIfMounted(() => _busy = false);
     }

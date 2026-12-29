@@ -1370,6 +1370,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       }
       if (metadata.isEpisode && metadata.originallyAvailableAt != null) {
         addTextChip(formatAbbreviatedDate(metadata.originallyAvailableAt!), 1);
+      } else if (metadata.isSeason && metadata.displaySubtitle != null) {
+        // The headline is the show, so this is what says which season.
+        addTextChip(metadata.displaySubtitle!, 0);
       } else if (metadata.year != null) {
         addTextChip('${metadata.year}', 0);
       }
@@ -3418,8 +3421,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     final theme = Theme.of(context);
     final sectionTitleStyle = theme.textTheme.titleLarge?.copyWith(fontWeight: .bold, fontSize: isTv ? 28 : null);
 
-    // Show loading state while fetching full metadata
-    if (_isLoadingMetadata) {
+    // Show loading state while fetching full metadata, unless what is in hand
+    // can already carry the page: a reload keeps the page it is refreshing,
+    // and a film's card has its title, art, summary and resume place. A show
+    // waits, because its Play button needs the next episode; TV waits, because
+    // its page is revealed whole.
+    final canPaintWhileLoading = !isTv && (_fullMetadata != null || metadata.isMovie);
+    if (_isLoadingMetadata && !canPaintWhileLoading) {
       // A bare AppBar's auto-implied back button ignores the macOS traffic
       // lights; route the leading through the shared desktop padding logic.
       final backButton = AppBarBackButton(
@@ -4105,6 +4113,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (metadata.isEpisode && metadata.grandparentTitle != null) {
       parts.add(MetadataLineText(metadata.grandparentTitle!, dropPriority: 0));
     }
+    // A season's headline is its show, so the line has to say which season.
+    final seasonTitle = lineMetadata.isSeason ? lineMetadata.displaySubtitle : null;
+    if (seasonTitle != null) parts.add(MetadataLineText(seasonTitle, dropPriority: 0));
     final episodeLabel = formatSeasonEpisodeLabel(lineMetadata.parentIndex, lineMetadata.index);
     if (lineMetadata.isEpisode && episodeLabel != null) parts.add(MetadataLineText(episodeLabel, dropPriority: 0));
     if (lineMetadata.isEpisode && lineMetadata.originallyAvailableAt != null) {

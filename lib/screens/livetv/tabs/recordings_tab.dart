@@ -22,6 +22,7 @@ import '../live_tv_refresh_mixin.dart';
 import '../live_tv_server_iteration.dart';
 import '../livetv_recording_actions.dart';
 import '../livetv_styles.dart';
+import '../../libraries/state_messages.dart';
 
 class RecordingsTab extends StatefulWidget {
   final VoidCallback? onNavigateUp;
@@ -67,6 +68,7 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
   int _loadGeneration = 0;
   Future<void>? _loadFuture;
   bool _loadPending = false;
+  final _retryFocusNode = FocusNode(debugLabel: 'recordings_tab_retry');
   final _firstTileFocusNode = FocusNode(debugLabel: 'recordings_tab_first_tile');
 
   @override
@@ -93,6 +95,7 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
   void dispose() {
     _loadGeneration++;
     _firstTileFocusNode.dispose();
+    _retryFocusNode.dispose();
     super.dispose();
   }
 
@@ -104,6 +107,8 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
     _pendingFocus = false;
     if (_firstTileFocusNode.context != null) {
       _firstTileFocusNode.requestFocus();
+    } else if (_retryFocusNode.context != null) {
+      _retryFocusNode.requestFocus();
     }
   }
 
@@ -171,10 +176,15 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
 
     if (!_isCurrentLoad(loadGeneration)) return;
     setState(() {
-      _serverRecordings = results;
+      // A refresh nobody answered says nothing about the recordings already
+      // listed, so it must not clear them.
+      final keepPrevious = results.isEmpty && anyOtherError && !anyAdminError;
+      if (!keepPrevious) _serverRecordings = results;
       _isLoading = false;
       _adminBlocked = results.isEmpty && anyAdminError;
-      _error = (results.isEmpty && anyOtherError && !anyAdminError) ? t.liveTv.recordingFailed : null;
+      _error = (results.isEmpty && anyOtherError && !anyAdminError)
+          ? t.errors.unableToLoad(context: t.liveTv.recordings)
+          : null;
     });
     if (_pendingFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -248,7 +258,15 @@ class RecordingsTabState extends State<RecordingsTab> with WidgetsBindingObserve
       return Center(child: _EmptyMessage(text: t.liveTv.dvrAdminRequired));
     }
     if (_serverRecordings.isEmpty && _error != null) {
-      return Center(child: _EmptyMessage(text: _error!));
+      return ErrorStateWidget(
+        message: _error!,
+        icon: Symbols.error_rounded,
+        onRetry: () => unawaited(_load()),
+        actionFocusNode: _retryFocusNode,
+        onActionNavigateUp: widget.onNavigateUp,
+        onActionBack: widget.onBack,
+        actionUseBackgroundFocus: true,
+      );
     }
 
     final grabs = _allGrabs;

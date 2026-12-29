@@ -298,7 +298,7 @@ class _AudiobookDetailScreenState extends BaseMediaListDetailScreen<AudiobookDet
     final description = book?.description?.trim() ?? '';
     return buildDetailScaffold(
       slivers: [
-        CustomAppBar(title: Text(widget.album.displayTitle), onBackPressed: popFromAppBar),
+        CustomAppBar(title: Text(widget.album.displayTitle), pinned: true, onBackPressed: popFromAppBar),
         SliverToBoxAdapter(child: _buildHeader(playingPlace)),
         if (description.isNotEmpty)
           SliverToBoxAdapter(

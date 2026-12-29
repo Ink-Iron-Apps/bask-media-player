@@ -149,9 +149,19 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     final hasRule = context.select<DownloadProvider, bool>((p) => p.hasSyncRule(ruleKey));
 
     return [
-      if (hasItems) ...[
-        FocusableAction(icon: Symbols.play_arrow_rounded, tooltip: t.common.play, onPressed: playItems),
-        FocusableAction(icon: Symbols.shuffle_rounded, tooltip: t.common.shuffle, onPressed: shufflePlayItems),
+      // Present from the start, so Download and Delete do not move under the
+      // pointer when the titles arrive.
+      if (hasItems || isLoading) ...[
+        FocusableAction(
+          icon: Symbols.play_arrow_rounded,
+          tooltip: t.common.play,
+          onPressed: hasItems ? playItems : null,
+        ),
+        FocusableAction(
+          icon: Symbols.shuffle_rounded,
+          tooltip: t.common.shuffle,
+          onPressed: hasItems ? shufflePlayItems : null,
+        ),
       ],
       // Emptiness is handled inside [_downloadCollection], so the download
       // entry stays visible for empty collections.
@@ -254,7 +264,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     } catch (e) {
       appLogger.e('Failed to delete collection', error: e);
       if (mounted) {
-        showErrorSnackBar(context, t.collections.deleteFailedWithError(error: e.toString()));
+        showErrorSnackBar(context, t.collections.deleteFailedWithError(error: localizedErrorReason(e)));
       }
     }
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../media/ids.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -12,12 +14,14 @@ import '../../mixins/mounted_set_state_mixin.dart';
 import '../../models/livetv_program.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../theme/mono_tokens.dart';
+import '../../utils/error_message_utils.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/loading_indicator_box.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/settings_section.dart';
+import '../libraries/content_state_builder.dart';
 import 'live_tv_actions_mixin.dart';
 import 'livetv_recording_actions.dart';
 import 'livetv_styles.dart';
@@ -43,6 +47,7 @@ class _LiveTvShowScheduleScreenState extends State<LiveTvShowScheduleScreen>
     with LiveTvActionsMixin<LiveTvShowScheduleScreen>, MountedSetStateMixin {
   List<LiveTvProgram> _programs = [];
   bool _isLoading = true;
+  String? _error;
 
   @override
   List<LiveTvChannel> get liveTvChannels => widget.channels;
@@ -51,6 +56,14 @@ class _LiveTvShowScheduleScreenState extends State<LiveTvShowScheduleScreen>
   void initState() {
     super.initState();
     _loadSchedule();
+  }
+
+  void _retry() {
+    setState(() {
+      _error = null;
+      _isLoading = true;
+    });
+    unawaited(_loadSchedule());
   }
 
   Future<void> _loadSchedule() async {
@@ -68,7 +81,17 @@ class _LiveTvShowScheduleScreenState extends State<LiveTvShowScheduleScreen>
 
     final fromDt = DateTime.fromMillisecondsSinceEpoch(beginsAt * 1000, isUtc: true);
     final toDt = DateTime.fromMillisecondsSinceEpoch(endsAt * 1000, isUtc: true);
-    final programs = await genericClient.liveTv.fetchSchedule(from: fromDt, to: toDt);
+    final List<LiveTvProgram> programs;
+    try {
+      programs = await genericClient.liveTv.fetchSchedule(from: fromDt, to: toDt);
+    } catch (e, st) {
+      final message = localizedLoadErrorMessage(e, st, context: widget.showTitle);
+      setStateIfMounted(() {
+        _error = message;
+        _isLoading = false;
+      });
+      return;
+    }
 
     final filtered = programs.where((p) {
       if (p.grandparentTitle == widget.showTitle) return true;
@@ -138,6 +161,8 @@ class _LiveTvShowScheduleScreenState extends State<LiveTvShowScheduleScreen>
           slivers: [
             if (_isLoading)
               LoadingIndicatorBox.sliver
+            else if (_error != null)
+              SliverErrorState(message: _error!, onRetry: _retry, actionAutofocus: true, actionUseBackgroundFocus: true)
             else if (_programs.isEmpty)
               SliverFillRemaining(child: Center(child: Text(t.liveTv.noPrograms)))
             else

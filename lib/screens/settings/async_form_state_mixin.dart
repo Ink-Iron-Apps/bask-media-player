@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../utils/app_logger.dart';
+import '../../utils/error_message_utils.dart';
 
 /// Mixin for stateful screens that wrap their async work in a busy + error
 /// scaffolding. Exposes [busy] and [errorText] state plus a [runAsync] helper
@@ -92,7 +93,7 @@ mixin AsyncFormStateMixin<T extends StatefulWidget> on State<T> {
       return await body();
     } catch (e) {
       if (canApplyState()) {
-        setState(() => _errorText = errorMapper?.call(e) ?? e.toString());
+        setState(() => _errorText = errorMapper?.call(e) ?? localizedErrorReason(e));
       }
       return null;
     } finally {

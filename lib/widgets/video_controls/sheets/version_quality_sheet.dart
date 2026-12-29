@@ -161,7 +161,19 @@ class _QualityColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final presets = TranscodeQualityPreset.displayOrder;
+    // A bitrate above the file's own only makes a bigger copy of the same
+    // picture. The first one above stays: it is still the way to convert a
+    // file the device cannot play without losing any of it.
+    final source = sourceBitrateKbps ?? 0;
+    final atOrAbove = [
+      for (final preset in TranscodeQualityPreset.displayOrder)
+        if (source > 0 && (preset.videoBitrateKbps ?? 0) >= source) preset,
+    ];
+    final wasteful = atOrAbove.take(atOrAbove.isEmpty ? 0 : atOrAbove.length - 1).toSet()..remove(selected);
+    final presets = [
+      for (final preset in TranscodeQualityPreset.displayOrder)
+        if (!wasteful.contains(preset)) preset,
+    ];
 
     return SheetSelectionColumn(
       headerLabel: showHeader ? t.videoControls.qualityColumnHeader : null,

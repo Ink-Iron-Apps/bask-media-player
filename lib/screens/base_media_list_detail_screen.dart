@@ -136,11 +136,28 @@ abstract class BaseMediaListDetailScreen<T extends StatefulWidget> extends State
     loadItems();
   }
 
+  /// Retry button of the shared error state. The focusable detail mixin sends
+  /// Down from the app bar here while there are no items to land on.
+  final FocusNode retryFocusNode = FocusNode(debugLabel: 'detail_retry');
+
+  @override
+  void dispose() {
+    retryFocusNode.dispose();
+    super.dispose();
+  }
+
   /// Build common error/loading/empty state slivers
   /// Returns a list of slivers to display based on current state
   List<Widget> buildStateSlivers() {
     if (errorMessage != null) {
-      return [SliverErrorState(message: errorMessage!, onRetry: loadItems)];
+      return [
+        SliverErrorState(
+          message: errorMessage!,
+          onRetry: loadItems,
+          actionFocusNode: retryFocusNode,
+          actionUseBackgroundFocus: true,
+        ),
+      ];
     }
 
     if (items.isEmpty && isLoading) {

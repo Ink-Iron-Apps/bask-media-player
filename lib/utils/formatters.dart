@@ -62,7 +62,7 @@ String formatDurationTextual(int milliseconds, {bool abbreviated = true}) {
     abbreviated: abbreviated,
     locale: durationLocale,
     delimiter: abbreviated ? ' ' : ', ',
-    spacer: '',
+    spacer: abbreviated ? '' : ' ',
     tersity: duration.inMinutes == 0 ? DurationTersity.second : DurationTersity.minute,
   );
 }

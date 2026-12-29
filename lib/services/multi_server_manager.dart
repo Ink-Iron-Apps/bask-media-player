@@ -948,13 +948,24 @@ class MultiServerManager {
   /// [_jellyfinByCompoundId]; only one is "active" per machineId at a time.
   /// Adding the second user's connection doesn't close the first user's
   /// client (preserves any in-flight operations on the prior profile).
-  Future<bool> addJellyfinConnection(JellyfinConnection connection) async {
+  ///
+  /// With [settleAfter], a server that has not answered within it stops
+  /// holding the caller up as soon as another server is online: the call
+  /// reports it unhealthy while the same probe keeps running, and a late
+  /// answer brings the server online through the usual status change. When
+  /// nothing else is online there is nothing to go ahead with, so the probe is
+  /// waited out as before.
+  Future<bool> addJellyfinConnection(JellyfinConnection connection, {Duration? settleAfter}) async {
     try {
       // Every close path detaches the client from [_jellyfinByCompoundId]
       // before closing it, so a client found here is never mid-close.
       final existing = _jellyfinByCompoundId[connection.id];
       if (existing != null && canReuseJellyfinClient(live: existing.connection, incoming: connection)) {
-        return await _reuseJellyfinClient(existing);
+        return await _unlessOvertaken(
+          _reuseJellyfinClient(existing),
+          machineId: connection.serverMachineId,
+          settleAfter: settleAfter,
+        );
       }
 
       var resolvedConnection = connection;
@@ -1025,16 +1036,24 @@ class MultiServerManager {
       _clients[machineId] = client;
       _activeJellyfinMachine[machineId] = compoundId;
 
-      final health = await client.checkHealth();
-      final healthy = health == HealthStatus.online;
-      _jellyfinHealthByCompoundId[compoundId] = health;
-      _applyHealth(ServerId(machineId), health);
+      Future<bool> probe() async {
+        final health = await client.checkHealth();
+        final healthy = health == HealthStatus.online;
+        if (!identical(_jellyfinByCompoundId[compoundId], client)) {
+          appLogger.d('Ignoring a health answer for a removed client of ${resolvedConnection.serverName}');
+          return healthy;
+        }
+        _jellyfinHealthByCompoundId[compoundId] = health;
+        if (!_isActiveJellyfin(machineId, compoundId)) return healthy;
+        _applyHealth(ServerId(machineId), health);
+        appLogger.i(
+          'Added ${resolvedConnection.dialect.productName} server: '
+          '${resolvedConnection.serverName}${healthy ? '' : ' (unhealthy)'}',
+        );
+        return healthy;
+      }
 
-      appLogger.i(
-        'Added ${resolvedConnection.dialect.productName} server: '
-        '${resolvedConnection.serverName}${healthy ? '' : ' (unhealthy)'}',
-      );
-      return healthy;
+      return await _unlessOvertaken(probe(), machineId: machineId, settleAfter: settleAfter);
     } catch (e, stackTrace) {
       appLogger.e(
         'Failed to add ${connection.dialect.productName} server ${connection.serverName}',
@@ -1043,6 +1062,29 @@ class MultiServerManager {
       );
       return false;
     }
+  }
+
+  /// [probe]'s answer, or false once [settleAfter] has passed and a server
+  /// other than [machineId] is online. See [addJellyfinConnection].
+  Future<bool> _unlessOvertaken(Future<bool> probe, {required String machineId, Duration? settleAfter}) {
+    if (settleAfter == null) return probe;
+    final settled = Completer<bool>();
+    final waited = Stopwatch()..start();
+    final timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (settled.isCompleted || waited.elapsed < settleAfter) return;
+      if (!onlineServerIds.any((id) => id != machineId)) return;
+      appLogger.w('Server $machineId has not answered yet; going ahead with the servers that have');
+      settled.complete(false);
+    });
+    probe.then(
+      (healthy) {
+        if (!settled.isCompleted) settled.complete(healthy);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!settled.isCompleted) settled.completeError(error, stackTrace);
+      },
+    );
+    return settled.future.whenComplete(timer.cancel);
   }
 
   /// Whether the live client bound to [live] can serve [incoming] without

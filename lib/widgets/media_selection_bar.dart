@@ -11,6 +11,7 @@ import '../utils/platform_detector.dart';
 import 'app_icon.dart';
 import 'music/mini_player.dart';
 import 'overlay_sheet.dart';
+import '../utils/mini_player_navigation.dart';
 
 /// Says how many titles are picked, what to do with them, and lets go of them.
 ///
@@ -49,6 +50,9 @@ class _MediaSelectionBarState extends State<MediaSelectionBar> {
 
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || !_visible) return false;
+    // A right-click menu opens above this navigator, so [_visible] cannot see
+    // it. Escape closes the menu; the titles stay picked.
+    if (topRouteOf(Navigator.of(context, rootNavigator: true)) is PopupRoute) return false;
     // The same press would also take the viewer back a screen on release.
     BackKeyUpSuppressor.suppressBackUntilKeyUp();
     _selection.clear();

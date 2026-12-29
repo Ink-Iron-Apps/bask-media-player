@@ -28,6 +28,7 @@ import '../widgets/loading_indicator_box.dart';
 import '../widgets/optimized_media_image.dart';
 import '../widgets/tag_edit_dialog.dart';
 import 'settings/settings_utils.dart';
+import '../utils/error_message_utils.dart';
 
 class MetadataEditScreen extends StatefulWidget {
   final MediaItem metadata;
@@ -87,7 +88,7 @@ class _MetadataEditScreenState extends State<MetadataEditScreen> {
       appLogger.e('Failed to load metadata editor', error: e, stackTrace: st);
       if (!mounted || generation != _loadGeneration || !_sameMedia(widget.metadata, metadata)) return;
       setState(() => _isLoading = false);
-      showErrorSnackBar(context, t.metadataEdit.metadataUpdateFailed);
+      showErrorSnackBar(context, t.metadataEdit.metadataLoadFailed(reason: localizedErrorReason(e)));
     }
   }
 

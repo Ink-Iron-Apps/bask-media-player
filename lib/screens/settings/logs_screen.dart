@@ -238,7 +238,7 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
 
       logs.write('[${_formatTime(log.timestamp)}] [${log.level.name.toUpperCase()}] ${log.message}');
       if (log.error != null) {
-        logs.write('\nError: ${log.error}');
+        logs.write('\n${_errorLabel(log.level)}: ${log.error}');
       }
       if (log.stackTrace != null) {
         logs.write('\nStack trace:\n${log.stackTrace}');
@@ -280,6 +280,9 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
       showErrorSnackBar(context, t.messages.logsUploadFailed);
     }
   }
+
+  /// A handled hiccup logged for context is not an error to the reader.
+  String _errorLabel(Level level) => level == Level.error || level == Level.fatal ? 'Error' : 'Detail';
 
   Color _getLevelColor(Level level) {
     switch (level) {
@@ -337,7 +340,7 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
       TextSpan(text: log.message),
       if (log.error != null)
         TextSpan(
-          text: '\n  Error: ${log.error}',
+          text: '\n  ${_errorLabel(log.level)}: ${log.error}',
           style: TextStyle(color: color),
         ),
       if (log.stackTrace != null)
