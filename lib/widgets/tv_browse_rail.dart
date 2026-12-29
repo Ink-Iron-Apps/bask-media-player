@@ -353,6 +353,9 @@ class TvBrowseRail extends StatefulWidget {
   /// the loaded hubs span more than one connected server so their origin stays
   /// clear, mirroring the mobile [HubSection] behavior.
   final bool showServerName;
+
+  /// Names each card's own server in Continue Watching, which mixes them.
+  final bool nameServersInContinueWatching;
   final ValueChanged<MediaItem>? onFocusedItemChanged;
   final void Function(MediaHub hub, MediaItem item)? onFocusedHubItemChanged;
   final void Function(MediaItem source)? onRefresh;
@@ -415,6 +418,7 @@ class TvBrowseRail extends StatefulWidget {
     required this.focusMemory,
     required this.iconForHub,
     this.showServerName = false,
+    this.nameServersInContinueWatching = false,
     this.onFocusedItemChanged,
     this.onFocusedHubItemChanged,
     this.onRefresh,
@@ -538,6 +542,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
   @override
   void didUpdateWidget(covariant TvBrowseRail oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.nameServersInContinueWatching != oldWidget.nameServersInContinueWatching) _cardMemos.clear();
     if (widget.hubs.length < oldWidget.hubs.length) {
       _artworkDims.removeWhere((index, dim) {
         if (index < widget.hubs.length) return false;
@@ -1902,6 +1907,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
             fullBleedImage: fullCardLayout,
             artworkDim: artworkDim,
             isInContinueWatching: _isContinueWatchingHub(hub),
+            showServerName: widget.nameServersInContinueWatching && _isContinueWatchingHub(hub),
             usesContinueWatchingAction: _usesContinueWatchingAction(hub),
             mixedHubContext: metrics.isMixedHub,
             episodePosterModeOverride: episodePosterMode,

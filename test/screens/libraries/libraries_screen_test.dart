@@ -43,6 +43,7 @@ import 'package:bask/theme/mono_theme.dart';
 import 'package:bask/utils/desktop_window_padding.dart';
 import 'package:bask/utils/media_server_http_client.dart';
 import 'package:bask/utils/library_content_notifier.dart';
+import 'package:bask/utils/library_refresh_notifier.dart';
 import 'package:bask/media/library_change_event.dart';
 import 'package:bask/widgets/backend_badge.dart';
 import 'package:bask/widgets/focusable_tab_chip.dart';
@@ -321,6 +322,34 @@ void main() {
     expect(client.pageRequestCount, greaterThan(loadsBefore));
     // In place: no re-selection churn.
     expect(selected.length, selectionsBefore);
+  });
+
+  testWidgets('the tab row comes back when a list reloads from the top', (tester) async {
+    final preferences = _GatedPreferences({
+      'selected_library_key': _jellyfinMovies.globalKey,
+      'library_tab_${_jellyfinMovies.globalKey}': LibraryTabType.collections.name,
+    });
+    final harness = await _Harness.create(
+      preferences,
+      clients: [_CollectionsClient()],
+      libraryOrder: const [_jellyfinMovies],
+    );
+    addTearDown(harness.dispose);
+    await harness.pump(tester, settle: false);
+    await pumpRequestFrames(tester);
+
+    ScrollPosition outer() =>
+        tester.state<NestedScrollViewState>(find.byType(NestedScrollView)).outerController.position;
+    await tester.drag(find.text('Collection 0'), const Offset(0, -600));
+    await pumpRequestFrames(tester);
+    expect(outer().pixels, greaterThan(0));
+
+    // What deleting a collection does.
+    LibraryRefreshNotifier().notifyCollectionsChanged();
+    await pumpRequestFrames(tester);
+    await pumpRequestFrames(tester);
+    expect(find.text('Collection 0'), findsOneWidget);
+    expect(outer().pixels, 0);
   });
 
   testWidgets('opening a genre shows Browse filtered to that genre alone, built or not', (tester) async {
@@ -1009,6 +1038,32 @@ class _PagedClient implements MediaServerClient {
 
 /// Movie-library client whose Genres tab lists two genres, recording the
 /// queries Browse runs.
+class _CollectionsClient extends _PagedClient {
+  _CollectionsClient() : super('server-c');
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchCollectionsPage(
+    String libraryId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async => LibraryPage(
+    items: [
+      for (var i = start ?? 0; i < 60 && i < (start ?? 0) + (size ?? 60); i++)
+        testMediaItem(
+          id: 'collection-$i',
+          backend: MediaBackend.jellyfin,
+          kind: MediaKind.collection,
+          title: 'Collection $i',
+          serverId: serverId.value,
+          serverName: serverName,
+        ),
+    ],
+    totalCount: 60,
+    offset: start ?? 0,
+  );
+}
+
 class _GenresClient extends _PagedClient {
   _GenresClient() : super('server-c');
 

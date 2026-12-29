@@ -392,6 +392,10 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   void _handleTabDataLoaded(int tabIndex) {
     _loadedTabs.add(tabIndex);
 
+    // A load starts the list again from the top, and the header with the tab
+    // row belongs there with it, whether or not focus is moving too.
+    if (mounted && tabController.index == tabIndex) _resetOuterScroll();
+
     if (suppressAutoFocus) return;
 
     if (tabController.index == tabIndex && mounted) {

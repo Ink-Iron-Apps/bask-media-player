@@ -1040,6 +1040,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
 
     final showServerNameOnHubs = svc.read(SettingsService.showServerNameOnHubs);
     final hubsSpanMultipleServers = _hubsSpanMultipleServers();
+    final severalServers = context.select<MultiServerProvider, bool>((p) => p.totalServerCount > 1);
 
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final theme = Theme.of(context);
@@ -1076,6 +1077,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       onRefresh: _discover.updateItem,
                       onRemoveFromContinueWatching: _discover.refreshContinueWatching,
                       isInContinueWatching: true,
+                      showServerNameOnCards: severalServers,
                       noteForItem: _resumeElsewhereNote,
                       loadMoreItems: _discover.loadAllContinueWatching,
                       onVerticalNavigation: (isUp) => _handleVerticalNavigation(0, isUp),
@@ -1177,10 +1179,10 @@ class _DiscoverScreenState extends State<DiscoverScreen>
   // geometry) hand Element.updateChild the identical widget instance and the
   // whole rail subtree is skipped. Rebuilt only when its actual inputs change.
   TvBrowseRail? _tvBrowseRailWidget;
-  (List<MediaHub>, bool)? _tvBrowseRailWidgetKey;
+  (List<MediaHub>, bool, bool)? _tvBrowseRailWidgetKey;
 
-  Widget _cachedTvBrowseRail(List<MediaHub> browseHubs, {required bool showServerName}) {
-    final key = (browseHubs, showServerName);
+  Widget _cachedTvBrowseRail(List<MediaHub> browseHubs, {required bool showServerName, required bool severalServers}) {
+    final key = (browseHubs, showServerName, severalServers);
     if (_tvBrowseRailWidget != null && key == _tvBrowseRailWidgetKey) return _tvBrowseRailWidget!;
     _tvBrowseRailWidgetKey = key;
     return _tvBrowseRailWidget = TvBrowseRail(
@@ -1189,6 +1191,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
       initialHubId: 'continue_watching',
       focusMemory: _hubFocusMemory,
       showServerName: showServerName,
+      nameServersInContinueWatching: severalServers,
       iconForHub: (hub, _) => hubIconFor(hub),
       onFocusedItemChanged: _setSpotlightItem,
       onRefresh: _discover.updateItem,
@@ -1225,6 +1228,7 @@ class _DiscoverScreenState extends State<DiscoverScreen>
     final hideSpoilers = svc.read(SettingsService.hideSpoilers);
     final showServerNameOnHubs = svc.read(SettingsService.showServerNameOnHubs);
     final hubsSpanMultipleServers = _hubsSpanMultipleServers();
+    final severalServers = context.select<MultiServerProvider, bool>((p) => p.totalServerCount > 1);
     final browseHubs = _tvBrowseHubs;
 
     return TvSpotlightScaffold(
@@ -1259,7 +1263,11 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               left: 0,
               right: 0,
               bottom: 0,
-              child: _cachedTvBrowseRail(browseHubs, showServerName: showServerNameOnHubs || hubsSpanMultipleServers),
+              child: _cachedTvBrowseRail(
+                browseHubs,
+                showServerName: showServerNameOnHubs || hubsSpanMultipleServers,
+                severalServers: severalServers,
+              ),
             ),
           _cachedTvToolbarOverlay(),
           if (_switchingProfile) const ProfileSwitchingOverlay(),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../utils/platform_detector.dart';
 import 'dpad_navigator.dart';
 import 'focus_navigation_intent.dart';
+import 'scrolled_past_focus.dart';
 
 /// Tracks whether the user is navigating via keyboard/d-pad or pointer (mouse/touch).
 ///
@@ -99,11 +100,13 @@ class _InputModeTrackerState extends State<InputModeTracker> {
     InputModeTracker._instance = this;
     _updateFocusHighlightStrategy(_mode);
     HardwareKeyboard.instance.addHandler(_handleKeyEvent);
+    FocusManager.instance.addEarlyKeyEventHandler(_startWhereThePointerLeftOff);
   }
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
+    FocusManager.instance.removeEarlyKeyEventHandler(_startWhereThePointerLeftOff);
     if (identical(InputModeTracker._instance, this)) InputModeTracker._instance = null;
     super.dispose();
   }
@@ -117,10 +120,33 @@ class _InputModeTrackerState extends State<InputModeTracker> {
     // Activation and dismissal act on what is already focused, so promoting on
     // them would arm focus chrome for a viewer who never asked to navigate.
     if (eventRequestsFocusNavigation(event)) {
+      if (_mode == InputMode.pointer && _arrowKeys.contains(event.logicalKey)) _firstNavigationKey = event;
       _setMode(InputMode.keyboard);
     }
     // Return false to let the event continue propagating
     return false;
+  }
+
+  static final _arrowKeys = {
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+  };
+
+  /// The key that ended a stretch of pointer use, until focus has seen it.
+  KeyEvent? _firstNavigationKey;
+
+  /// The first arrow key after scrolling with the pointer lands on something in
+  /// view, and is spent doing so.
+  KeyEventResult _startWhereThePointerLeftOff(KeyEvent event) {
+    final first = identical(event, _firstNavigationKey);
+    _firstNavigationKey = null;
+    if (!first) return KeyEventResult.ignored;
+    final target = focusTargetAfterPointerScroll();
+    if (target == null) return KeyEventResult.ignored;
+    target.requestFocus();
+    return KeyEventResult.handled;
   }
 
   void _setMode(InputMode mode) {

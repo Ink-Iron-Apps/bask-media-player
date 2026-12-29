@@ -34,6 +34,21 @@ void main() {
     expect(asked, ['PATCH https://home.example/admin/api/users/2']);
   });
 
+  test('opens the web page signed in, or as it is on a server that cannot do that', () async {
+    var passes = true;
+    final admin = adminThat((request) async {
+      if (request.url.path != '/web/api/pass') return _json({'username': 'admin'});
+      expect(request.method, 'POST');
+      expect(request.headers['X-Plex-Token'], 'mine');
+      return passes ? _json({'path': '/web/open/abc'}) : _json({'error': 'no'}, 404);
+    });
+    expect(await admin.signedInWebPage(), isNull);
+    await admin.connect();
+    expect('${await admin.signedInWebPage()}', 'https://public.example/web/open/abc?view=manage/overview');
+    passes = false;
+    expect('${await admin.signedInWebPage()}', 'https://public.example/web/#/manage/overview');
+  });
+
   test('says why a server cannot be managed from here', () async {
     Future<BaskAdminAccess> given(int public, int? home) => adminThat((request) async {
       if (request.url.host == 'public.example') return _json({}, public);

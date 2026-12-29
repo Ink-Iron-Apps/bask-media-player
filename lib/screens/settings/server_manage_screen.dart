@@ -531,15 +531,19 @@ class _ServerPanelState extends State<_ServerPanel> {
           subtitle: stored('traktKeyStored'),
           onTap: () => unawaited(_ask('traktKey', strings.traktKey, secret: true)),
         ),
-        if (_admin.webPage case final page? when !PlatformDetector.isTV() && !PlatformDetector.isAutomotive())
+        if (_admin.webPage != null && !PlatformDetector.isTV() && !PlatformDetector.isAutomotive())
           _tile(
             Symbols.open_in_new_rounded,
             strings.everything,
             subtitle: strings.everythingSubtitle,
-            onTap: () => unawaited(openExternalUrl(page)),
+            onTap: () => unawaited(_openWebPage()),
           ),
       ],
     );
+  }
+
+  Future<void> _openWebPage() async {
+    if (await _admin.signedInWebPage() case final page?) await openExternalUrl(page);
   }
 
   Future<void> _ask(String setting, String label, {String? initial, bool secret = false}) async {
