@@ -644,6 +644,36 @@ void main() {
       });
     });
 
+    test('results from the servers that answered are handed over while another hangs', () {
+      fakeAsync((async) {
+        final item = testMediaItem(
+          id: 'show-1',
+          backend: MediaBackend.plex,
+          kind: MediaKind.show,
+          title: 'Target',
+          serverId: 'ok',
+        );
+        manager.debugRegisterClientForTesting(_LibrariesClient(ServerId('ok'), searchResults: [item]));
+        manager.debugRegisterClientForTesting(_LibrariesClient(ServerId('hung'), hangSearch: true, hangPeople: true));
+
+        final partials = <SearchAggregationResult>[];
+        SearchAggregationResult? result;
+        service.searchAcrossServers('Target', onPartial: partials.add).then((r) => result = r);
+        async.elapse(const Duration(seconds: 1));
+
+        expect(result, isNull);
+        expect(partials, isNotEmpty);
+        expect(_hitIds(partials.last), ['show-1']);
+
+        // Nothing partial may arrive after the final answer and undo it.
+        async.elapse(MediaServerTimeouts.searchServerDeadline);
+        expect(result, isNotNull);
+        final count = partials.length;
+        async.elapse(const Duration(minutes: 1));
+        expect(partials, hasLength(count));
+      });
+    });
+
     test('a stalled people search costs the server its people, never its titles', () {
       fakeAsync((async) {
         final item = testMediaItem(

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bask/focus/focusable_wrapper.dart';
 import 'package:bask/i18n/strings.g.dart';
 import 'package:bask/mpv/mpv.dart';
 import 'package:bask/mpv/player/player_native.dart';
 import 'package:bask/mpv/player/video_rect_support.dart';
 import 'package:bask/services/video_mini_player.dart';
+import 'package:bask/utils/video_player_navigation.dart';
+import 'package:bask/widgets/app_bar_back_button.dart';
 import 'package:bask/widgets/video_mini_player_overlay.dart';
 
 import '../test_helpers/media_items.dart';
@@ -19,6 +22,47 @@ import '../test_helpers/theme.dart';
 /// the other. The card cuts a hole instead.
 void main() {
   setUpAll(() => LocaleSettings.setLocaleSync(AppLocale.en));
+
+  testWidgets('a page left while the player is in the corner goes, and the film stays', (tester) async {
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        theme: ThemeData(extensions: const [testMonoTokens]),
+        home: const Scaffold(body: Text('library')),
+      ),
+    );
+    final navigator = navigatorKey.currentState!;
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Column(children: [AppBarBackButton(), Text('film page')])),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final playerRoute = PageRouteBuilder<void>(
+      settings: const RouteSettings(name: kVideoPlayerRouteName),
+      opaque: false,
+      pageBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+    navigator.push(playerRoute);
+    await tester.pumpAndSettle();
+    addTearDown(VideoMiniPlayerController.instance.resetForTesting);
+    VideoMiniPlayerController.instance.enter(
+      player: _SilentPlayer(),
+      metadata: testMediaItem(title: 'Clue'),
+      onExpand: () {},
+      onClose: () {},
+    );
+
+    // The route on top is transparent here rather than off stage, so the
+    // arrow is pressed directly.
+    tester.widget<FocusableWrapper>(find.byType(FocusableWrapper, skipOffstage: false)).onSelect!();
+    await tester.pumpAndSettle();
+
+    expect(find.text('film page'), findsNothing);
+    expect(find.text('library'), findsOneWidget);
+    expect(playerRoute.isCurrent, isTrue);
+  });
 
   testWidgets('the corner window paints no background over the picture', (tester) async {
     final player = _SilentPlayer();
