@@ -287,7 +287,15 @@ extension _VideoPlayerLiveTvMethods on VideoPlayerScreenState {
       reportFailure: (error, stackTrace) {
         appLogger.e('Failed to recover live stream', error: error, stackTrace: stackTrace);
         _live.retryFailed = true;
-        showGlobalErrorSnackBar(t.messages.liveStreamInterrupted);
+        // A snackbar left a dead picture with nothing on it to explain or
+        // restart it once the message had gone.
+        _presentPlaybackFailure(
+          t.messages.liveStreamInterrupted,
+          onRetry: () {
+            _dismissPlaybackFailure();
+            unawaited(_retryLiveStreamForPlayIntent());
+          },
+        );
       },
       onFinished: () {
         if (isCurrent()) _live.retrying = false;
@@ -295,6 +303,7 @@ extension _VideoPlayerLiveTvMethods on VideoPlayerScreenState {
     );
     if (result == LiveStreamRetryResult.succeeded && isCurrent()) {
       _live.retryFailed = false;
+      _dismissPlaybackFailure();
     }
   }
 

@@ -2893,6 +2893,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     );
   }
 
+  @override
   Future<List<Map<String, dynamic>>> _fetchItemsArray(
     String path,
     Map<String, dynamic> queryParameters, {
@@ -2905,7 +2906,6 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     return _itemsArray(response.data);
   }
 
-  @override
   Future<List<Map<String, dynamic>>> _safeFetchItemsArray(
     String path,
     Map<String, dynamic> queryParameters, {

@@ -152,7 +152,7 @@ class _CountingJellyfinManager extends MultiServerManager {
   int calls = 0;
 
   @override
-  Future<bool> addJellyfinConnection(JellyfinConnection connection) async {
+  Future<bool> addJellyfinConnection(JellyfinConnection connection, {Duration? settleAfter}) async {
     calls++;
     updateServerStatus(ServerId(connection.serverMachineId), true);
     return true;

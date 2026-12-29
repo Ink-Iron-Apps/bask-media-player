@@ -2116,6 +2116,39 @@ void main() {
       expect(probes, 1);
     });
 
+    test('a server that has not answered stops holding up a bind once another is online', () async {
+      final answer = Completer<void>();
+      final slow = JellyfinClient.forTesting(
+        connection: _jellyfinConnection('user-a'),
+        httpClient: MockClient((_) async {
+          await answer.future;
+          return http.Response('{}', 200, headers: {'content-type': 'application/json'});
+        }),
+      );
+      addTearDown(slow.close);
+      final m = MultiServerManager();
+      addTearDown(m.dispose);
+      m.debugRegisterJellyfinClientForTesting(slow);
+      m.updateServerStatus(ServerId('jf-machine'), false);
+
+      // Alone, it is waited for.
+      var settled = false;
+      final alone = m
+          .addJellyfinConnection(_jellyfinConnection('user-a'), settleAfter: const Duration(milliseconds: 10))
+          .whenComplete(() => settled = true);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(settled, isFalse);
+
+      // With another server online there is something to go ahead with.
+      m.updateServerStatus(ServerId('other'), true);
+      expect(await alone, isFalse);
+
+      // The late answer still brings it online.
+      answer.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(m.onlineServerIds, contains('jf-machine'));
+    });
+
     test('reuse rebinds an inactive compound client without closing the active one', () async {
       JellyfinClient clientFor(String userId) => JellyfinClient.forTesting(
         connection: _jellyfinConnection(userId),

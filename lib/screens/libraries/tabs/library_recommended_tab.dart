@@ -191,17 +191,23 @@ class _LibraryRecommendedTabState extends BaseLibraryTabState<MediaHub, LibraryR
     // Backend-aware fetch: Plex hits /hubs/sections, Jellyfin synthesises
     // Continue Watching + Next Up + Recently Added.
     final client = context.tryGetMediaClientForServer(serverIdOrNull(widget.library.serverId));
-    final hubs = client == null
-        ? <MediaHub>[]
-        : List.of(
-            await client.fetchLibraryHubs(
-              widget.library.id,
-              libraryName: widget.library.title,
-              limit: defaultHubPreviewLimit,
-              libraryKind: widget.library.kind,
-            ),
-          );
+    if (client == null) throw StateError('No client for library ${widget.library.globalKey}');
+    // The backends swallow a failed request into an empty list; without the
+    // diagnostics an unreachable server reads as "no recommendations".
+    final diagnostics = HubFetchDiagnostics();
+    final hubs = List.of(
+      await client.fetchLibraryHubs(
+        widget.library.id,
+        libraryName: widget.library.title,
+        limit: defaultHubPreviewLimit,
+        libraryKind: widget.library.kind,
+        diagnostics: diagnostics,
+      ),
+    );
     hubs.removeWhere((hub) => hub.items.isEmpty);
+    if (hubs.isEmpty && (diagnostics.failed || diagnostics.cancelled)) {
+      throw StateError('Library hubs could not be loaded');
+    }
 
     // Move Continue Watching hub to the front if present
     final cwIndex = hubs.indexWhere(_isContinueWatchingHub);

@@ -175,6 +175,31 @@ void main() {
     expect(persisted.last, 42);
   });
 
+  test('unmuting goes back to the last audible level, however silence was reached', () async {
+    final player = _ControlledVolumePlayer(50);
+    final controller = VideoVolumeController(
+      player: player,
+      settings: settings,
+      initialVolume: 50,
+      persistVolume: (_) async {},
+    );
+    addTearDown(controller.dispose);
+
+    // Mute, a wheel notch down, unmute.
+    controller.toggleMute();
+    controller.adjust(-5);
+    expect(controller.value, 0);
+    controller.toggleMute();
+    expect(controller.value, 50);
+
+    // Turned down to nothing, then unmuted: never a jump to full volume.
+    controller.adjust(-45);
+    controller.adjust(-5);
+    expect(controller.value, 0);
+    controller.toggleMute();
+    expect(controller.value, 5);
+  });
+
   test('obsolete apply failure drains newer intent and current failure rolls back', () async {
     final player = _ControlledVolumePlayer(50);
     final persisted = <double>[];

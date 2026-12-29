@@ -201,6 +201,7 @@ abstract class BaseLibraryTabState<T, W extends BaseLibraryTab<T>> extends State
     _tickerModeNotifier?.removeListener(_onSurfaceVisibilityChanged);
     _tickerModeNotifier = null;
     _livePacer.dispose();
+    _retryFocusNode.dispose();
     super.dispose();
   }
 
@@ -472,9 +473,17 @@ abstract class BaseLibraryTabState<T, W extends BaseLibraryTab<T>> extends State
     }
   }
 
-  /// Fallback for empty/error states, where content has no focusable child.
+  /// Retry button of the shared error state, reachable with a remote.
+  final FocusNode _retryFocusNode = FocusNode(debugLabel: 'library_tab_retry');
+
+  /// Fallback for empty/error states: the retry button when there is one,
+  /// otherwise the chrome, because an empty tab has no focusable child.
   @protected
   void focusEmptyState() {
+    if (_errorMessage != null && _items.isEmpty && _retryFocusNode.context != null) {
+      _retryFocusNode.requestFocus();
+      return;
+    }
     widget.onBack?.call();
   }
 
@@ -570,6 +579,9 @@ abstract class BaseLibraryTabState<T, W extends BaseLibraryTab<T>> extends State
         emptyIcon: emptyIcon,
         emptyMessage: emptyMessage,
         onRetry: loadItems,
+        retryFocusNode: _retryFocusNode,
+        onRetryNavigateUp: widget.onBack,
+        onRetryBack: widget.onBack,
         builder: (items) => RefreshIndicator(onRefresh: loadItems, child: buildContent(items)),
       ),
     );

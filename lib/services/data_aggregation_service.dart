@@ -289,6 +289,7 @@ class DataAggregationService {
     int? limit,
     Set<String>? hiddenLibraryKeys,
     Set<String>? serverIds,
+    void Function(List<MediaItem> items, Map<String, List<MediaItem>> copies)? onPartial,
   }) async {
     final clients = _clientsFor(serverIds);
     if (clients.isEmpty) {
@@ -302,6 +303,25 @@ class DataAggregationService {
       );
     }
 
+    Future<({List<MediaItem> items, Map<String, List<MediaItem>> copies})> merge(List<MediaItem> fetchedItems) async {
+      final filtered = _withoutHiddenLibraries(fetchedItems, hiddenLibraryKeys);
+      // Sort by most recently viewed, falling back to addedAt for unwatched items.
+      // Same key as JellyfinClient's continue-watching merge (MediaItem.recencySortKey)
+      // so per-server and cross-server ordering can't drift apart.
+      filtered.sort((a, b) => b.recencySortKey.compareTo(a.recencySortKey));
+      final rows = _limitContinueWatching(await _deduplicateContinueWatching(filtered), limit);
+      return (items: rows.items, copies: rows.copies);
+    }
+
+    final arrived = <MediaItem>[];
+    final straggler = _StragglerTimer(
+      onPartial == null
+          ? null
+          : (isCurrent) async {
+              final rows = await merge(List.of(arrived));
+              if (isCurrent()) onPartial(rows.items, rows.copies);
+            },
+    );
     final observedRows = <ObservedRow>[];
     final fetched = await _fanOut<MediaItem>(
       clients,
@@ -315,18 +335,13 @@ class DataAggregationService {
         // there is no way back to the client that produced a row.
         final scope = client.cacheServerId;
         observedRows.addAll([for (final row in rows) (item: row, clientScope: scope)]);
+        arrived.addAll(rows);
+        straggler.arrived();
         return rows;
       },
     );
-    // Filter out items from hidden libraries
-    final filteredOnDeck = _withoutHiddenLibraries(fetched.items, hiddenLibraryKeys);
-
-    // Sort by most recently viewed, falling back to addedAt for unwatched items.
-    // Same key as JellyfinClient's continue-watching merge (MediaItem.recencySortKey)
-    // so per-server and cross-server ordering can't drift apart.
-    filteredOnDeck.sort((a, b) => b.recencySortKey.compareTo(a.recencySortKey));
-
-    final rows = _limitContinueWatching(await _deduplicateContinueWatching(filteredOnDeck), limit);
+    straggler.finish();
+    final rows = await merge(fetched.items);
 
     appLogger.i('Fetched ${rows.items.length} on deck items from all servers');
 
@@ -582,6 +597,7 @@ class DataAggregationService {
     bool useGlobalHubs = true,
     bool includePlaybackHubs = true,
     Set<String>? serverIds,
+    void Function(List<MediaHub> hubs)? onPartial,
   }) async {
     final clients = _clientsFor(serverIds);
     if (clients.isEmpty) {
@@ -599,20 +615,29 @@ class DataAggregationService {
     // build all their rows from per-library hubs, and rich-hub backends
     // (Plex) need it to detect visible music libraries, whose hubs the
     // global-hub endpoint excludes. One `fetchLibraries` per server, served
-    // from the per-backend API cache when warm.
-    final libraryFetch = useGlobalHubs ? await getMediaLibrariesFromAllServers(serverIds: serverIds) : null;
-    final libraries = libraryFetch == null ? null : _groupLibrariesByServer(libraryFetch.libraries);
+    // from the per-backend API cache when warm. Each server's hubs follow its
+    // own list, so one that stops answering holds back only itself.
     final legSucceededServerIds = <String>{};
-    final legFailedServerIds = <String>{if (libraryFetch != null) ...libraryFetch.failedServerIds};
-    final legCancelledServerIds = <String>{if (libraryFetch != null) ...libraryFetch.cancelledServerIds};
+    final legFailedServerIds = <String>{};
+    final legCancelledServerIds = <String>{};
     final globalDiagnosticsByServer = <String, HubFetchDiagnostics>{};
     final observedRows = <ObservedRow>[];
+    final arrived = <String, List<MediaHub>>{};
+    final straggler = _StragglerTimer(
+      onPartial == null ? null : (_) async => onPartial([for (final serverId in clients.keys) ...?arrived[serverId]]),
+    );
 
     final fetched = await _fanOut<MediaHub>(
       clients,
       failureMessage: (serverId) => 'Failed to fetch hubs from server $serverId',
       fetch: (serverId, client) async {
-        final serverLibraries = libraries?[serverId];
+        List<MediaLibrary>? serverLibraries;
+        if (useGlobalHubs) {
+          final libraryFetch = await getMediaLibrariesFromAllServers(serverIds: {serverId});
+          legFailedServerIds.addAll(libraryFetch.failedServerIds);
+          legCancelledServerIds.addAll(libraryFetch.cancelledServerIds);
+          serverLibraries = libraryFetch.libraries;
+        }
         final shouldUseGlobalHubs = useGlobalHubs && client.capabilities.richHubs;
         final prefetchDegraded = legFailedServerIds.contains(serverId) || legCancelledServerIds.contains(serverId);
         final hubItemLimit = limit ?? defaultHubPreviewLimit;
@@ -694,9 +719,14 @@ class DataAggregationService {
           for (final hub in processed)
             for (final item in hub.items) (item: item, clientScope: scope),
         ]);
+        if (processed.isNotEmpty) {
+          arrived[serverId] = processed;
+          straggler.arrived();
+        }
         return processed;
       },
     );
+    straggler.finish();
 
     for (final entry in globalDiagnosticsByServer.entries) {
       if (entry.value.failed) legFailedServerIds.add(entry.key);
@@ -828,11 +858,17 @@ class DataAggregationService {
   /// Each server's titles and people run under their own
   /// [MediaServerTimeouts.searchServerDeadline]: a server that stops
   /// answering fails on its own instead of holding back everyone's results.
+  ///
+  /// [onPartial] hears about results that would otherwise sit waiting for a
+  /// slower server or for the people search. It first fires
+  /// [_searchPartialDelay] after something arrived, so servers that answer
+  /// together are still shown once, in their final order.
   Future<SearchAggregationResult> searchAcrossServers(
     String query, {
     int? limit,
     Set<String>? hiddenLibraryKeys,
     AbortController? abort,
+    void Function(SearchAggregationResult partial)? onPartial,
   }) async {
     if (query.trim().isEmpty) return _emptySearchResult;
 
@@ -842,6 +878,44 @@ class DataAggregationService {
 
     final resultLimit = limit ?? defaultMediaSearchLimit;
     final fetchLimit = resultLimit < defaultMediaSearchLimit ? defaultMediaSearchLimit : resultLimit;
+
+    SearchAggregationResult rank(
+      List<MediaItem> titles,
+      List<MediaPerson> people, {
+      Set<String> succeeded = const {},
+      Set<String> cancelled = const {},
+      Set<String> failed = const {},
+    }) {
+      // Before ranking, so hidden results cannot spend the `resultLimit` budget
+      // and silently shrink what the user sees.
+      final visible = _withoutHiddenLibraries(titles, hiddenLibraryKeys);
+      return (
+        // Titles first: equal scores keep input order, so a tie goes to the title.
+        hits: rankSearchHits(
+          [for (final item in visible) MediaSearchHit(item), for (final person in people) PersonSearchHit(person)],
+          query,
+          limit: resultLimit,
+        ),
+        candidates: visible,
+        people: people,
+        succeededServerIds: succeeded,
+        cancelledServerIds: cancelled,
+        failedServerIds: failed,
+      );
+    }
+
+    final arrivedTitles = <MediaItem>[];
+    final arrivedPeople = <MediaPerson>[];
+    var finished = false;
+    Timer? partialTimer;
+    void arrived() {
+      if (onPartial == null || partialTimer != null) return;
+      partialTimer = Timer(_searchPartialDelay, () {
+        partialTimer = null;
+        if (finished || (abort?.isAborted ?? false)) return;
+        onPartial(rank(List.of(arrivedTitles), List.of(arrivedPeople)));
+      });
+    }
 
     final fetched = await _fanOut<SearchHit>(
       clients,
@@ -867,7 +941,11 @@ class DataAggregationService {
           run: (legAbort) =>
               client.searchItems(query, limit: fetchLimit, abort: legAbort, excludedLibraryIds: excludedLibraryIds),
         );
+        arrivedTitles.addAll(items);
+        arrived();
         final people = await peopleFuture;
+        arrivedPeople.addAll(people);
+        arrived();
         appLogger.i(
           'Search completed on $serverId in ${stopwatch.elapsedMilliseconds}ms: '
           '${items.length} results ${_searchKindCounts(items)}, ${people.length} people',
@@ -875,6 +953,8 @@ class DataAggregationService {
         return [for (final item in items) MediaSearchHit(item), for (final person in people) PersonSearchHit(person)];
       },
     );
+    finished = true;
+    partialTimer?.cancel();
     abort?.throwIfAborted();
 
     final titles = <MediaItem>[];
@@ -887,31 +967,23 @@ class DataAggregationService {
           people.add(person);
       }
     }
-    // Before ranking, so hidden results cannot spend the `resultLimit` budget
-    // and silently shrink what the user sees.
-    final visible = _withoutHiddenLibraries(titles, hiddenLibraryKeys);
-    // Titles first: equal scores keep input order, so a tie goes to the title.
-    final hits = rankSearchHits(
-      [for (final item in visible) MediaSearchHit(item), for (final person in people) PersonSearchHit(person)],
-      query,
-      limit: resultLimit,
+    final result = rank(
+      titles,
+      people,
+      succeeded: fetched.succeededServerIds,
+      cancelled: fetched.cancelledServerIds,
+      failed: fetched.failedServerIds,
     );
 
     appLogger.i(
-      'Search aggregation completed: ${hits.length} results '
+      'Search aggregation completed: ${result.hits.length} results '
       '(${fetched.succeededServerIds.length} succeeded, ${fetched.cancelledServerIds.length} cancelled, '
-      '${fetched.failedServerIds.length} failed) ${_searchKindCounts(visible)}, ${people.length} people',
+      '${fetched.failedServerIds.length} failed) ${_searchKindCounts(result.candidates)}, ${people.length} people',
     );
-
-    return (
-      hits: hits,
-      candidates: visible,
-      people: people,
-      succeededServerIds: fetched.succeededServerIds,
-      cancelledServerIds: fetched.cancelledServerIds,
-      failedServerIds: fetched.failedServerIds,
-    );
+    return result;
   }
+
+  static const Duration _searchPartialDelay = Duration(milliseconds: 250);
 
   static const SearchAggregationResult _emptySearchResult = (
     hits: <SearchHit>[],
@@ -1027,18 +1099,29 @@ class DataAggregationService {
       unqueriedServerIds: fetched.unqueriedServerIds,
     );
   }
+}
 
-  /// Group libraries by server (internal aggregation helper).
-  Map<String, List<MediaLibrary>> _groupLibrariesByServer(List<MediaLibrary> libraries) {
-    final grouped = <String, List<MediaLibrary>>{};
+/// Reports what has arrived once a fan-out has gone on [_delay] past its last
+/// arrival. Servers that answer together never trigger it, so the usual case
+/// still commits once, in final order.
+class _StragglerTimer {
+  _StragglerTimer(this._report);
 
-    for (final library in libraries) {
-      final serverId = library.serverId;
-      if (serverId != null) {
-        grouped.putIfAbsent(serverId, () => []).add(library);
-      }
-    }
+  static const Duration _delay = Duration(milliseconds: 1200);
 
-    return grouped;
+  final Future<void> Function(bool Function() isCurrent)? _report;
+  Timer? _timer;
+  bool _finished = false;
+
+  void arrived() {
+    final report = _report;
+    if (report == null || _finished) return;
+    _timer?.cancel();
+    _timer = Timer(_delay, () => unawaited(report(() => !_finished)));
+  }
+
+  void finish() {
+    _finished = true;
+    _timer?.cancel();
   }
 }

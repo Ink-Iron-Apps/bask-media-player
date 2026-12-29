@@ -172,7 +172,7 @@ class _AlbumDetailScreenState extends BaseMediaListDetailScreen<AlbumDetailScree
       return;
     }
 
-    if (downloadProvider.isDownloaded(globalKey)) {
+    if (downloadProvider.isDownloaded(globalKey) && !_isMissingTracks(downloadProvider)) {
       final confirmed = await showDeleteConfirmation(
         context,
         title: t.downloads.deleteDownload,
@@ -200,6 +200,15 @@ class _AlbumDetailScreenState extends BaseMediaListDetailScreen<AlbumDetailScree
     }
   }
 
+  /// Download progress counts the tracks that were queued, so one track out of
+  /// nineteen reads as complete. The album is not.
+  bool _isMissingTracks(DownloadProvider downloads) {
+    final serverId = widget.album.serverId;
+    final trackCount = widget.album.leafCount;
+    if (serverId == null || trackCount == null) return false;
+    return downloads.downloadedTrackCount(ServerId(serverId), widget.album.id) < trackCount;
+  }
+
   /// Album download button — mirrors the media-detail download action's
   /// states in compact form. Hidden on Apple TV (no user-accessible storage)
   /// and when no [DownloadProvider] is in scope.
@@ -215,7 +224,9 @@ class _AlbumDetailScreenState extends BaseMediaListDetailScreen<AlbumDetailScree
           final globalKey = widget.album.globalKey;
           final progress = downloadProvider.getProgress(globalKey);
           final isQueueing = downloadProvider.isQueueing(globalKey);
-          final status = progress?.status;
+          final status = progress?.status == DownloadStatus.completed && _isMissingTracks(downloadProvider)
+              ? DownloadStatus.partial
+              : progress?.status;
 
           final Widget icon;
           final String tooltip;
@@ -398,7 +409,7 @@ class _AlbumDetailScreenState extends BaseMediaListDetailScreen<AlbumDetailScree
   Widget build(BuildContext context) {
     return buildDetailScaffold(
       slivers: [
-        CustomAppBar(title: Text(widget.album.displayTitle), onBackPressed: popFromAppBar),
+        CustomAppBar(title: Text(widget.album.displayTitle), pinned: true, onBackPressed: popFromAppBar),
         SliverToBoxAdapter(child: _buildHeader()),
         ...buildStateSlivers(),
         if (hasItems) _buildTrackList(),

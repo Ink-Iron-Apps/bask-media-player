@@ -287,7 +287,15 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   }
 
   /// Focus without additional frame delay (used for retry)
+  /// The button of the no-library states (Retry, Manage libraries), where
+  /// there is no tab for Down to land on.
+  final FocusNode _stateActionFocusNode = FocusNode(debugLabel: 'libraries_state_action');
+
   void _focusCurrentTabImmediate({bool awaitLoad = false}) {
+    if (_stateActionFocusNode.context != null) {
+      _stateActionFocusNode.requestFocus();
+      return;
+    }
     final tabState = _getTabState(tabController.index);
     if (tabState != null) {
       _focusTabContent(tabState, awaitLoad: awaitLoad);
@@ -371,7 +379,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   /// tap, so the Browse tab is saved and focus follows the load.
   Future<void> _openGenre(MediaLibrary library, LibraryGenre genre, {required bool canGroupByFolders}) async {
     final libraryGlobalKey = library.globalKey;
-    await saveGenreBrowseSelection(library, genre, canGroupByFolders: canGroupByFolders);
+    await openGenreInBrowse(library, genre, canGroupByFolders: canGroupByFolders);
     if (!mounted || _selectedLibraryGlobalKey != libraryGlobalKey) return;
     final browseIndex = _visibleTabs.indexOf(LibraryTabType.browse);
     if (browseIndex < 0) return;
@@ -409,6 +417,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   @override
   void dispose() {
     _outerScrollController.dispose();
+    _stateActionFocusNode.dispose();
     for (final node in _tabFocusNodes) {
       node.dispose();
     }
@@ -1042,6 +1051,9 @@ class _LibrariesScreenState extends State<LibrariesScreen>
           message: librariesErrorMessage,
           icon: Symbols.error_outline_rounded,
           onRetry: manualRefresh,
+          actionFocusNode: _stateActionFocusNode,
+          onActionNavigateUp: () => _actionBarKey.currentState?.requestFocusOnFirst(),
+          actionUseBackgroundFocus: true,
         ),
       );
     } else if (visibleLibraries.isEmpty && selectedLibrary == null) {
@@ -1054,6 +1066,8 @@ class _LibrariesScreenState extends State<LibrariesScreen>
                 onAction: _showLibraryManagementSheet,
                 actionLabel: t.libraries.manageLibraries,
                 actionIcon: Symbols.edit_rounded,
+                actionFocusNode: _stateActionFocusNode,
+                onActionNavigateUp: () => _actionBarKey.currentState?.requestFocusOnFirst(),
               ),
       );
     } else if (selectedLibrary != null) {

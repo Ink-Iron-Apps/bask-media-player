@@ -22,6 +22,8 @@ import '../live_tv_actions_mixin.dart';
 import '../live_tv_show_schedule_screen.dart';
 import '../live_tv_refresh_mixin.dart';
 import '../live_tv_server_iteration.dart';
+import '../../../utils/error_message_utils.dart';
+import '../../libraries/state_messages.dart';
 
 class WhatsOnTab extends StatefulWidget {
   final List<LiveTvChannel> channels;
@@ -38,6 +40,8 @@ class WhatsOnTabState extends State<WhatsOnTab>
     with LiveTvActionsMixin<WhatsOnTab>, MountedSetStateMixin, WidgetsBindingObserver, LiveTvRefreshMixin<WhatsOnTab> {
   List<_WhatsOnHub> _hubs = [];
   bool _isLoading = true;
+  String? _error;
+  final _retryFocusNode = FocusNode(debugLabel: 'whats_on_retry');
   final Map<String, GlobalKey<HubSectionState>> _hubKeysById = {};
   List<GlobalKey<HubSectionState>> _hubKeys = [];
   final _hubFocusMemory = HubFocusMemory();
@@ -59,6 +63,12 @@ class WhatsOnTabState extends State<WhatsOnTab>
     _loadHubs();
   }
 
+  @override
+  void dispose() {
+    _retryFocusNode.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadHubs() async {
     if (!mounted) return;
     setState(() => _isLoading = _hubs.isEmpty);
@@ -67,6 +77,8 @@ class WhatsOnTabState extends State<WhatsOnTab>
       final multiServer = context.read<MultiServerProvider>();
       final allHubs = <_WhatsOnHub>[];
       final allHubIds = <String>[];
+      Object? firstFailure;
+      var answered = false;
 
       // Plex-only: Live TV hubs API is Plex-specific.
       await forEachLiveTvServer(
@@ -74,6 +86,7 @@ class WhatsOnTabState extends State<WhatsOnTab>
         resolveClient: multiServer.getPlexClientForServer,
         body: (client, serverInfo) async {
           final hubs = await client.getLiveTvHubs();
+          answered = true;
           for (final hub in hubs) {
             allHubs.add(_WhatsOnHub.fromResult(hub));
             allHubIds.add('${serverInfo.serverId}\u0000${hub.hubKey}');
@@ -81,13 +94,25 @@ class WhatsOnTabState extends State<WhatsOnTab>
         },
         onError: (client, serverInfo, error, stackTrace) {
           appLogger.e('Failed to load hubs from server ${serverInfo.serverId}', error: error);
+          firstFailure ??= error;
         },
       );
 
       if (!mounted) return;
+      final failure = firstFailure;
+      if (failure != null && !answered) {
+        // Nobody answered: keep the rows already up rather than clearing them
+        // on one bad minute, and only say so when there are none.
+        setState(() {
+          _error = localizedLoadErrorText(failure, context: t.liveTv.whatsOn);
+          _isLoading = false;
+        });
+        return;
+      }
       final hubIds = allHubIds.toSet();
       _hubKeysById.removeWhere((id, _) => !hubIds.contains(id));
       setState(() {
+        _error = null;
         _hubs = allHubs;
         _hubKeys = [for (final hubId in allHubIds) _hubKeysById.putIfAbsent(hubId, () => GlobalKey<HubSectionState>())];
         _isLoading = false;
@@ -102,6 +127,8 @@ class WhatsOnTabState extends State<WhatsOnTab>
   void focusFirstHub() {
     if (_hubKeys.isNotEmpty) {
       _hubKeys.first.currentState?.requestFocusFromMemory();
+    } else if (_retryFocusNode.context != null) {
+      _retryFocusNode.requestFocus();
     }
   }
 
@@ -149,6 +176,18 @@ class WhatsOnTabState extends State<WhatsOnTab>
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_hubs.isEmpty && _error != null) {
+      return ErrorStateWidget(
+        message: _error!,
+        icon: Symbols.error_rounded,
+        onRetry: _loadHubs,
+        actionFocusNode: _retryFocusNode,
+        onActionNavigateUp: widget.onNavigateUp,
+        onActionBack: widget.onBack,
+        actionUseBackgroundFocus: true,
+      );
     }
 
     if (_hubs.isEmpty) {

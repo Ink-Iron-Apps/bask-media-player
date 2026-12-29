@@ -22,6 +22,7 @@ import '../../widgets/focused_scroll_scaffold.dart';
 import '../auth/plex_pin_auth_flow.dart';
 import '../profile/borrow_connection_screen.dart';
 import 'async_form_state_mixin.dart';
+import '../../utils/error_message_utils.dart';
 
 /// Add a Plex account to the [ConnectionRegistry].
 ///
@@ -106,7 +107,7 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
       },
       errorMapper: (e) {
         appLogger.e('Failed to register Plex account', error: e);
-        return t.addServer.failedToRegisterAccount(error: e.toString());
+        return t.addServer.failedToRegisterAccount(error: localizedErrorReason(e));
       },
     );
   }

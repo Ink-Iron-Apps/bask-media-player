@@ -655,6 +655,12 @@ void main() {
 
     final rail = find.descendant(of: find.byType(SideNavigationRail), matching: find.byType(AnimatedContainer)).first;
     expect(tester.getSize(rail).width, SideNavigationRailState.collapsedWidth);
+    // A click aimed at a closed rail must land on the same row once it opens.
+    List<double> rowTops() => [
+      for (final element in find.byType(NavigationRailItem).evaluate())
+        tester.getTopLeft(find.byElementPredicate((e) => e == element)).dy,
+    ];
+    final closedRowTops = rowTops();
 
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(gesture.removePointer);
@@ -675,6 +681,7 @@ void main() {
     expect(scrimReports.last, isTrue);
 
     expect(tester.getSize(rail).width, SideNavigationRailState.expandedWidth);
+    expect(rowTops(), closedRowTops);
 
     await gesture.moveTo(tester.getBottomRight(rail) + const Offset(100, -10));
     await tester.pumpAndSettle();

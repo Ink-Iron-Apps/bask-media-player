@@ -13,6 +13,7 @@ import '../widgets/media_card_sliver_layout.dart';
 import '../widgets/overlay_sheet.dart';
 import '../widgets/skeleton_media_card.dart';
 import '../widgets/system_bottom_inset.dart';
+import 'base_media_list_detail_screen.dart';
 
 /// Mixin that provides common focus navigation functionality for detail screens.
 /// Handles app bar focus, back navigation, scroll-to-top, and grid item focus management.
@@ -70,13 +71,29 @@ mixin FocusableDetailScreenMixin<T extends StatefulWidget> on State<T>, GridFocu
   /// in the grid leaves the remembered card unmounted; [navigateToAppBar]
   /// scrolls to the top, so the first row is the one that is built.
   void navigateToGrid() {
-    if (!hasItems) return;
+    if (!hasItems) {
+      focusRetryIfShown();
+      return;
+    }
 
     setState(() {
       isAppBarFocused = false;
     });
 
     (mountedLastFocusedGridNode ?? firstItemFocusNode).requestFocus();
+  }
+
+  /// Focus node of the screen's Retry button, for screens that show one.
+  FocusNode? get errorRetryFocusNode {
+    final state = this;
+    return state is BaseMediaListDetailScreen ? (state as BaseMediaListDetailScreen).retryFocusNode : null;
+  }
+
+  void focusRetryIfShown() {
+    final node = errorRetryFocusNode;
+    if (node == null || node.context == null) return;
+    setState(() => isAppBarFocused = false);
+    node.requestFocus();
   }
 
   FocusNode _focusNodeForIndex(int index) => focusNodeForIndex(index, firstItemFocusNode, prefix: 'detail_grid_item');
@@ -133,7 +150,15 @@ mixin FocusableDetailScreenMixin<T extends StatefulWidget> on State<T>, GridFocu
       return false;
     }
 
-    if (isAppBarFocused || getAppBarActions().isEmpty) {
+    // Stepping to the app bar first helps a remote; to someone with a mouse it
+    // only makes the first press look dead.
+    final usesPointer = switch (Theme.of(context).platform) {
+      TargetPlatform.windows ||
+      TargetPlatform.linux ||
+      TargetPlatform.macOS => !InputModeTracker.isKeyboardMode(context, listen: false),
+      _ => false,
+    };
+    if (isAppBarFocused || getAppBarActions().isEmpty || usesPointer) {
       return true;
     } else {
       // Focus app bar first

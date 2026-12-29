@@ -218,6 +218,7 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
     }
 
     final allChannels = <LiveTvChannel>[];
+    final failures = _ProviderFailures();
     for (final provider in _epgProvidersForLineup(lineup)) {
       final isCloudGuide = provider.identifier.startsWith('tv.plex.providers.epg');
       final legacyEndpoint = '/${provider.identifier}/lineups/dvr/channels';
@@ -241,10 +242,13 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
       try {
         final response = await _getWithFailover(legacyEndpoint);
         allChannels.addAll(parseChannels(response));
-      } catch (e) {
+        failures.answered = true;
+      } catch (e, st) {
         appLogger.e('Failed to get EPG channels from ${provider.identifier} via $legacyEndpoint', error: e);
+        failures.record(e, st);
       }
     }
+    if (allChannels.isEmpty) failures.throwIfNoneAnswered();
     return allChannels;
   }
 
@@ -307,6 +311,7 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
     if (endsAt != null) queryParams['beginsAt<'] = endsAt;
 
     final allPrograms = <LiveTvProgram>[];
+    final failures = _ProviderFailures();
 
     for (final provider in providers) {
       try {
@@ -317,10 +322,13 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
         );
         appLogger.d('EPG grid from ${provider.identifier}: ${programs.length} programs');
         allPrograms.addAll(programs);
-      } catch (e) {
+        failures.answered = true;
+      } catch (e, st) {
         appLogger.e('Failed to get EPG grid from provider ${provider.identifier}', error: e);
+        failures.record(e, st);
       }
     }
+    failures.throwIfNoneAnswered();
 
     return allPrograms;
   }
@@ -353,6 +361,7 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
     if (providers.isEmpty) return [];
 
     final allHubs = <LiveTvHubResult>[];
+    final failures = _ProviderFailures();
 
     for (final provider in providers) {
       try {
@@ -367,6 +376,7 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
           },
         );
 
+        failures.answered = true;
         final container = _getMediaContainer(response);
         if (container == null || container['Hub'] == null) continue;
 
@@ -374,10 +384,12 @@ mixin _PlexLiveTvClientMethods on _PlexClientInternals implements LiveTvSupport,
           final hub = _parseLiveTvHub(hubJson, provider.identifier);
           if (hub != null) allHubs.add(hub);
         }
-      } catch (e) {
+      } catch (e, st) {
         appLogger.e('Failed to get live TV hubs from provider ${provider.identifier}', error: e);
+        failures.record(e, st);
       }
     }
+    failures.throwIfNoneAnswered();
 
     return allHubs;
   }
@@ -1145,5 +1157,24 @@ class _PlexLiveTvPlaybackSession implements LiveTvPlaybackSession {
       directStream: directStream,
       directStreamAudio: directStreamAudio,
     );
+  }
+}
+
+/// Tells "no guide provider answered" apart from "nothing on": one provider
+/// failing still leaves the others' results, but when none answered the caller
+/// has to hear about it instead of receiving an empty list.
+class _ProviderFailures {
+  bool answered = false;
+  Object? _error;
+  StackTrace? _stackTrace;
+
+  void record(Object error, StackTrace stackTrace) {
+    _error ??= error;
+    _stackTrace ??= stackTrace;
+  }
+
+  void throwIfNoneAnswered() {
+    final error = _error;
+    if (!answered && error != null) Error.throwWithStackTrace(error, _stackTrace!);
   }
 }

@@ -100,19 +100,21 @@ class LibraryBrowseTab extends BaseLibraryTab<MediaItem> {
   State<LibraryBrowseTab> createState() => _LibraryBrowseTabState();
 }
 
-/// Persist [genre] as [library]'s browse selection — that genre alone, under
-/// the library's default grouping — so the Genres tab can hand off to Browse.
+/// Genres opened from the Genres tab, by library key.
 ///
-/// The hand-off goes through storage, the selection's source of truth,
-/// because the Browse page may not be built yet; a built one is reloaded,
-/// which also supersedes a load already in flight. The grouping resets
-/// because a genre lists the library's own type (shows, not episodes), and
-/// the folder grouping shows no filters at all.
-Future<void> saveGenreBrowseSelection(
-  MediaLibrary library,
-  LibraryGenre genre, {
-  required bool canGroupByFolders,
-}) async {
+/// Held here and never saved: looking at one genre is not a filter the viewer
+/// set, and a saved one still hid most of the library days later. It lasts
+/// while its Browse page does.
+final Map<String, List<LibraryFilter>> _openGenreFilters = {};
+
+/// Make [genre] what [library]'s Browse page shows next, under the library's
+/// default grouping, so the Genres tab can hand off to Browse.
+///
+/// The hand-off waits in [_openGenreFilters] because the Browse page may not
+/// be built yet; a built one is reloaded, which also supersedes a load already
+/// in flight. The grouping resets because a genre lists the library's own type
+/// (shows, not episodes), and the folder grouping shows no filters at all.
+Future<void> openGenreInBrowse(MediaLibrary library, LibraryGenre genre, {required bool canGroupByFolders}) async {
   final serverId = library.serverId;
   if (serverId != null) {
     // Plex genre ids are opaque: without the name, the filter summary reads
@@ -126,9 +128,9 @@ Future<void> saveGenreBrowseSelection(
     );
   }
   final storage = await StorageService.getInstance();
-  await storage.saveLibraryFilters([
+  _openGenreFilters[library.globalKey] = [
     LibraryFilter(field: MediaFilterField.genre, values: [genre.filterValue]),
-  ], sectionId: library.globalKey);
+  ];
   await storage.saveLibraryGrouping(
     library.globalKey,
     defaultLibraryBrowseGrouping(library, canGroupByFolders: canGroupByFolders),
@@ -401,6 +403,9 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
         oldWidget.library.backend != widget.library.backend ||
         oldWidget.library.serverId != widget.library.serverId ||
         oldWidget.library.isShared != widget.library.isShared) {
+      if (oldWidget.library.globalKey != widget.library.globalKey) {
+        _openGenreFilters.remove(oldWidget.library.globalKey);
+      }
       _alphaStrategy = _createAlphaStrategy();
       cleanupGridFocusNodes(0);
       _cardMemo.clear();
@@ -455,6 +460,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
 
   @override
   void dispose() {
+    _openGenreFilters.remove(widget.library.globalKey);
     disposePagination();
     _scrollActivityTimer?.cancel();
     _scrollIdleTimer?.cancel();
@@ -645,7 +651,8 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       final storage = await StorageService.getInstance();
       if (!isCurrentLibraryLoad(generation, libraryGlobalKey)) return;
 
-      final savedFilters = storage.getLibraryFilters(sectionId: libraryGlobalKey);
+      final savedFilters =
+          _openGenreFilters[libraryGlobalKey] ?? storage.getLibraryFilters(sectionId: libraryGlobalKey);
       final savedSort = storage.getLibrarySort(libraryGlobalKey);
       final savedGrouping = storage.getLibraryGrouping(libraryGlobalKey);
       // Resolve the restored grouping before the sort fetch — music groupings
@@ -653,37 +660,17 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       final restoredGrouping = _normalizeGrouping(savedGrouping);
       final sortLibraryType = _sortOptionsLibraryType(restoredGrouping);
 
-      final LoadedFiltersAndSorts loaded;
-      if (library.backend.usesMediaBrowserApi) {
-        // MediaBrowser filter discovery can be much slower than the paged
-        // `/Items` browse request on large libraries. Load only the local sort
-        // list before page 1, then fill filter values in the background.
-        final sorts = await client.fetchSortOptions(library.id, libraryType: sortLibraryType);
-        loaded = LoadedFiltersAndSorts(filters: const [], sorts: sorts);
-      } else {
-        // Plex filters+sorts must resolve before items so saved-sort restoration
-        // can match a saved key against the just-loaded sort list, and so the
-        // first item fetch already includes the restored sort param.
-        final filtersFuture = client.fetchLibraryFiltersWithValues(library.id, libraryKind: library.kind);
-        final sortsFuture = client.fetchSortOptions(library.id, libraryType: sortLibraryType);
-        // Settle both before reading either so a dual failure can't leave an
-        // unhandled error; the first error propagates as-is.
-        await Future.wait([filtersFuture, sortsFuture]);
-        final filterResult = await filtersFuture;
-        loaded = LoadedFiltersAndSorts(
-          filters: filterResult.filters,
-          sorts: await sortsFuture,
-          cachedValues: filterResult.cachedValues,
-        );
-      }
+      // Only the sort list has to resolve before page 1, so a saved sort can be
+      // matched and sent with the first request. Filter discovery can take far
+      // longer than the page itself on a large library and only feeds the
+      // filter sheet, so it fills in behind the titles.
+      final sorts = await client.fetchSortOptions(library.id, libraryType: sortLibraryType);
 
       if (!isCurrentLibraryLoad(generation, libraryGlobalKey)) return;
       setState(() {
-        _filters = loaded.filters;
-        _sortOptions = loaded.sorts;
-        // Plex returns no cached values (filters fetched lazily per-category);
-        // assigning the empty map is a no-op for Plex and a real payload for MediaBrowser libraries.
-        _mediaBrowserFilterValues = loaded.cachedValues;
+        _filters = const [];
+        _sortOptions = sorts;
+        _mediaBrowserFilterValues = const {};
         _selectedFilters = savedFilters;
         _selectedGrouping = restoredGrouping;
 
@@ -691,7 +678,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
         if (savedSort != null) {
           final sortKey = savedSort['key'] as String?;
           if (sortKey != null) {
-            final sort = loaded.sorts.where((s) => s.key == sortKey).firstOrNull;
+            final sort = sorts.where((s) => s.key == sortKey).firstOrNull;
             if (sort != null) {
               _selectedSort = sort;
               _isSortDescending = (savedSort['descending'] as bool?) ?? false;
@@ -701,9 +688,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       });
       _notifyFiltersActive();
 
-      if (library.backend.usesMediaBrowserApi) {
-        _loadMediaBrowserFiltersInBackground(generation, libraryGlobalKey, library);
-      }
+      _loadFiltersInBackground(generation, libraryGlobalKey, library);
 
       // Folder grouping renders the tree, not the flat page or the alpha
       // bar: the tree is the sole owner of readiness, error and epoch credit
@@ -781,7 +766,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     }
   }
 
-  void _loadMediaBrowserFiltersInBackground(int generation, String libraryGlobalKey, MediaLibrary library) {
+  void _loadFiltersInBackground(int generation, String libraryGlobalKey, MediaLibrary library) {
     final client = context.tryGetMediaClientForServer(serverIdOrNull(library.serverId));
     if (client == null) return;
     unawaited(
@@ -791,16 +776,13 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
             if (!isCurrentLibraryLoad(generation, libraryGlobalKey)) return;
             setState(() {
               _filters = result.filters;
+              // Empty on Plex, whose values load per category when opened.
               _mediaBrowserFilterValues = result.cachedValues;
             });
           })
           .catchError((Object e, StackTrace st) {
             if (!isCurrentLibraryLoad(generation, libraryGlobalKey)) return;
-            appLogger.w(
-              'MediaBrowser library filters failed; browse content remains available',
-              error: e,
-              stackTrace: st,
-            );
+            appLogger.w('Library filters failed; browse content remains available', error: e, stackTrace: st);
           }),
     );
   }
@@ -1053,11 +1035,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
           if (_isFiltersChipVisible)
             FocusableListTile(
               leading: const AppIcon(Symbols.filter_alt_rounded, fill: 1),
-              title: Text(
-                _selectedFilters.isEmpty
-                    ? t.libraries.filters
-                    : t.libraries.filtersWithCount(count: _activeFilterFieldCount),
-              ),
+              title: Text(_filtersLabel),
               trailing: const AppIcon(Symbols.chevron_right_rounded, fill: 1),
               onTap: () => _showFiltersOptionsPage(controller),
             ),
@@ -1237,6 +1215,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
   }
 
   Future<void> _applyFilters(List<LibraryFilter> filters) async {
+    _openGenreFilters.remove(widget.library.globalKey);
     setState(() {
       _selectedFilters = List<LibraryFilter>.unmodifiable(filters);
     });
@@ -1250,6 +1229,24 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
   }
 
   void _resetFilters() => unawaited(_applyFilters(const []));
+
+  /// Names the one value in use where it is known ("Western"), so a short list
+  /// says why it is short; otherwise counts the filters.
+  String get _filtersLabel {
+    if (_selectedFilters.isEmpty) return t.libraries.filters;
+    final only = _selectedFilters.length == 1 ? _selectedFilters.single : null;
+    final serverId = widget.library.serverId;
+    if (only != null && only.values.length == 1 && !only.op.isNegated && serverId != null) {
+      final name = FilterValueNames.maybeLookup(
+        serverId: serverId,
+        libraryKey: widget.library.globalKey,
+        field: only.field,
+        value: only.values.single,
+      );
+      if (name != null) return name;
+    }
+    return t.libraries.filtersWithCount(count: _activeFilterFieldCount);
+  }
 
   /// Filter categories in use. A range is two clauses on one field, and the
   /// chip counts what the viewer set, not how many clauses that took.
@@ -1958,9 +1955,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
             anchorKey: _filtersChipKey,
             focusNode: _filtersChipFocusNode,
             icon: Symbols.filter_alt_rounded,
-            label: _selectedFilters.isEmpty
-                ? t.libraries.filters
-                : t.libraries.filtersWithCount(count: _activeFilterFieldCount),
+            label: _filtersLabel,
             onPressed: _showFiltersBottomSheet,
           ),
         if (_isSortChipVisible)
@@ -2315,20 +2310,4 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     final node = _cardFocusNode(targetIndex);
     node.requestFocus();
   }
-}
-
-/// Combined filter + sort listing loaded for a [MediaLibrary].
-///
-/// Plex returns categories from `/library/sections/{id}/filters` and sort
-/// options from `/library/sections/{id}/sorts` separately, with values
-/// fetched lazily per-category via `FiltersBottomSheet`. Jellyfin returns
-/// categories *and* values together via `/Items/Filters` (so [cachedValues]
-/// is populated up-front) and has no sort-listing endpoint, so its sorts
-/// come from a client-side hardcoded list.
-class LoadedFiltersAndSorts {
-  final List<MediaFilter> filters;
-  final List<MediaSort> sorts;
-  final Map<String, List<MediaFilterValue>> cachedValues;
-
-  const LoadedFiltersAndSorts({required this.filters, required this.sorts, this.cachedValues = const {}});
 }

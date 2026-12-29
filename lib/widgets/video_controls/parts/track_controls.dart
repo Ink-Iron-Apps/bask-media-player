@@ -9,6 +9,7 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
     // as Off while hidden and a selection check would trap the toggle.
     if (!_subtitlesVisible) {
       _setSubtitleVisibility(true);
+      _announceSubtitles(t.videoControls.subtitlesShown);
       return;
     }
 
@@ -24,10 +25,18 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
     }
 
     final currentTrack = widget.player.state.track.subtitle;
-    if (currentTrack == null || currentTrack.id == SubtitleTrack.off.id) return;
+    if (currentTrack == null || currentTrack.id == SubtitleTrack.off.id) {
+      _announceSubtitles(t.videoControls.subtitlesNoneSelected);
+      return;
+    }
 
     _setSubtitleVisibility(false);
+    _announceSubtitles(t.videoControls.subtitlesHidden);
   }
+
+  /// The key may land where nobody is speaking, and then nothing on screen
+  /// changes to say that it worked.
+  void _announceSubtitles(String message) => widget.toastController.show(Symbols.closed_caption_rounded, message);
 
   /// The same question [TrackControlsState.burnsSelectedSubtitle] answers, but
   /// asked of the raw inputs: the state object drops the selection when source

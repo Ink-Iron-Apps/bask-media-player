@@ -66,6 +66,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
   bool _isSortDescending = false;
   bool _isLoading = false;
   String? _errorMessage;
+  Object? _initialLoadError;
   bool _replaceContinuationItems = false;
   bool _usesPaginatedLoader = false;
   bool _nextHubPageCheckScheduled = false;
@@ -83,7 +84,14 @@ class _HubDetailScreenState extends State<HubDetailScreen>
   final FocusNode _continuationRetryFocusNode = FocusNode(debugLabel: 'hub_continuation_retry');
 
   @override
+  final FocusNode errorRetryFocusNode = FocusNode(debugLabel: 'hub_detail_retry');
+
+  @override
   bool get hasItems => _filteredItems.isNotEmpty;
+
+  /// The first full page failed while the preview posters are still up. They
+  /// stay, with the same footer a failed later page gets.
+  bool get _initialLoadFailed => _errorMessage != null && _filteredItems.isNotEmpty;
 
   @override
   List<FocusableAction> getAppBarActions() {
@@ -118,6 +126,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
     disposePagination();
     _continuation.dispose();
     _continuationRetryFocusNode.dispose();
+    errorRetryFocusNode.dispose();
     disposeFocusResources();
     super.dispose();
   }
@@ -351,6 +360,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
       if (!mounted) return;
       setState(() {
         _errorMessage = message;
+        _initialLoadError = e;
         _isLoading = false;
       });
     }
@@ -477,7 +487,8 @@ class _HubDetailScreenState extends State<HubDetailScreen>
     unawaited(_loadMoreItems());
   }
 
-  Object? get _pageLoadError => _usesPaginatedLoader ? paginationError : _continuation.error;
+  Object? get _pageLoadError =>
+      _initialLoadFailed ? _initialLoadError : (_usesPaginatedLoader ? paginationError : _continuation.error);
   bool get _isLoadingPage => _usesPaginatedLoader ? isPaginationLoading : _continuation.isLoading;
 
   @override
@@ -515,8 +526,13 @@ class _HubDetailScreenState extends State<HubDetailScreen>
                   actions: buildFocusableAppBarActions(),
                   onBackPressed: popFromAppBar,
                 ),
-                if (_errorMessage != null)
-                  SliverErrorState(message: _errorMessage!, onRetry: _loadMoreItems)
+                if (_errorMessage != null && _filteredItems.isEmpty)
+                  SliverErrorState(
+                    message: _errorMessage!,
+                    onRetry: _loadMoreItems,
+                    actionFocusNode: errorRetryFocusNode,
+                    actionUseBackgroundFocus: true,
+                  )
                 else if (_filteredItems.isEmpty && _isLoading)
                   LoadingIndicatorBox.sliver
                 else if (_filteredItems.isEmpty)
@@ -605,7 +621,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
                 if (_filteredItems.isNotEmpty && (_isLoadingPage || _pageLoadError != null))
                   ContinuationStatusSliver(
                     error: _pageLoadError,
-                    onRetry: _retryHubContinuation,
+                    onRetry: _initialLoadFailed ? _loadMoreItems : _retryHubContinuation,
                     retryFocusNode: _continuationRetryFocusNode,
                     errorContext: widget.hub.title,
                     onNavigateUp: () => _focusNodeForIndex(_filteredItems.length - 1).requestFocus(),

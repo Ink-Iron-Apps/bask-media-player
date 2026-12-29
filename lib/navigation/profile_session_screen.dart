@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
+import '../focus/escape_back_scope.dart';
 import '../connection/connection_registry.dart';
 import '../focus/covered_route_focus_boundary.dart';
 import '../focus/key_event_utils.dart';
@@ -447,25 +448,28 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> {
             child: SettingsShortcut(
               navigatorKey: _navigatorKey,
               settingsRoutes: _settingsRouteTracker,
-              child: Stack(
-                children: [
-                  Navigator(
-                    key: _navigatorKey,
-                    observers: [
-                      _routeObserver,
-                      _musicRouteObserver,
-                      _settingsRouteTracker,
-                      BackKeySuppressorObserver(),
-                    ],
-                    onGenerateRoute: _onGenerateRoute,
-                  ),
-                  const Positioned.fill(child: MusicMiniPlayerOverlay()),
-                  // Same reasoning as the music mini player: above the
-                  // navigator so it survives every content route, inside the
-                  // profile scope so it dies with the session.
-                  const Positioned.fill(child: VideoMiniPlayerOverlay()),
-                  if (!PlatformDetector.isTV()) const Positioned.fill(child: MediaSelectionBar()),
-                ],
+              child: EscapeBackScope(
+                navigatorKey: _navigatorKey,
+                child: Stack(
+                  children: [
+                    Navigator(
+                      key: _navigatorKey,
+                      observers: [
+                        _routeObserver,
+                        _musicRouteObserver,
+                        _settingsRouteTracker,
+                        BackKeySuppressorObserver(),
+                      ],
+                      onGenerateRoute: _onGenerateRoute,
+                    ),
+                    const Positioned.fill(child: MusicMiniPlayerOverlay()),
+                    // Same reasoning as the music mini player: above the
+                    // navigator so it survives every content route, inside the
+                    // profile scope so it dies with the session.
+                    const Positioned.fill(child: VideoMiniPlayerOverlay()),
+                    if (!PlatformDetector.isTV()) const Positioned.fill(child: MediaSelectionBar()),
+                  ],
+                ),
               ),
             ),
           ),

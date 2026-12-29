@@ -155,6 +155,7 @@ import '../watch_together/providers/watch_together_provider.dart';
 import '../watch_together/models/watch_copy.dart';
 import '../watch_together/services/player_adapter.dart';
 import '../utils/error_message_utils.dart';
+import '../utils/subtitle_lift.dart';
 
 part 'video_player/parts/casting.dart';
 part 'video_player/parts/companion_remote.dart';
@@ -172,6 +173,7 @@ part 'video_player/parts/playback_services.dart';
 part 'video_player/parts/playback_start.dart';
 part 'video_player/parts/seeking.dart';
 part 'video_player/parts/sleep_wind_down.dart';
+part 'video_player/parts/subtitle_lift.dart';
 part 'video_player/parts/subtitle_sync.dart';
 part 'video_player/parts/build.dart';
 part 'video_player/parts/watch_together.dart';
@@ -1317,6 +1319,10 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   @visibleForTesting
   PlayerChromeController get chromeController => _chromeController;
 
+  /// The subtitle position in force while the controls push it up, or null
+  /// when the viewer's own setting applies.
+  int? _liftedSubtitlePosition;
+
   @visibleForTesting
   void debugBindWatchTogetherForTesting() => _bindWatchTogether();
 
@@ -1584,6 +1590,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
     });
     SleepTimerService().addListener(_updateSleepFade);
     _chromeController.addListener(_noteViewerAwake);
+    _chromeController.addListener(_updateSubtitleLift);
     final settings = SettingsService.instanceOrNull;
     if (settings != null) _sleepStopPoint = SleepStopPoint.read(settings);
 
@@ -2115,7 +2122,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
       for (final (name, value) in [
         ('sub-ass-override', settingsService.read(SettingsService.subAssOverride).name),
         ('sub-ass-video-aspect-override', '1'),
-        ('sub-pos', settingsService.read(SettingsService.subtitlePosition).toString()),
+        ('sub-pos', (_liftedSubtitlePosition ?? settingsService.read(SettingsService.subtitlePosition)).toString()),
       ]) {
         try {
           await currentPlayer.setProperty(name, value);
@@ -2567,6 +2574,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   void _handleScreenPlayerNavigation(PlayerNavigationKey navigationKey) {
+    // Minimised, the player still holds the top route, so a key can reach it
+    // that was meant for the page on screen. It brings the picture back rather
+    // than ending it; closing has its own button.
+    if (navigationKey != PlayerNavigationKey.home && VideoMiniPlayerController.instance.isActive) {
+      _exitInAppMiniPlayer();
+      return;
+    }
     if (navigationKey != PlayerNavigationKey.home) {
       final sheetController = OverlaySheetController.maybeOf(_sheetContext);
       if (sheetController?.isOpen ?? false) {

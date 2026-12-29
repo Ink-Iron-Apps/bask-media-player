@@ -6,6 +6,9 @@ import 'package:flutter/widgets.dart';
 import '../media/library_query.dart';
 import '../utils/media_server_http_client.dart';
 import '../exceptions/media_server_exceptions.dart';
+import '../i18n/strings.g.dart';
+import '../utils/error_message_utils.dart';
+import '../utils/snackbar_helper.dart';
 
 /// Sparse-loading state + fetch orchestration for paginated item grids/lists.
 ///
@@ -40,6 +43,10 @@ mixin PaginatedItemLoader<T, W extends StatefulWidget> on State<W> {
   bool _visibleRangeLoading = false;
   DateTime? _lastEagerPrefetch;
   Object? get paginationError => _paginationError;
+
+  /// Called once when a page has failed three times running.
+  void onPaginationStalled(Object error) =>
+      showErrorSnackBar(context, t.errors.couldNotLoadMore(reason: localizedErrorReason(error)));
   bool get isPaginationLoading => _loadingRanges.isNotEmpty;
 
   /// Re-invoked by the retry timer. Most recent range-load args.
@@ -395,6 +402,9 @@ mixin PaginatedItemLoader<T, W extends StatefulWidget> on State<W> {
       if (e is MediaServerHttpException && e.type == MediaServerHttpErrorType.cancelled) return false;
       _paginationError = e;
       _retryCount++;
+      // Retries go on by themselves; after a few, grey tiles alone no longer
+      // tell the viewer whether anything is still happening.
+      if (_retryCount == 3 && mounted) onPaginationStalled(e);
       final delay = Duration(milliseconds: 500 * (1 << _retryCount.clamp(0, 4)));
       _retryTimer?.cancel();
       _retryTimer = Timer(delay, () {

@@ -119,7 +119,11 @@ mixin _PlexPlaylistMethods on _PlexClientInternals {
 
   @override
   Future<bool> deletePlaylist(MediaPlaylist playlist) {
-    return _wrapBoolApiCall(() => _http.delete('/playlists/${playlist.id}'), 'Failed to delete playlist');
+    return _wrapBoolApiCall(
+      () => _http.delete('/playlists/${playlist.id}'),
+      'Failed to delete playlist',
+      noContentIsSuccess: true,
+    );
   }
 
   @override
@@ -151,6 +155,7 @@ mixin _PlexPlaylistMethods on _PlexClientInternals {
     return _wrapBoolApiCall(
       () => _http.delete('/playlists/$playlistId/items/${item.playlistItemId}'),
       'Failed to remove from playlist',
+      noContentIsSuccess: true,
     );
   }
 

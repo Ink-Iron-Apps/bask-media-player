@@ -1249,6 +1249,12 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     );
   }
 
+  /// How many of an album's tracks are on this device.
+  int downloadedTrackCount(ServerId serverId, String albumRatingKey) => _getLeafDownloads(
+    serverId: serverId,
+    parentRatingKey: albumRatingKey,
+  ).where((track) => track.status == DownloadStatus.completed).length;
+
   /// Aggregate progress for an album (parent of its tracks).
   DownloadProgress? getAggregateProgressForAlbum(ServerId serverId, String albumRatingKey) {
     return _calculateAggregateProgress(

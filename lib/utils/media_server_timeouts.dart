@@ -13,6 +13,11 @@ class MediaServerTimeouts {
   /// and never answers still fails well before [receive].
   static const response = Duration(seconds: 30);
 
+  /// How long a profile bind waits for a server that has not answered while
+  /// another one is already online. In line with [connectionRace], which is
+  /// what a Plex-type server gets.
+  static const settleWithoutServer = Duration(milliseconds: 2500);
+
   /// Waiting on the response body once the headers arrived.
   static const receive = Duration(seconds: 120);
 

@@ -1141,6 +1141,17 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                       ),
                     ),
 
+                if (_onDeck.isNotEmpty && _discover.hubsFailed && !_areHubsLoading)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: ErrorStateWidget(
+                        message: t.errors.unableToLoad(context: t.discover.title),
+                        onRetry: _discover.load,
+                      ),
+                    ),
+                  ),
+
                 if (_onDeck.isEmpty && _hubs.isEmpty && !_areHubsLoading)
                   SliverEmptyState(
                     message: t.discover.noContentAvailable,

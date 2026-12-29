@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'platform_detector.dart';
 import '../focus/focusable_text_field.dart';
 import '../focus/input_mode_tracker.dart';
 import '../i18n/strings.g.dart';
@@ -587,7 +588,17 @@ class _TextInputDialogState extends State<_TextInputDialog> with ControllerDispo
       minLines: widget.multiline ? 3 : 1,
       onChanged: _handleChanged,
       onNavigateDown: _saveFocusNode.requestFocus,
-      onSubmitted: widget.multiline ? null : (_) => _saveFocusNode.requestFocus(),
+      onSubmitted: widget.multiline
+          ? null
+          : (_) {
+              // A physical keyboard's Enter finishes a one-line form. On a
+              // remote the same key only closes the on-screen keyboard.
+              if (PlatformDetector.isDesktopOS() && !PlatformDetector.isTV()) {
+                _submit();
+              } else {
+                _saveFocusNode.requestFocus();
+              }
+            },
     );
   }
 }

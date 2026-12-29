@@ -76,10 +76,20 @@ void main() {
       expect(await escapedKeysFor(tester, node, card(), LogicalKeyboardKey.arrowDown), [LogicalKeyboardKey.arrowDown]);
     });
 
-    testWidgets('chip traps unmapped RIGHT/DOWN so focus cannot escape the strip', (tester) async {
+    testWidgets('chip with no arrow callbacks leaves them to directional traversal', (tester) async {
       final node = FocusNode(debugLabel: 'chip');
       addTearDown(node.dispose);
       Widget chip() => FocusableTabChip(label: 'Tab', isSelected: true, focusNode: node, onSelect: () {});
+
+      expect(await escapedKeysFor(tester, node, chip(), LogicalKeyboardKey.arrowRight), isNotEmpty);
+      expect(await escapedKeysFor(tester, node, chip(), LogicalKeyboardKey.arrowDown), isNotEmpty);
+    });
+
+    testWidgets('chip traps unmapped RIGHT/DOWN so focus cannot escape the strip', (tester) async {
+      final node = FocusNode(debugLabel: 'chip');
+      addTearDown(node.dispose);
+      Widget chip() =>
+          FocusableTabChip(label: 'Tab', isSelected: true, focusNode: node, onSelect: () {}, onNavigateLeft: () {});
 
       expect(await escapedKeysFor(tester, node, chip(), LogicalKeyboardKey.arrowRight), isEmpty);
       expect(await escapedKeysFor(tester, node, chip(), LogicalKeyboardKey.arrowDown), isEmpty);

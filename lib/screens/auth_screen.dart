@@ -37,6 +37,7 @@ import 'auth/plex_pin_auth_flow.dart';
 import 'profile/profile_switch_screen.dart';
 import 'settings/add_bask_account_screen.dart';
 import 'settings/add_jellyfin_screen.dart';
+import '../utils/error_message_utils.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({
@@ -228,7 +229,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (!mounted) return;
       setState(() {
         _isAuthenticating = false;
-        _errorMessage = t.serverSelection.failedToLoadServers(error: e);
+        _errorMessage = t.serverSelection.failedToLoadServers(error: localizedErrorReason(e));
       });
     }
   }
@@ -568,7 +569,7 @@ class _DebugTokenDialogState extends State<_DebugTokenDialog> with ControllerDis
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = t.errors.failedToVerifyToken(error: e);
+        _errorMessage = t.errors.failedToVerifyToken(error: localizedErrorReason(e));
         _busy = false;
       });
     }

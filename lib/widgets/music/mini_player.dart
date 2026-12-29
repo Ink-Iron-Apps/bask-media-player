@@ -21,6 +21,8 @@ import '../../utils/video_player_navigation.dart';
 import '../media_context_menu.dart';
 import '../optimized_media_image.dart';
 import '../overlay_sheet.dart';
+import '../../mpv/mpv.dart';
+import '../../utils/snackbar_helper.dart';
 
 /// Suppresses the mini-player while the top PAGE route of the profile
 /// navigator is a full-screen playback surface (the video player or the
@@ -161,6 +163,33 @@ class _MusicMiniPlayerOverlayState extends State<MusicMiniPlayerOverlay> {
   /// `stop()` tears the audio core down asynchronously and the Dismissible
   /// must leave the tree before that completes.
   bool _dismissed = false;
+
+  StreamSubscription<Object>? _errorSubscription;
+  DateTime? _lastErrorShownAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _errorSubscription = context.read<MusicPlaybackService>().errors.listen(_showPlaybackError);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_errorSubscription?.cancel());
+    super.dispose();
+  }
+
+  /// The service skips past a track that fails and stops after three, so one
+  /// unreachable album fails several times within a second or two: say it once.
+  void _showPlaybackError(Object error) {
+    final now = DateTime.now();
+    final last = _lastErrorShownAt;
+    if (last != null && now.difference(last) < const Duration(seconds: 5)) return;
+    _lastErrorShownAt = now;
+    showGlobalErrorSnackBar(
+      error is PlayerError && error.cause == PlayerError.serverHttp404 ? t.music.fileMissing : t.music.playbackFailed,
+    );
+  }
 
   void _reportOverlayHeight(double height) {
     final controller = context.read<MiniPlayerInsetController?>();

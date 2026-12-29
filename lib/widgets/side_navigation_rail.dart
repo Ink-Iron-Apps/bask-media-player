@@ -196,12 +196,17 @@ class NavigationRailItem extends StatelessWidget {
       SideNavigationRailState.collapsedWidthForContext(context) -
       2 * SideNavigationRailState.horizontalPaddingForContext(context, isCollapsed: true);
 
+  /// With a mouse the rail opens under the pointer, so a row is as tall closed
+  /// as it is open: otherwise every row below has moved by the time the click
+  /// lands. A TV rail has no pointer and keeps the tighter spacing.
+  double get _collapsedHeight => PlatformDetector.isTV() ? collapsedItemHeight : expandedHeight;
+
   /// M3E collapsed destination: an icon-only pill indicator.
   Widget _buildCollapsedLayout(BuildContext context, MonoTokens t, {required bool focused}) {
     final width = _collapsedItemWidth(context);
     return SizedBox(
       width: width,
-      height: collapsedItemHeight,
+      height: _collapsedHeight,
       child: Center(
         child: Semantics(
           label: collapsedLabel,
@@ -292,7 +297,7 @@ class NavigationRailItem extends StatelessWidget {
     }
 
     final collapsedWidth = _collapsedItemWidth(context);
-    const collapsedHeight = collapsedItemHeight;
+    final collapsedHeight = _collapsedHeight;
     final collapsedPillWidth = collapsedWidth < collapsedIndicatorWidth ? collapsedWidth : collapsedIndicatorWidth;
     final indicatorLeft = lerpDouble((collapsedWidth - collapsedPillWidth) / 2, 0, expansion);
     final indicatorTop = lerpDouble((collapsedHeight - collapsedIndicatorHeight) / 2, 0, expansion);
@@ -1327,7 +1332,9 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
         ),
 
         TweenAnimationBuilder<double>(
-          tween: Tween(end: (_librariesExpanded && !isCollapsed) ? 1.0 : 0.0),
+          // Closed, the libraries stay as icons for the same reason: folding
+          // them away put Playlists under a pointer that was on Explore.
+          tween: Tween(end: _librariesExpanded && (!isCollapsed || !PlatformDetector.isTV()) ? 1.0 : 0.0),
           duration: expandDuration,
           curve: expandCurve,
           builder: (context, value, child) {
@@ -1358,14 +1365,16 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
                     padding: const EdgeInsets.all(16),
                     child: Text(
                       Translations.of(context).libraries.noLibrariesFound,
+                      maxLines: 1,
+                      softWrap: false,
                       style: TextStyle(fontSize: 12, color: t.textMuted),
                     ),
                   )
                 else ...[
-                  if (visibleRows.isNotEmpty) _buildLibraryGroupedColumn(visibleRows, t),
+                  if (visibleRows.isNotEmpty) _buildLibraryGroupedColumn(visibleRows, t, isCollapsed: isCollapsed),
                   if (hiddenLibraryCount > 0) ...[
                     _buildHiddenLibrariesHeader(hiddenLibraryCount, t),
-                    if (_hiddenLibrariesExpanded) _buildLibraryGroupedColumn(hiddenRows, t),
+                    if (_hiddenLibrariesExpanded) _buildLibraryGroupedColumn(hiddenRows, t, isCollapsed: isCollapsed),
                   ],
                 ],
               ],
@@ -1385,7 +1394,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     return nameCounts.entries.where((e) => e.value > 1).map((e) => e.key).toSet();
   }
 
-  Widget _buildLibraryGroupedColumn(List<_LibraryNavRow> rows, dynamic t) {
+  Widget _buildLibraryGroupedColumn(List<_LibraryNavRow> rows, dynamic t, {required bool isCollapsed}) {
     return Column(
       crossAxisAlignment: .start,
       children: rows.map((row) {
@@ -1401,6 +1410,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             library,
             t,
             showServerName: showServerName,
+            isCollapsed: isCollapsed,
           ),
         };
       }).toList(),
@@ -1518,7 +1528,13 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
     );
   }
 
-  Widget _buildLibraryItem(_LibraryNavSection section, MediaLibrary library, dynamic t, {bool showServerName = false}) {
+  Widget _buildLibraryItem(
+    _LibraryNavSection section,
+    MediaLibrary library,
+    dynamic t, {
+    bool showServerName = false,
+    bool isCollapsed = false,
+  }) {
     final isSelected =
         widget.selectedTab == NavigationTabId.libraries && widget.selectedLibraryKey == library.globalKey;
     final focusKey = _libraryItemFocusKey(section, library);
@@ -1548,6 +1564,8 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
             ),
         ],
       ),
+      collapsedLabel: library.title,
+      isCollapsed: isCollapsed,
       isSelected: isSelected,
       onTap: () => widget.onLibrarySelected(library.globalKey),
       focusNode: focusNode,

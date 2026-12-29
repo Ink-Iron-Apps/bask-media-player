@@ -1094,7 +1094,8 @@ class PlexMappers {
       // rows, while leaving episode/season hierarchy semantics unchanged.
       year: kind == MediaKind.track ? dto.year ?? dto.parentYear : dto.year,
       originallyAvailableAt: dto.originallyAvailableAt,
-      contentRating: dto.contentRating,
+      // "tmdb" is what a metadata tool writes where it found no rating.
+      contentRating: dto.contentRating?.toLowerCase() == 'tmdb' ? null : dto.contentRating,
       parentId: dto.parentRatingKey,
       parentTitle: dto.parentTitle,
       parentThumbPath: dto.parentThumb,
@@ -1515,7 +1516,11 @@ List<MediaChapter> plexChaptersFromCacheJson(Map<String, dynamic>? metadataJson)
     out.add(
       MediaChapter(
         id: id,
-        index: flexibleInt(chapter['index']),
+        // Plex counts chapters from 1; [MediaChapter.index] counts from 0.
+        index: switch (flexibleInt(chapter['index'])) {
+          final int number when number > 0 => number - 1,
+          final other => other,
+        },
         startTimeOffset: flexibleInt(chapter['startTimeOffset']),
         endTimeOffset: flexibleInt(chapter['endTimeOffset']),
         title: chapter['tag']?.toString() ?? chapter['title']?.toString(),

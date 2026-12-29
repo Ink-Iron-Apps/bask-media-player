@@ -262,14 +262,32 @@ void scrollIndexIntoView(
   final row = _listRowPlacement(position, index);
   if (row == null) return;
 
+  // [row] is measured from below any pinned app bar, so the bar's height comes
+  // off the room there is for it.
+  final visibleHeight = viewportHeight - _pinnedExtentAboveList(position);
   final viewportTop = position.pixels;
-  if (row.top >= viewportTop && row.top + row.extent <= viewportTop + viewportHeight) return;
+  if (row.top >= viewportTop && row.top + row.extent <= viewportTop + visibleHeight) return;
 
   final desiredOffset = (row.top - viewportHeight * alignment).clamp(
     position.minScrollExtent,
     position.maxScrollExtent,
   );
   unawaited(controller.animateTo(desiredOffset, duration: duration, curve: curve));
+}
+
+/// Height of the pinned headers that stay over the list while it scrolls.
+double _pinnedExtentAboveList(ScrollPosition position) {
+  RenderObject? sliver = _findLazyListSliver(position.context.storageContext.findRenderObject());
+  while (sliver != null && sliver.parent is! RenderViewportBase) {
+    sliver = sliver.parent;
+  }
+  final viewport = sliver?.parent;
+  if (viewport is! RenderViewportBase || sliver is! RenderSliver) return 0;
+  var pinned = 0.0;
+  for (var above = viewport.childBefore(sliver); above != null; above = viewport.childBefore(above)) {
+    pinned += above.geometry?.maxScrollObstructionExtent ?? 0;
+  }
+  return pinned;
 }
 
 /// Scroll offset that would align row [index] with the viewport's leading edge,

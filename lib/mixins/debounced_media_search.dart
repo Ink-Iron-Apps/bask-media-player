@@ -7,7 +7,7 @@ import '../utils/app_logger.dart';
 import '../utils/scroll_utils.dart';
 
 /// Debounced free-text search shared by the main search screen and the
-/// catalog (Explore) search screens: text controller + focus nodes, a 500ms
+/// catalog (Explore) search screens: text controller + focus nodes, a 300ms
 /// debounce, a generation guard against out-of-order responses, in-flight
 /// invalidation when the text diverges from the query being fetched, and the
 /// loading/failed/empty state flags the screens render from.
@@ -20,7 +20,7 @@ import '../utils/scroll_utils.dart';
 /// Implementations override [performSearchQuery]; everything else (including
 /// controller/node disposal) is owned here.
 mixin DebouncedMediaSearch<T extends StatefulWidget, R> on State<T> {
-  static const Duration searchDebounceDuration = Duration(milliseconds: 500);
+  static const Duration searchDebounceDuration = Duration(milliseconds: 300);
 
   late final TextEditingController searchController = TextEditingController();
   late final FocusNode searchFocusNode = FocusNode(debugLabel: '${searchDebugLabel}Input');
@@ -33,6 +33,9 @@ mixin DebouncedMediaSearch<T extends StatefulWidget, R> on State<T> {
 
   List<R> searchResults = [];
   bool isSearching = false;
+
+  /// [searchResults] already belongs to the search still running.
+  bool hasPartialResults = false;
   bool hasSearched = false;
   bool lastSearchFailed = false;
   String lastSearchedQuery = '';
@@ -47,6 +50,16 @@ mixin DebouncedMediaSearch<T extends StatefulWidget, R> on State<T> {
 
   /// Run the actual search. Non-cancellation errors flip [lastSearchFailed].
   Future<List<R>> performSearchQuery(String query);
+
+  /// Show what has arrived for [query] while the rest is still on its way.
+  /// Ignored once the search is superseded or has completed.
+  void showPartialResults(String query, List<R> results) {
+    if (!mounted || _inFlightQuery != query || results.isEmpty) return;
+    setState(() {
+      searchResults = results;
+      hasPartialResults = true;
+    });
+  }
 
   /// A failed search was applied to the state (e.g. show a snackbar).
   void onSearchError(Object error) {}
@@ -91,7 +104,7 @@ mixin DebouncedMediaSearch<T extends StatefulWidget, R> on State<T> {
     final query = text.trim();
 
     // The clear affordance tracks text emptiness; without this rebuild it
-    // only appeared when a search landed ~500ms later.
+    // only appeared when a search landed.
     if (query.isNotEmpty != _showedClearButton) {
       _showedClearButton = query.isNotEmpty;
       setState(() {});
@@ -148,6 +161,7 @@ mixin DebouncedMediaSearch<T extends StatefulWidget, R> on State<T> {
     _inFlightQuery = query;
     setState(() {
       isSearching = true;
+      hasPartialResults = false;
       hasSearched = true;
       lastSearchFailed = false;
     });
