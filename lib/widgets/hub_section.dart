@@ -63,6 +63,9 @@ class HubSection extends StatefulWidget {
   final String? Function(Object item)? noteForItem;
   final bool usesContinueWatchingAction;
   final bool showServerName;
+
+  /// Names each card's own server, for a row that mixes them.
+  final bool showServerNameOnCards;
   final Future<List<MediaItem>> Function()? loadMoreItems;
 
   /// Provider-reported result count shown alongside the existing hub title.
@@ -116,6 +119,7 @@ class HubSection extends StatefulWidget {
     this.noteForItem,
     bool? usesContinueWatchingAction,
     this.showServerName = false,
+    this.showServerNameOnCards = false,
     this.loadMoreItems,
     this.totalResults,
     this.onFocusedItemChanged,
@@ -797,6 +801,7 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                                     usesContinueWatchingAction: widget.usesContinueWatchingAction,
                                     mixedHubContext: isMixedHub,
                                     episodePosterModeOverride: episodePosterMode,
+                                    showServerName: widget.showServerNameOnCards,
                                     noteText: widget.noteForItem?.call(item),
                                   ),
                                 ),

@@ -226,14 +226,16 @@ class MediaCard extends StatefulWidget {
   final String? collectionId; // The collection ID if displaying within a collection
   final bool isOffline; // True for downloaded content without server access
   final bool mixedHubContext; // True when in a hub with mixed content (movies + episodes)
-  final bool showServerName; // Show server name in list view (multi-server)
+  /// Names the server this title is on: in the source line of a list row, and
+  /// on the artwork of a poster. For a surface that mixes servers.
+  final bool showServerName;
 
   /// Library name to attribute the item with in list view, resolved by the
   /// caller (see `LibrariesProvider.libraryLabelFor`). Null renders nothing.
   final String? libraryName;
 
-  /// A short note from the surface that built the card, drawn with the
-  /// server/library footer. Continue Watching uses it to say a position was
+  /// A short note from the surface that built the card, drawn beside the
+  /// server's name. Continue Watching uses it to say a position was
   /// made on another device, which the item itself cannot know.
   final String? noteText;
 
@@ -678,6 +680,9 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
     final overlays = <Widget>[
       if (item is MediaItem && _showsWatchedIndicator(item)) WatchedIndicator(item: item),
       if (badgeLabels.isNotEmpty) _CatalogBadges(labels: badgeLabels),
+      if (item is MediaItem && badgeLabels.isEmpty)
+        if ([if (widget.showServerName) ?item.serverName, ?widget.noteText] case final notes when notes.isNotEmpty)
+          _SourceBadges(labels: notes),
     ];
     return ExcludeSemantics(
       child: _CatalogFocusBorder(
@@ -1480,6 +1485,43 @@ List<String> _buildCatalogBadgeLabels(CatalogItem? item, DateTime? now) {
 
   add(_catalogEpisodeBadge(item));
   return labels;
+}
+
+/// Where a title is and where it was left, for a row that mixes servers. Clear
+/// of the watched mark in the other corner and the progress bar below.
+class _SourceBadges extends StatelessWidget {
+  final List<String> labels;
+
+  const _SourceBadges({required this.labels});
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    top: 6,
+    left: 6,
+    right: 36,
+    child: Column(
+      crossAxisAlignment: .start,
+      spacing: 3,
+      children: [
+        for (final label in labels)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.76),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: .w600, height: 1),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _CatalogBadges extends StatelessWidget {

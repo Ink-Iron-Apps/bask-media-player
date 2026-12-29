@@ -81,6 +81,29 @@ void main() {
     expect(find.text('Server • Shows'), findsOneWidget);
   });
 
+  testWidgets('a poster names its server only where the row mixes servers', (tester) async {
+    Future<void> pump({required bool named, String? note}) => tester.pumpWidget(
+      MaterialApp(
+        theme: monoTheme(MonoPalette.dark),
+        home: Scaffold(
+          body: MediaCard(
+            item: _movie(),
+            width: 140,
+            height: 200,
+            viewModeOverride: ViewMode.grid,
+            showServerName: named,
+            noteText: note,
+          ),
+        ),
+      ),
+    );
+    await pump(named: true, note: '2 hours ago');
+    expect(find.text('Server'), findsOneWidget);
+    expect(find.text('2 hours ago'), findsOneWidget);
+    await pump(named: false);
+    expect(find.text('Server'), findsNothing);
+  });
+
   testWidgets('a library label alone still reveals the icon and server name', (tester) async {
     // Single-server surfaces pass showServerName: false, but a row that names
     // its library must still show whose library it is (#1970).

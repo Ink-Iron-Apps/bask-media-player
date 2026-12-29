@@ -35,6 +35,25 @@ class BaskServerAdmin {
   /// The web page with everything this app has no screen for.
   Uri? get webPage => _address == null ? null : Uri.parse('$_address/web/#/manage/overview');
 
+  /// [webPage] with a link that signs the browser in once, so it does not ask
+  /// for what this app already knows. Servers before 0.15 have no such link,
+  /// and there the page asks.
+  Future<Uri?> signedInWebPage() async {
+    final page = webPage;
+    if (page == null) return null;
+    try {
+      final response = await _send('$_address/web/api', 'POST', '/pass');
+      final data = response.data;
+      final path = data is Map ? data['path'] : null;
+      if (response.statusCode == 200 && path is String && path.startsWith('/web/open/')) {
+        return Uri.parse('$_address$path?view=manage/overview');
+      }
+    } catch (_) {
+      // The page still opens without it.
+    }
+    return page;
+  }
+
   /// Find an address that administration answers at. All are asked together,
   /// because one that is not reachable from here takes its whole timeout.
   Future<BaskAdminAccess> connect() async {
@@ -52,7 +71,7 @@ class BaskServerAdmin {
 
   Future<BaskAdminAccess> _tryAddress(String address) async {
     try {
-      final response = await _send(address, 'GET', '/session', timeout: MediaServerTimeouts.plexProbe);
+      final response = await _send('$address/admin/api', 'GET', '/session', timeout: MediaServerTimeouts.plexProbe);
       return switch (response.statusCode) {
         200 when response.data is Map => BaskAdminAccess.allowed,
         401 || 403 => BaskAdminAccess.notAdministrator,
@@ -87,7 +106,7 @@ class BaskServerAdmin {
   Future<Object?> _call(String method, String path, [Object? body]) async {
     final address = _address;
     if (address == null) throw StateError('connect first');
-    final response = await _send(address, method, path, body: body);
+    final response = await _send('$address/admin/api', method, path, body: body);
     if (response.statusCode >= 400) {
       final data = response.data;
       final said = data is Map ? data['error'] : null;
@@ -103,7 +122,7 @@ class BaskServerAdmin {
   }
 
   Future<MediaServerResponse> _send(
-    String address,
+    String baseUrl,
     String method,
     String path, {
     Object? body,
@@ -111,7 +130,7 @@ class BaskServerAdmin {
   }) async {
     LogRedactionManager.registerToken(server.token);
     final client = MediaServerHttpClient(
-      baseUrl: '$address/admin/api',
+      baseUrl: baseUrl,
       client: _httpClientFactory?.call(),
       defaultHeaders: {'X-Plex-Token': server.token, 'X-BMS-Admin': '1', 'Accept': 'application/json'},
     );
