@@ -5087,6 +5087,15 @@ class Translations$playlists$en {
 	/// en: 'Music'
 	String get musicTab => 'Music';
 
+	/// en: 'Timelines'
+	String get timelines => 'Timelines';
+
+	/// en: '$title, in release order ($count)'
+	String timelineRelease({required Object title, required Object count}) => '${title}, in release order (${count})';
+
+	/// en: '$title, in story order ($count)'
+	String timelineStory({required Object title, required Object count}) => '${title}, in story order (${count})';
+
 	/// en: 'Create Playlist'
 	String get create => 'Create Playlist';
 
@@ -11641,6 +11650,9 @@ extension on Translations {
 			'playlists.noPlaylists' => 'No playlists found',
 			'playlists.videoTab' => 'Video',
 			'playlists.musicTab' => 'Music',
+			'playlists.timelines' => 'Timelines',
+			'playlists.timelineRelease' => ({required Object title, required Object count}) => '${title}, in release order (${count})',
+			'playlists.timelineStory' => ({required Object title, required Object count}) => '${title}, in story order (${count})',
 			'playlists.create' => 'Create Playlist',
 			'playlists.playlistName' => 'Playlist Name',
 			'playlists.enterPlaylistName' => 'Enter playlist name',
@@ -11833,11 +11845,11 @@ extension on Translations {
 			'watchTogether.notices.youAreNowHost' => 'You are now the host',
 			'watchTogether.notices.joined' => ({required Object name}) => '${name} joined',
 			'watchTogether.notices.left' => ({required Object name}) => '${name} left',
+			_ => null,
+		} ?? switch (path) {
 			'watchTogether.notices.controlRefused' => 'Only the host can control playback',
 			'watchTogether.notices.searchFailed' => 'Some servers couldn\'t be searched for the room\'s video',
 			'watchTogether.notices.playBlocked' => 'Press play to start',
-			_ => null,
-		} ?? switch (path) {
 			'watchTogether.notices.shareFailed' => 'Couldn\'t share this video with the room',
 			'watchTogether.notices.downloadNotShared' => 'Downloads aren\'t shared with the room while their server is offline',
 			'watchTogether.notices.openFailed' => 'Couldn\'t open the room\'s video',
@@ -12347,11 +12359,11 @@ extension on Translations {
 			'seerr.disconnectConfirmBody' => 'Bask will forget this Seerr instance. Reconnect any time.',
 			'seerr.request' => 'Request',
 			'seerr.request4k' => 'Request in 4K',
+			_ => null,
+		} ?? switch (path) {
 			'seerr.seasons' => 'Seasons',
 			'seerr.allSeasons' => 'All seasons',
 			'seerr.advancedOptions' => 'Advanced',
-			_ => null,
-		} ?? switch (path) {
 			'seerr.destinationServer' => 'Destination server',
 			'seerr.qualityProfile' => 'Quality profile',
 			'seerr.rootFolder' => 'Root folder',
