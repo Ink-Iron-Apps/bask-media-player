@@ -632,6 +632,27 @@ void main() {
     expect(_visiblePlaylistItemIds(tester), ['item_2']);
   });
 
+  testWidgets('a removal can be undone, back in the same place', (tester) async {
+    final harness = await _createHarness(_mediaItems(3));
+    await _pushPlaylistRoute(tester, harness);
+
+    await tester.tap(find.byTooltip(t.playlists.removeItem).at(1));
+    await tester.pump();
+    harness.client.completeRemove(0, true, applyToServer: true);
+    await tester.pumpAndSettle();
+    expect(_visiblePlaylistItemIds(tester), ['item_0', 'item_2']);
+
+    await tester.tap(find.text(t.common.undo));
+    await tester.pump();
+    await tester.pump();
+    expect(harness.client.moveRequests.single.newIndex, 1);
+    harness.client.completeMove(0, true, applyToServer: true);
+    await tester.pumpAndSettle();
+    expect(harness.client.authoritativeItemIds, ['item_0', 'item_1', 'item_2']);
+    expect(_visiblePlaylistItemIds(tester), ['item_0', 'item_1', 'item_2']);
+    expect(tester.widgetList<PlaylistItemCard>(find.byType(PlaylistItemCard)).every((card) => card.canReorder), isTrue);
+  });
+
   testWidgets('refreshing a row keeps its playlist entry id for the next removal', (tester) async {
     final items = [
       for (final (index, item) in _mediaItems(2).indexed) (item as PlexMediaItem).copyWith(playlistItemId: 100 + index),
@@ -1042,6 +1063,12 @@ class _PagedPlaylistClient implements MediaServerClient {
     } finally {
       activeMutationCount--;
     }
+  }
+
+  @override
+  Future<bool> addToPlaylist({required String playlistId, required List<MediaItem> items}) async {
+    this.items.addAll(items);
+    return true;
   }
 
   void completeRemove(int index, bool result, {bool applyToServer = false}) {

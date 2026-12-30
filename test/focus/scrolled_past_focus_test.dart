@@ -60,6 +60,40 @@ void main() {
     });
   }
 
+  testWidgets('End and Home go to the last and first row', (tester) async {
+    final controller = await pump(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    expect(controller.offset, controller.position.maxScrollExtent);
+    expect(nodes[99].hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+    expect(nodes[0].hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('Home and End stay with a text field being typed in', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      InputModeTracker(
+        child: MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              controller: controller,
+              children: const [TextField(autofocus: true), SizedBox(height: 5000)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  });
+
   testWidgets('an arrow key moves on from a focused row that is still in view', (tester) async {
     await pump(tester);
     await wheel(tester, 50);

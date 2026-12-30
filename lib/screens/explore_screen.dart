@@ -411,7 +411,11 @@ class ExploreScreenState extends State<ExploreScreen>
     if (isSearching) return LoadingIndicatorBox.sliver;
     if (lastSearchFailed) {
       return SliverFillRemaining(
-        child: StateMessageWidget(message: t.explore.searchFailed, icon: Symbols.error_rounded, iconSize: 80),
+        child: ErrorStateWidget(
+          message: t.explore.searchFailed,
+          icon: Symbols.error_rounded,
+          onRetry: handleSearchSubmit,
+        ),
       );
     }
     // The debounce window right after the field goes from empty to typed: no

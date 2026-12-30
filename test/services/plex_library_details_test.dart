@@ -573,13 +573,14 @@ void main() {
     });
     addTearDown(client.close);
 
-    final page = await client.fetchPlaylistsPage(start: 20, size: 10);
+    final page = await client.fetchPlaylistsPage(libraryId: '8', start: 20, size: 10);
 
     expect(page.items.single.id, '120');
     expect(page.totalCount, 50);
     expect(page.offset, 20);
     expect(requestUri, isNotNull);
     expect(requestUri!.queryParameters['playlistType'], 'video');
+    expect(requestUri!.queryParameters['sectionID'], '8');
     expect(requestUri!.queryParameters['X-Plex-Container-Start'], '20');
     expect(requestUri!.queryParameters['X-Plex-Container-Size'], '10');
   });

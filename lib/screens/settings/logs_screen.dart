@@ -128,9 +128,8 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
     final deviceInfo = widget.deviceInfoPlugin ?? DeviceInfoPlugin();
     final buffer = StringBuffer();
     final commitSuffix = gitCommit.isNotEmpty ? ' ${gitCommit.substring(0, 7)}' : '';
-    buffer.writeln(
-      '${t.app.title} v${appVersion.versionOrUnknown} (${appVersion.buildNumber ?? AppVersion.unknown})$commitSuffix',
-    );
+    final build = appVersion.buildNumber;
+    buffer.writeln('${t.app.title} v${appVersion.versionOrUnknown}${build == null ? '' : ' ($build)'}$commitSuffix');
 
     if (Platform.isAndroid) {
       final info = await deviceInfo.androidInfo;

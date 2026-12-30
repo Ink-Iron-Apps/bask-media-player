@@ -415,7 +415,12 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
         // The server's total shrank with the list; without this the loaded
         // rows fall one short of the old total and editing locks.
         _continuation.noteLoadedItemsRemoved();
-        showSuccessSnackBar(context, t.playlists.itemRemoved);
+        showSuccessSnackBar(
+          context,
+          t.playlists.itemRemoved,
+          // A remote cannot reach a button in a snack bar.
+          onUndo: PlatformDetector.isTV() ? null : () => unawaited(_undoRemove(item, index)),
+        );
         return;
       }
 
@@ -430,6 +435,51 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
       if (mounted) {
         setState(() => _isPlaylistMutationPending = false);
       }
+    }
+  }
+
+  /// Puts [item] back where it was. Servers only add to the end, and as a new
+  /// entry, so it is found there and moved.
+  Future<void> _undoRemove(MediaItem item, int index) async {
+    if (!mounted || !_canMutatePlaylist) return;
+    setState(() => _isPlaylistMutationPending = true);
+    try {
+      final playlistId = widget.playlist.id;
+      if (!await mediaClient.addToPlaylist(playlistId: playlistId, items: [item])) {
+        if (mounted) showErrorSnackBar(context, t.playlists.errorAdding);
+        return;
+      }
+      final added = (await mediaClient.fetchPlaylistPage(playlistId, start: items.length, size: 1)).items.firstOrNull;
+      if (!mounted) return;
+      if (added == null || added.id != item.id) {
+        // The playlist changed somewhere else in the meantime.
+        await loadItems();
+        return;
+      }
+      final target = index.clamp(0, items.length);
+      final moved =
+          target == items.length ||
+          await mediaClient.movePlaylistItem(
+            playlistId: playlistId,
+            item: added,
+            newIndex: target,
+            afterItem: _afterItemForIndex(target),
+          );
+      if (!mounted) return;
+      setState(() {
+        final position = moved ? target : items.length;
+        items.insert(position, added);
+        _focusedIndex = position;
+      });
+      _continuation.setContinuation(startIndex: items.length, totalCount: items.length);
+      if (!moved) showErrorSnackBar(context, t.playlists.errorReordering);
+    } catch (e, stackTrace) {
+      appLogger.e('Failed to put a playlist item back', error: e, stackTrace: stackTrace);
+      if (!mounted) return;
+      await loadItems();
+      if (mounted) showErrorSnackBar(context, t.playlists.errorAdding);
+    } finally {
+      if (mounted) setState(() => _isPlaylistMutationPending = false);
     }
   }
 

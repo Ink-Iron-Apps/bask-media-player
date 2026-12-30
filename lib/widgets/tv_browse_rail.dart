@@ -1991,7 +1991,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
                           overflow: .ellipsis,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.82),
-                            fontSize: 11 * scale,
+                            fontSize: 12 * scale,
                             height: 1.1,
                             fontWeight: .w600,
                           ),
@@ -2051,7 +2051,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
                 overflow: .ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: tokens(context).textMuted,
-                  fontSize: 11 * scale,
+                  fontSize: 12 * scale,
                   height: 1.1,
                 ),
               ),

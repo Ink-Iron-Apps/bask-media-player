@@ -133,7 +133,10 @@ class _SubtitleSearchSheetState extends State<SubtitleSearchSheet> with Controll
       final client = context.tryGetPlexClientForServer(ServerId(widget.serverId));
       if (client == null) {
         if (!mounted || generation != _searchGeneration) return;
-        setState(() => _isSearching = false);
+        setState(() {
+          _error = t.errors.noClientAvailable;
+          _isSearching = false;
+        });
         return;
       }
       final title = _titleController.text.trim();
@@ -214,6 +217,7 @@ class _SubtitleSearchSheetState extends State<SubtitleSearchSheet> with Controll
       final client = context.tryGetPlexClientForServer(ServerId(widget.serverId));
       if (client == null) {
         if (!mounted) return;
+        showErrorSnackBar(context, t.errors.noClientAvailable);
         setState(() => _downloadingKey = null);
         return;
       }

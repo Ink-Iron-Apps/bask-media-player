@@ -6,6 +6,7 @@ mixin _JellyfinPlaylistMethods on _JellyfinClientInternals {
   @override
   Future<LibraryPage<MediaPlaylist>> fetchPlaylistsPage({
     String playlistType = 'video',
+    String? libraryId,
     bool? smart,
     int? start,
     int? size,

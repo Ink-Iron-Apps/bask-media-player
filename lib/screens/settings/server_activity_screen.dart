@@ -124,16 +124,17 @@ class _ServerActivityScreenState extends State<ServerActivityScreen> with Mounte
   };
 
   Future<void> _stop(PlaybackSession session) async {
-    final reason = await _promptForText(
+    final reason = await showTextInputDialog(
+      context,
       title: t.serverActivity.stopTitle(user: session.userName ?? session.deviceName ?? ''),
-      body: t.serverActivity.stopBody,
+      message: t.serverActivity.stopBody,
       // Plex shows the reason itself on termination; Jellyfin only if the
       // client takes a message. Say so rather than offering a field whose text
       // nobody will ever see.
-      hint: session.backend == MediaBackend.plex || session.canMessage
+      labelText: session.backend == MediaBackend.plex || session.canMessage
           ? t.serverActivity.stopReasonHint
           : t.serverActivity.stopReasonUnsupportedHere,
-      confirmLabel: t.serverActivity.stopConfirm,
+      confirmText: t.serverActivity.stopConfirm,
       // A reason is optional; an empty box still stops the stream.
       allowEmpty: true,
     );
@@ -143,7 +144,7 @@ class _ServerActivityScreenState extends State<ServerActivityScreen> with Mounte
     if (client == null) return;
     setStateIfMounted(() => _busy = true);
     try {
-      await client.stopSession(session, reason: reason.isEmpty ? null : reason);
+      await client.stopSession(session, reason: reason.trim().isEmpty ? null : reason.trim());
       if (mounted) showSuccessSnackBar(context, t.serverActivity.stopped);
     } catch (e) {
       if (mounted) showErrorSnackBar(context, t.serverActivity.stopFailed(error: localizedErrorReason(e)));
@@ -154,13 +155,14 @@ class _ServerActivityScreenState extends State<ServerActivityScreen> with Mounte
   }
 
   Future<void> _message(PlaybackSession session) async {
-    final message = await _promptForText(
+    final typed = await showTextInputDialog(
+      context,
       title: t.serverActivity.messageTitle(user: session.userName ?? session.deviceName ?? ''),
-      hint: t.serverActivity.messageHint,
-      confirmLabel: t.serverActivity.messageSend,
-      allowEmpty: false,
+      labelText: t.serverActivity.messageHint,
+      confirmText: t.serverActivity.messageSend,
     );
-    if (message == null || message.isEmpty || !mounted) return;
+    final message = typed?.trim() ?? '';
+    if (message.isEmpty || !mounted) return;
 
     final client = _clientFor(session);
     if (client == null) return;
@@ -179,49 +181,6 @@ class _ServerActivityScreenState extends State<ServerActivityScreen> with Mounte
     final client = context.read<MultiServerProvider>().serverManager.getClient(session.serverId);
     if (client is MediaServerActivityClient) return client as MediaServerActivityClient;
     return null;
-  }
-
-  /// One-field prompt shared by stop and message.
-  Future<String?> _promptForText({
-    required String title,
-    String? body,
-    required String hint,
-    required String confirmLabel,
-    required bool allowEmpty,
-  }) {
-    final controller = TextEditingController();
-    return showScopedDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: .min,
-          crossAxisAlignment: .start,
-          children: [
-            if (body != null) ...[Text(body), const SizedBox(height: 12)],
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(hintText: hint),
-              onSubmitted: (value) {
-                if (allowEmpty || value.trim().isNotEmpty) Navigator.pop(context, value.trim());
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(t.common.cancel)),
-          TextButton(
-            onPressed: () {
-              final value = controller.text.trim();
-              if (!allowEmpty && value.isEmpty) return;
-              Navigator.pop(context, value);
-            },
-            child: Text(confirmLabel),
-          ),
-        ],
-      ),
-    );
   }
 
   @override

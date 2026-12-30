@@ -606,7 +606,11 @@ class _SearchScreenState extends State<SearchScreen>
               )
             else if (lastSearchFailed)
               SliverFillRemaining(
-                child: StateMessageWidget(message: t.explore.searchFailed, icon: Symbols.error_rounded, iconSize: 80),
+                child: ErrorStateWidget(
+                  message: t.explore.searchFailed,
+                  icon: Symbols.error_rounded,
+                  onRetry: handleSearchSubmit,
+                ),
               )
             else if (searchResults.isEmpty)
               SliverFillRemaining(

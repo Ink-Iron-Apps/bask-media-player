@@ -1202,7 +1202,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           ),
           Text(
             trackTitle,
-            style: TextStyle(fontSize: 11, color: t.textMuted.withValues(alpha: t.textMuted.a * opacity)),
+            style: TextStyle(fontSize: 12, color: t.textMuted.withValues(alpha: t.textMuted.a * opacity)),
             overflow: .ellipsis,
             maxLines: 1,
           ),
@@ -1428,7 +1428,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
       iconSize: 14,
       leading: backend == null ? null : BackendBadge(backend: backend, size: 14, color: t.textMuted),
       label: serverName,
-      labelStyle: TextStyle(fontSize: 11, fontWeight: .w600, letterSpacing: 0.4, color: t.textMuted),
+      labelStyle: TextStyle(fontSize: 12, fontWeight: .w600, letterSpacing: 0.4, color: t.textMuted),
       verticalPadding: 6,
       isExpanded: !_collapsedServerGroupKeys.contains(_serverGroupStateKey(section, serverId)),
       onToggle: () => _toggleServerCollapse(section, serverId),
@@ -1559,7 +1559,7 @@ class SideNavigationRailState extends State<SideNavigationRail> with MountedSetS
           if (showServerName)
             Text(
               library.serverName!,
-              style: TextStyle(fontSize: 9, color: t.textMuted.withValues(alpha: 0.4)),
+              style: TextStyle(fontSize: 12, color: t.textMuted),
               overflow: .ellipsis,
             ),
         ],

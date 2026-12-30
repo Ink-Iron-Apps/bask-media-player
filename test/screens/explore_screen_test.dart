@@ -517,6 +517,19 @@ void main() {
       expect(find.text('Trakt search: abcd'), findsOneWidget);
     });
 
+    testWidgets('a failed search can be tried again as it is', (tester) async {
+      final sources = await _pumpExplore(tester, tv: false);
+      final trakt = _fakeSource(sources, CatalogSourceId.trakt)..searchFails = true;
+      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      trakt.searchFails = false;
+      await tester.tap(find.text(t.common.retry));
+      await tester.pumpAndSettle();
+      expect(find.text('Trakt search: abc'), findsOneWidget);
+    });
+
     testWidgets('switching source re-runs the live query against the new source', (tester) async {
       final sources = await _pumpExplore(tester, tv: false);
 

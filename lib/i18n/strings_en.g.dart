@@ -248,6 +248,9 @@ class Translations$common$en {
 	/// en: 'Retry'
 	String get retry => 'Retry';
 
+	/// en: 'Undo'
+	String get undo => 'Undo';
+
 	/// en: 'Log out'
 	String get logout => 'Log out';
 
@@ -9849,6 +9852,7 @@ extension on Translations {
 			'common.submit' => 'Submit',
 			'common.confirm' => 'Confirm',
 			'common.retry' => 'Retry',
+			'common.undo' => 'Undo',
 			'common.logout' => 'Log out',
 			'common.unknown' => 'Unknown',
 			'common.refresh' => 'Refresh',
@@ -10302,9 +10306,9 @@ extension on Translations {
 			'settings.dvConversionMode' => 'Dolby Vision Conversion',
 			'settings.dvConversionModeDescription' => 'Choose how Dolby Vision Profile 7 files are handled.',
 			'settings.dvConversionAuto' => 'Auto',
-			'settings.dvConversionNative' => 'Native / Disabled',
 			_ => null,
 		} ?? switch (path) {
+			'settings.dvConversionNative' => 'Native / Disabled',
 			'settings.dvConversionDv81' => 'P7 → P8.1',
 			'settings.dvConversionHevcStrip' => 'P7 → HEVC',
 			'settings.dvConversionAutoDescription' => 'Use device capability detection and normal fallback behavior',
@@ -10816,9 +10820,9 @@ extension on Translations {
 			'videoControls.settingsButton' => 'Playback Settings',
 			'videoControls.tracksButton' => 'Audio & Subtitles',
 			'videoControls.chaptersButton' => 'Chapters',
-			'videoControls.versionQualityButton' => 'Version & Quality',
 			_ => null,
 		} ?? switch (path) {
+			'videoControls.versionQualityButton' => 'Version & Quality',
 			'videoControls.versionColumnHeader' => 'Version',
 			'videoControls.qualityColumnHeader' => 'Quality',
 			'videoControls.qualityOriginal' => 'Original',
@@ -11330,9 +11334,9 @@ extension on Translations {
 			'serverSelection.noValidServers' => 'No usable servers were found on this account',
 			'hubDetail.title' => 'Title',
 			'hubDetail.releaseYear' => 'Release Year',
-			'hubDetail.dateAdded' => 'Date Added',
 			_ => null,
 		} ?? switch (path) {
+			'hubDetail.dateAdded' => 'Date Added',
 			'hubDetail.rating' => 'Rating',
 			'hubDetail.noItemsFound' => 'No items found',
 			'logs.clearLogs' => 'Clear Logs',
@@ -11844,9 +11848,9 @@ extension on Translations {
 			'watchTogether.notices.hostChangedTo' => ({required Object name}) => '${name} is now the host',
 			'watchTogether.notices.youAreNowHost' => 'You are now the host',
 			'watchTogether.notices.joined' => ({required Object name}) => '${name} joined',
-			'watchTogether.notices.left' => ({required Object name}) => '${name} left',
 			_ => null,
 		} ?? switch (path) {
+			'watchTogether.notices.left' => ({required Object name}) => '${name} left',
 			'watchTogether.notices.controlRefused' => 'Only the host can control playback',
 			'watchTogether.notices.searchFailed' => 'Some servers couldn\'t be searched for the room\'s video',
 			'watchTogether.notices.playBlocked' => 'Press play to start',
@@ -12358,9 +12362,9 @@ extension on Translations {
 			'seerr.disconnectConfirm' => 'Disconnect Seerr?',
 			'seerr.disconnectConfirmBody' => 'Bask will forget this Seerr instance. Reconnect any time.',
 			'seerr.request' => 'Request',
-			'seerr.request4k' => 'Request in 4K',
 			_ => null,
 		} ?? switch (path) {
+			'seerr.request4k' => 'Request in 4K',
 			'seerr.seasons' => 'Seasons',
 			'seerr.allSeasons' => 'All seasons',
 			'seerr.advancedOptions' => 'Advanced',

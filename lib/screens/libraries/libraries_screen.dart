@@ -18,6 +18,7 @@ import '../../providers/hidden_libraries_provider.dart';
 import '../../providers/libraries_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../services/settings_service.dart';
+import '../../theme/mono_tokens.dart';
 import '../../widgets/settings_builder.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/platform_detector.dart';
@@ -795,10 +796,35 @@ class _LibrariesScreenState extends State<LibrariesScreen>
       return Text(t.libraries.title);
     }
 
-    // On desktop/TV with side nav, show tabs in app bar (library name is in side nav)
+    // On desktop/TV with side nav, show tabs in app bar. The side nav closes to
+    // icons, so the library is named here too where there is room.
     if (PlatformDetector.shouldUseSideNavigation(context)) {
+      final serverName = librariesSpanMultipleServers(visibleLibraries) ? selectedLibrary?.serverName : null;
       return TabChipStrip(
         children: [
+          if (selectedLibrary != null && MediaQuery.sizeOf(context).width >= 900) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Text.rich(
+                TextSpan(
+                  text: selectedLibrary.title,
+                  children: [
+                    if (serverName != null)
+                      TextSpan(
+                        text: '  $serverName',
+                        style: TextStyle(fontSize: 13, fontWeight: .w400, color: tokens(context).textMuted),
+                      ),
+                  ],
+                ),
+                key: const ValueKey('library_name'),
+                style: Theme.of(context).textTheme.titleLarge,
+                maxLines: 1,
+                softWrap: false,
+                overflow: .ellipsis,
+              ),
+            ),
+            const SizedBox(width: 20),
+          ],
           for (int i = 0; i < _visibleTabs.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
             buildTabChip(

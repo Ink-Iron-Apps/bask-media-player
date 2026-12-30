@@ -71,6 +71,18 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(null);
   });
 
+  testWidgets('every Home button fits a narrow window', (tester) async {
+    await _pumpDiscoverShell(tester, isTv: false, size: const Size(340, 700));
+    final buttons = find.descendant(of: find.byType(FocusableActionBar), matching: find.byType(IconButton));
+    expect(buttons, findsWidgets);
+    for (var i = 0; i < buttons.evaluate().length; i++) {
+      final rect = tester.getRect(buttons.at(i));
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(340));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('TV tab focus returns to discover browse rail instead of reload action', (tester) async {
     final settings = await SettingsService.getInstance();
     await settings.write(SettingsService.libraryDensity, LibraryDensity.max);
@@ -1161,11 +1173,16 @@ Future<_GatedDiscover> _pumpGatedDiscover(
 /// Mounts [DiscoverScreen] in the smallest graph both layout branches need, so
 /// one test can compare the TV and non-TV chrome without rebuilding it twice.
 /// Takes ownership of [watchTogether].
-Future<void> _pumpDiscoverShell(WidgetTester tester, {required bool isTv, WatchTogetherProvider? watchTogether}) async {
+Future<void> _pumpDiscoverShell(
+  WidgetTester tester, {
+  required bool isTv,
+  WatchTogetherProvider? watchTogether,
+  Size size = const Size(1280, 720),
+}) async {
   TvDetectionService.debugSetAppleTVOverride(isTv);
   await SettingsService.getInstance();
   tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(1280, 720);
+  tester.view.physicalSize = size;
   addTearDown(() {
     tester.view.resetDevicePixelRatio();
     tester.view.resetPhysicalSize();
