@@ -351,6 +351,21 @@ void main() {
       expect(item.ratings?.map((rating) => rating.value).toList(), [9.4, 8.3]);
     });
 
+    test('a source is listed once even when its two scores differ', () {
+      final item = _mediaItemFromJson({
+        'ratingKey': 'twice-1',
+        'type': 'movie',
+        'audienceRating': 8.3,
+        'audienceRatingImage': 'themoviedb://image.rating',
+        'Rating': [
+          {'image': 'themoviedb://image.rating', 'type': 'audience', 'value': 8.2},
+          {'image': 'imdb://image.rating', 'type': 'audience', 'value': 7.9},
+        ],
+      }, serverId: ServerId(_serverId));
+
+      expect(item.ratings?.map((rating) => (rating.source, rating.value)), [('tmdb', 8.3), ('imdb', 7.9)]);
+    });
+
     test('an unrated item reports no ratings rather than an empty list', () {
       final item = _mediaItemFromJson({'ratingKey': 'unrated-1', 'type': 'movie'}, serverId: ServerId(_serverId));
 

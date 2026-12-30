@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../utils/platform_detector.dart';
 import 'dpad_navigator.dart';
 import 'focus_navigation_intent.dart';
+import 'key_event_utils.dart';
+import 'scroll_edge.dart';
 import 'scrolled_past_focus.dart';
 
 /// Tracks whether the user is navigating via keyboard/d-pad or pointer (mouse/touch).
@@ -140,6 +142,7 @@ class _InputModeTrackerState extends State<InputModeTracker> {
   /// The first arrow key after scrolling with the pointer lands on something in
   /// view, and is spent doing so.
   KeyEventResult _startWhereThePointerLeftOff(KeyEvent event) {
+    if (_jumpsToEdge(event)) return KeyEventResult.handled;
     final first = identical(event, _firstNavigationKey);
     _firstNavigationKey = null;
     if (!first) return KeyEventResult.ignored;
@@ -147,6 +150,18 @@ class _InputModeTrackerState extends State<InputModeTracker> {
     if (target == null) return KeyEventResult.ignored;
     target.requestFocus();
     return KeyEventResult.handled;
+  }
+
+  /// Home and End go to the first and last item of a list. A text field and a
+  /// key held with a modifier keep their own meaning.
+  bool _jumpsToEdge(KeyEvent event) {
+    final end = event.logicalKey == LogicalKeyboardKey.end;
+    if (event is KeyUpEvent || !(end || event.logicalKey == LogicalKeyboardKey.home)) return false;
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed || keyboard.isShiftPressed || keyboard.isAltPressed || keyboard.isMetaPressed) {
+      return false;
+    }
+    return !isTextEditingFocused() && focusScrollEdge(end: end);
   }
 
   void _setMode(InputMode mode) {

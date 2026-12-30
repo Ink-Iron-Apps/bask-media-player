@@ -1260,7 +1260,7 @@ class _MediaCardHelpers {
   /// The caption's metrics without its color, so grid geometry can measure it
   /// without depending on the theme's color tokens.
   static TextStyle? _captionMetricsStyle(BuildContext context) =>
-      Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11, height: 1.1);
+      Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12, height: 1.1);
 
   static TextStyle? _captionStyle(BuildContext context) =>
       _captionMetricsStyle(context)?.copyWith(color: tokens(context).textMuted);
@@ -1552,7 +1552,7 @@ class _CatalogBadges extends StatelessWidget {
                   labels[index],
                   maxLines: 1,
                   overflow: .ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: .w700, height: 1),
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: .w700, height: 1),
                 ),
               ),
             ),

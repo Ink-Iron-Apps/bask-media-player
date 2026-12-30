@@ -66,6 +66,7 @@
     "submit": "Submit",
     "confirm": "Confirm",
     "retry": "Retry",
+    "undo": "Undo",
     "logout": "Log out",
     "unknown": "Unknown",
     "refresh": "Refresh",

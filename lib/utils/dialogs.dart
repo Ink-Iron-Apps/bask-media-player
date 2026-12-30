@@ -449,6 +449,7 @@ Future<String?> showTextInputDialog(
   BuildContext context, {
   required String title,
   required String labelText,
+  String? message,
   String? hintText,
   String? initialValue,
   String? confirmText,
@@ -464,6 +465,7 @@ Future<String?> showTextInputDialog(
     builder: (context) => _TextInputDialog(
       title: title,
       labelText: labelText,
+      message: message,
       hintText: hintText,
       initialValue: initialValue,
       confirmText: confirmText,
@@ -480,6 +482,7 @@ Future<String?> showTextInputDialog(
 class _TextInputDialog extends StatefulWidget {
   final String title;
   final String labelText;
+  final String? message;
   final String? hintText;
   final String? initialValue;
   final String? confirmText;
@@ -493,6 +496,7 @@ class _TextInputDialog extends StatefulWidget {
   const _TextInputDialog({
     required this.title,
     required this.labelText,
+    this.message,
     required this.hintText,
     this.initialValue,
     this.confirmText,
@@ -551,9 +555,17 @@ class _TextInputDialogState extends State<_TextInputDialog> with ControllerDispo
 
   @override
   Widget build(BuildContext context) {
+    final field = widget.multiline ? SizedBox(width: 400, child: textField) : textField;
     return AlertDialog(
       title: Text(widget.title),
-      content: widget.multiline ? SizedBox(width: 400, child: textField) : textField,
+      content: switch (widget.message) {
+        null => field,
+        final message => Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .start,
+          children: [Text(message), const SizedBox(height: 12), field],
+        ),
+      },
       actions: [
         DialogActionButton(
           focusNode: _cancelFocusNode,

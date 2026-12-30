@@ -271,6 +271,7 @@ jobs:
           # no device here runs it.
           flutter build apk --release --split-per-abi \
             --target-platform android-arm64,android-arm \
+            --dart-define=GIT_COMMIT="$(git rev-parse HEAD)" \
             --dart-define=UPDATE_RELEASES_REPO=https://api.github.com/repos/${{ github.repository }}
 
       - name: Remove signing material
@@ -450,6 +451,7 @@ jobs:
       - name: Build the portable Windows app
         run: |
           flutter build windows --release \
+            --dart-define=GIT_COMMIT="$(git rev-parse HEAD)" \
             --dart-define=UPDATE_RELEASES_REPO=https://api.github.com/repos/${{ github.repository }}
 
       - name: Verify the Windows bundle

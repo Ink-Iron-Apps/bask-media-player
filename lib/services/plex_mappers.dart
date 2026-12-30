@@ -971,8 +971,9 @@ Map<String, Object?>? _rawMetadata(PlexMetadataDto dto) {
 /// detail responses yield up to four. Plex offers no listing parameter that
 /// includes the array, which is why cards stay shorter than detail screens.
 ///
-/// Entries are deduped on `(source, value)` because the array repeats whichever
-/// source the scalar pair was drawn from. Insertion order keeps the server's
+/// Each source is listed once, because the array repeats whichever source the
+/// scalar pair was drawn from, sometimes with a newer value: two scores side by
+/// side under the same badge say nothing. Insertion order keeps the server's
 /// own headline first, so `ratings.first` matches the scalar `rating` the
 /// cards and sorts already use.
 List<MediaRatingSource>? plexRatingSources({
@@ -989,7 +990,7 @@ List<MediaRatingSource>? plexRatingSources({
     final value = normalizedPlexRating(rawValue);
     if (value == null) return;
     final source = _plexRatingSource(image: image, type: type, fallback: fallbackSource);
-    if (ratings.any((rating) => rating.source == source && rating.value == value)) return;
+    if (ratings.any((rating) => rating.source == source)) return;
     ratings.add(MediaRatingSource(source: source, value: value, votes: source == 'imdb' ? imdbVotes : null));
   }
 

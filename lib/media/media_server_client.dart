@@ -528,8 +528,12 @@ abstract class MediaServerClient {
 
   /// Page through server playlists. Used by the library Playlists tab so large
   /// servers can render incrementally.
+  ///
+  /// [libraryId] asks for only the playlists holding something from that
+  /// library. MediaBrowser servers cannot tell and list them all.
   Future<LibraryPage<MediaPlaylist>> fetchPlaylistsPage({
     String playlistType = 'video',
+    String? libraryId,
     bool? smart,
     int? start,
     int? size,

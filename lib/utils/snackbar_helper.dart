@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../i18n/strings.g.dart';
 import '../navigation/profile_navigation_scope.dart';
 import 'layout_constants.dart';
 import 'platform_detector.dart';
@@ -23,6 +24,7 @@ SnackBar _buildSnackBar(
   required Color? backgroundColor,
   required Duration duration,
   bool? dismissible,
+  VoidCallback? onUndo,
 }) {
   final isDesktop = PlatformDetector.isDesktopOS();
   final tapToDismiss = dismissible ?? isDesktop;
@@ -39,6 +41,8 @@ SnackBar _buildSnackBar(
 
   return SnackBar(
     content: body,
+    action: onUndo == null ? null : SnackBarAction(label: t.common.undo, textColor: Colors.white, onPressed: onUndo),
+    persist: false,
     backgroundColor: backgroundColor,
     duration: duration,
     behavior: isDesktop ? SnackBarBehavior.floating : null,
@@ -72,11 +76,14 @@ void showSnackBar(
   SnackBarType type = SnackBarType.info,
   Duration? duration,
   bool? dismissible,
+  VoidCallback? onUndo,
 }) {
   if (!context.mounted) return;
 
   final (backgroundColor, defaultDuration) = _snackBarStyle(type);
   final messenger = ScaffoldMessenger.of(context);
+  // An offer to undo is about the latest change, so it does not wait in line.
+  if (onUndo != null) messenger.removeCurrentSnackBar();
   messenger.showSnackBar(
     _buildSnackBar(
       context,
@@ -85,6 +92,7 @@ void showSnackBar(
       backgroundColor: backgroundColor,
       duration: duration ?? defaultDuration,
       dismissible: dismissible,
+      onUndo: onUndo,
     ),
   );
 }
@@ -125,6 +133,13 @@ void showMainSnackBar(String message, {Duration duration = AppDurations.snackBar
     );
 }
 
-void showSuccessSnackBar(BuildContext context, String message) {
-  showSnackBar(context, message, type: SnackBarType.success);
+/// [onUndo] adds a button that takes the change back.
+void showSuccessSnackBar(BuildContext context, String message, {VoidCallback? onUndo}) {
+  showSnackBar(
+    context,
+    message,
+    type: SnackBarType.success,
+    duration: onUndo == null ? null : AppDurations.snackBarLong,
+    onUndo: onUndo,
+  );
 }

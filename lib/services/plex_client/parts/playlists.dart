@@ -14,6 +14,7 @@ mixin _PlexPlaylistMethods on _PlexClientInternals {
 
   Future<({List<PlexPlaylistDto> items, int totalSize})> _getPlaylistsPage({
     String playlistType = 'video',
+    String? libraryId,
     bool? smart,
     int? start,
     int? size,
@@ -22,6 +23,7 @@ mixin _PlexPlaylistMethods on _PlexClientInternals {
     final pageSize = size ?? _defaultPlaylistContainerSize;
     final queryParams = <String, dynamic>{
       if (playlistType.isNotEmpty) 'playlistType': playlistType,
+      'sectionID': ?libraryId,
       ..._buildPaginationParams(start, pageSize),
     };
     if (smart != null) queryParams['smart'] = smart ? '1' : '0';
@@ -46,6 +48,7 @@ mixin _PlexPlaylistMethods on _PlexClientInternals {
   @override
   Future<LibraryPage<MediaPlaylist>> fetchPlaylistsPage({
     String playlistType = 'video',
+    String? libraryId,
     bool? smart,
     int? start,
     int? size,
@@ -53,6 +56,7 @@ mixin _PlexPlaylistMethods on _PlexClientInternals {
   }) async {
     final result = await _getPlaylistsPage(
       playlistType: playlistType,
+      libraryId: libraryId,
       smart: smart,
       start: start,
       size: size,

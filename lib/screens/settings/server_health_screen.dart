@@ -8,6 +8,9 @@ import '../../mixins/mounted_set_state_mixin.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../services/server_health.dart';
 import '../../theme/mono_tokens.dart';
+import '../../utils/app_logger.dart';
+import '../../utils/error_message_utils.dart';
+import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/settings_page.dart';
 import '../../widgets/settings_section.dart';
@@ -55,6 +58,10 @@ class _ServerHealthScreenState extends State<ServerHealthScreen> with MountedSet
       await manager.checkServerHealth();
       await manager.reconnectOfflineServers();
       await manager.reoptimizeDemotedServers(reason: 'server health screen');
+      if (mounted) showSuccessSnackBar(context, t.serverHealth.reRaceDone);
+    } catch (e, stackTrace) {
+      appLogger.w('Could not look for better connections', error: e, stackTrace: stackTrace);
+      if (mounted) showErrorSnackBar(context, localizedErrorReason(e));
     } finally {
       setStateIfMounted(() => _reRacing = false);
     }
