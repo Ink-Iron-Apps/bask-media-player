@@ -73,6 +73,41 @@ void main() {
     expect(nodes[0].hasPrimaryFocus, isTrue);
   });
 
+  testWidgets('End from a bar that scrolls away goes to the end of the list under it', (tester) async {
+    final tab = FocusNode(debugLabel: 'tab');
+    addTearDown(tab.dispose);
+    await tester.pumpWidget(
+      InputModeTracker(
+        child: MaterialApp(
+          home: Scaffold(
+            body: NestedScrollView(
+              headerSliverBuilder: (_, _) => [
+                SliverAppBar(
+                  title: TextButton(focusNode: tab, onPressed: () {}, child: const Text('tab')),
+                ),
+              ],
+              body: ListView.builder(
+                itemExtent: 100,
+                itemCount: 100,
+                itemBuilder: (_, i) => TextButton(focusNode: nodes[i], onPressed: () {}, child: Text('row $i')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    tab.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    expect(nodes[99].hasPrimaryFocus, isTrue);
+    expect(find.text('row 99').hitTestable(), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await tester.pumpAndSettle();
+    expect(nodes[0].hasPrimaryFocus, isTrue);
+  });
+
   testWidgets('Home and End stay with a text field being typed in', (tester) async {
     final controller = ScrollController();
     addTearDown(controller.dispose);
