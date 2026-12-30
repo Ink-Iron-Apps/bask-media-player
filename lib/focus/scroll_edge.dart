@@ -21,6 +21,9 @@ ScrollableState? _listOf(FocusNode node) {
   if (context == null || !context.mounted) return null;
   final list = Scrollable.maybeOf(context, axis: Axis.vertical);
   if (list == null || !list.position.hasContentDimensions) return null;
+  // Scrolling the outside of a nested view only moves the bar above the list.
+  final nested = list.context.findAncestorStateOfType<NestedScrollViewState>();
+  if (nested != null && nested.outerController.positions.contains(list.position)) return null;
   return list.position.maxScrollExtent > list.position.minScrollExtent ? list : null;
 }
 
@@ -29,7 +32,8 @@ ScrollableState? _largestListIn(FocusScopeNode scope) {
   var bestArea = 0.0;
   for (final node in scope.traversalDescendants) {
     final list = _listOf(node);
-    if (list == null || identical(list, best)) continue;
+    // A tab kept while another is shown is not laid out, and has no place.
+    if (list == null || identical(list, best) || !node.rect.isFinite) continue;
     final size = (list.context.findRenderObject() as RenderBox?)?.size ?? Size.zero;
     if (size.width * size.height > bestArea) (best, bestArea) = (list, size.width * size.height);
   }
