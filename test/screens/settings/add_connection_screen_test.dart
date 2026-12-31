@@ -11,6 +11,7 @@ import 'package:bask/screens/settings/add_direct_server_screen.dart';
 import 'package:bask/screens/settings/add_jellyfin_screen.dart';
 import 'package:bask/screens/settings/add_plex_account_screen.dart';
 import 'package:bask/theme/mono_theme.dart';
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/widgets/backend_badge.dart';
 
 /// The "Add connection" picker is the only route to a new server, so a backend
@@ -23,6 +24,21 @@ void main() {
 
   Profile profile(String id) =>
       Profile.local(id: id, displayName: id, sortOrder: 0, createdAt: DateTime.fromMillisecondsSinceEpoch(0));
+
+  setUp(() => BuildFeatures.debugBaskServerOverride = true);
+  tearDown(() => BuildFeatures.debugBaskServerOverride = null);
+
+  testWidgets('leaves Bask out while its server is paused', (tester) async {
+    BuildFeatures.debugBaskServerOverride = null;
+    await tester.pumpWidget(app(const AddConnectionScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in with a Bask account'), findsNothing);
+    expect(find.text('Connect to Bask Media Server'), findsNothing);
+    expect(find.text('Sign in with Plex'), findsOneWidget);
+    expect(find.text('Connect to Jellyfin'), findsOneWidget);
+    expect(find.text('Connect to Emby'), findsOneWidget);
+  });
 
   testWidgets('offers Plex, Bask, Jellyfin and Emby', (tester) async {
     await tester.pumpWidget(app(const AddConnectionScreen()));

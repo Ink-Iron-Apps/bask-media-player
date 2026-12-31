@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../utils/app_logger.dart';
+import '../utils/build_features.dart';
 import 'portable_mode.dart';
 import 'portable_updater.dart';
 
@@ -151,8 +152,9 @@ class AppUpdateService {
 
   /// Android sideloads and portable Windows copies update themselves. Static
   /// so the Settings screen can decide whether to show the section without
-  /// building a service first.
-  static bool get isSupportedPlatform => !kIsWeb && (Platform.isAndroid || PortableMode.isActive);
+  /// building a service first. A Google Play install is updated by the store.
+  static bool get isSupportedPlatform =>
+      !kIsWeb && !BuildFeatures.playStore && (Platform.isAndroid || PortableMode.isActive);
 
   bool get isSupported => isSupportedPlatform;
   bool get hasToken => _updateReadToken.isNotEmpty;

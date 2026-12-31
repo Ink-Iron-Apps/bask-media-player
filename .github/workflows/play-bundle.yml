@@ -1,0 +1,195 @@
+name: Play Store bundle
+
+# Builds the Android App Bundle that is uploaded to Google Play by hand.
+#
+# Separate from the release workflow because the two are different apps to
+# Google: this one leaves out the self-updater and all-files access, which Play
+# restricts. It builds a version that has already been released, so it never
+# decides a version of its own.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (defaults to the newest release)"
+        required: false
+        type: string
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-bundle
+  cancel-in-progress: false
+
+env:
+  # 3.47.1 because the Windows build needs the patched engine below, which is
+  # built from 3.47.1's engine revision and refuses to install into any other
+  # SDK. The Android build is indifferent; upstream ships both from 3.47.1.
+  FLUTTER_VERSION: "3.47.1"
+  # Pinned by android/app/build.gradle.kts; the runner image ships neither.
+  ANDROID_NDK_VERSION: "29.0.14206865"
+  ANDROID_CMAKE_VERSION: "4.1.2"
+
+jobs:
+  bundle:
+    runs-on: ${{ vars.SELF_HOSTED_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - name: Choose the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [ -n "$TAG" ] || TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a release tag: $TAG"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+
+      - name: Free runner disk space
+        # Only on GitHub's disposable machines. On a self-hosted runner this
+        # deletes the real NDK and prunes every Docker image on the box.
+        if: ${{ !vars.SELF_HOSTED_RUNNER }}
+        # The runner ships ~25 GB of toolchains this build never touches, and the
+        # pinned NDK, the restored Gradle cache and the build outputs together
+        # overflow what is left. That surfaced at the very end of the job as tar
+        # failing to write the cache archive ("Wrote only 2048 of 10240 bytes"),
+        # so every run started from a cold Gradle cache. The preinstalled NDKs go
+        # too — the pinned one is installed below.
+        run: |
+          df -h /
+          sudo rm -rf             /usr/share/dotnet             /usr/share/swift             /usr/local/lib/node_modules             /usr/local/share/powershell             /usr/local/.ghcup             /opt/ghc             /opt/hostedtoolcache/CodeQL             "$ANDROID_HOME/ndk"
+          docker image prune --all --force || true
+          df -h /
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          # Uploading to GitHub's cache service is a net loss on a self-hosted
+          # runner: the SDK already persists on local disk between runs.
+          cache: ${{ !vars.SELF_HOSTED_RUNNER }}
+
+      - name: Install pinned NDK and CMake
+        # sdkmanager is not on PATH on the runner image.
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ]; then
+            echo "::error::Neither ANDROID_HOME nor ANDROID_SDK_ROOT is set"
+            exit 1
+          fi
+
+          # A machine that develops this app already has them, and sdkmanager on
+          # Windows wants a console it does not get here.
+          if [ -d "$sdk/ndk/$ANDROID_NDK_VERSION" ] && [ -d "$sdk/cmake/$ANDROID_CMAKE_VERSION" ]; then
+            echo "NDK $ANDROID_NDK_VERSION and CMake $ANDROID_CMAKE_VERSION already installed"
+            exit 0
+          fi
+
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$sdkmanager" ] || sdkmanager=$(find "$sdk" -name 'sdkmanager*' -type f | head -n1)
+          echo "using $sdkmanager"
+          # A finite stream of license answers rather than `yes |`. sdkmanager
+          # stops reading stdin once it has what it needs, which kills `yes`
+          # with SIGPIPE; every `run:` block here is `-o pipefail`, so that
+          # failure sinks the step after the install has already succeeded
+          # ("yes: standard output: Broken pipe"). Fifty lines fit inside the
+          # pipe buffer, so printf never blocks and never sees a closed pipe.
+          printf 'y\n%.0s' $(seq 1 50) | "$sdkmanager" --install "ndk;${ANDROID_NDK_VERSION}" "cmake;${ANDROID_CMAKE_VERSION}" > /dev/null
+
+      - name: Cache Gradle
+        # Same reason as the Flutter cache above.
+        if: ${{ !vars.SELF_HOSTED_RUNNER }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Everything below re-checks a tree the auto-merge already verified before
+      # it let the merge happen: same commit content, same gates. That is worth
+      # paying for as a second opinion when the runners are free, and is pure
+      # duplication when there is one slow machine doing both. Setting
+      # RELEASE_REVERIFY to false trusts the pre-merge gates instead.
+      #
+      # A release dispatched by hand against an unverified main is the case this
+      # protects, so the default stays on.
+
+      - name: Configure signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Without it the APK is unsigned and cannot be installed."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/bask-release.jks
+          cat > android/key.properties << EOF
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=bask-release.jks
+          EOF
+
+      - name: Build the bundle
+        # The build number is far above the APKs' own, which are the release run
+        # number plus an ABI offset, so a store copy is always the newer one.
+        env:
+          PLAY_STORE: "1"
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          flutter build appbundle --release \
+            --target-platform android-arm64,android-arm \
+            --build-name="${TAG#v}" \
+            --build-number="$((100000 + GITHUB_RUN_NUMBER))" \
+            --dart-define=PLAY_STORE=true \
+            --dart-define=GIT_COMMIT="$(git rev-parse HEAD)"
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/app/bask-release.jks android/key.properties
+
+      - name: Verify the bundle
+        # A restricted permission is found by Google days later, at review.
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          bundle=build/app/outputs/bundle/release/app-release.aab
+          manifest=$(unzip -p "$bundle" base/manifest/AndroidManifest.xml | strings)
+          grep -q 'com.inknironapps.bask' <<< "$manifest" || { echo "::error::Could not read the manifest"; exit 1; }
+          for permission in REQUEST_INSTALL_PACKAGES UPDATE_PACKAGES_WITHOUT_USER_ACTION MANAGE_EXTERNAL_STORAGE; do
+            if grep -q "android.permission.$permission" <<< "$manifest"; then
+              echo "::error::$permission is still in the bundle"; exit 1
+            fi
+          done
+          abis=$(unzip -Z1 "$bundle" 'base/lib/*' | cut -d/ -f3 | sort -u | xargs)
+          [ "$abis" = "arm64-v8a armeabi-v7a" ] || { echo "::error::Unexpected ABIs: $abis"; exit 1; }
+          jarsigner -verify "$bundle" | grep -q 'jar verified' || { echo "::error::The bundle is not signed"; exit 1; }
+          mv "$bundle" "Bask-${TAG}-play.aab"
+          ls -lh Bask-*.aab
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: play-bundle
+          path: Bask-*.aab
+          if-no-files-found: error

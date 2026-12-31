@@ -330,6 +330,14 @@ android {
       }
     }
 
+    // A bundle carries every ABI it finds, and a dependency's x86 library alone would
+    // have Google Play offer the app to devices Flutter was not built for.
+    if (System.getenv("PLAY_STORE") != null) {
+      ndk {
+        abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+      }
+    }
+
     if (System.getenv("AMAZON") != null) {
       versionCode = (flutter.versionCode ?: 0) + 3000
       ndk {
@@ -427,6 +435,12 @@ android {
       // is extractMpvNatives' output (the AAR's 16 KB-capable libc++), wired
       // below via the JniLibFolders dependency.
       jniLibs.srcDir(mpvLibcxxJniDir)
+    }
+    // The Dart side of the same build is --dart-define=PLAY_STORE=true.
+    if (System.getenv("PLAY_STORE") != null) {
+      getByName("release") {
+        manifest.srcFile("src/play/AndroidManifest.xml")
+      }
     }
   }
 

@@ -21,6 +21,7 @@ import '../services/settings_service.dart';
 import '../services/storage_service.dart';
 import '../providers/account_preferences_controller.dart';
 import '../i18n/strings.g.dart';
+import '../utils/build_features.dart';
 import '../utils/app_logger.dart';
 import '../utils/dialogs.dart';
 import '../utils/platform_detector.dart';
@@ -442,16 +443,18 @@ class _AuthScreenState extends State<AuthScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        FocusableButton(
-          onPressed: connectToBaskAccount,
-          child: OutlinedButton.icon(
+        if (BuildFeatures.baskServer) ...[
+          FocusableButton(
             onPressed: connectToBaskAccount,
-            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-            icon: const AppIcon(Symbols.account_circle_rounded, fill: 1, size: 18),
-            label: Text(t.addServer.baskAccountCard),
+            child: OutlinedButton.icon(
+              onPressed: connectToBaskAccount,
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+              icon: const AppIcon(Symbols.account_circle_rounded, fill: 1, size: 18),
+              label: Text(t.addServer.baskAccountCard),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+        ],
         FocusableButton(
           onPressed: connectToJellyfin,
           child: OutlinedButton.icon(

@@ -553,6 +553,10 @@ class MultiServerManager {
           ),
   ];
 
+  /// Whether any connected server is a Bask Media Server, the only kind that
+  /// keeps settings and a list of devices for the app.
+  bool get hasBaskServer => _plexAccountByServer.values.any((account) => BaskServerSetup.isBaskConnection(account.id));
+
   Map<String, MediaServerClient> get onlineClients {
     final result = <String, MediaServerClient>{};
     for (final serverId in onlineServerIds) {

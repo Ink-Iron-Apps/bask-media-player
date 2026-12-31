@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../utils/build_features.dart';
 import '../utils/app_logger.dart';
 
 /// The device's shared storage, and the permission that makes it reachable.
@@ -47,8 +48,9 @@ class SharedStorageService {
 
   /// Only Android keeps downloads somewhere the app's lifecycle can delete.
   /// Every other platform this ships on either has a real filesystem or has no
-  /// shared volume at all, so there is nothing to adopt.
-  static bool get isSupported => debugSupportedOverride ?? (!kIsWeb && Platform.isAndroid);
+  /// shared volume at all, so there is nothing to adopt. Google Play does not
+  /// allow the permission it needs.
+  static bool get isSupported => debugSupportedOverride ?? (!kIsWeb && !BuildFeatures.playStore && Platform.isAndroid);
 
   Future<T?> _call<T>(String method) async {
     if (!isSupported) return null;
