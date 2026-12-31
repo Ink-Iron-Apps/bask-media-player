@@ -1651,7 +1651,7 @@
     "title": "About",
     "openSourceLicenses": "Open Source Licenses",
     "versionLabel": "Version ${version}",
-    "appDescription": "A media player for Bask Media Server, Plex, Jellyfin, and Emby",
+    "appDescription": "A media player for Plex, Jellyfin, and Emby",
     "viewLicensesDescription": "View licenses of third-party libraries"
   },
   "serverSelection": {

@@ -257,12 +257,12 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
                   // all, so it does not hide behind upstream's ENABLE_UPDATE_CHECK
                   // flag, which is set only by their own release pipeline.
                   if (UpdateService.isUpdateCheckAvailable || AppUpdateService.isSupportedPlatform) ...[
-                    _buildUpdateSection(),
+                    _buildUpdateSection(sheetContext),
                   ],
 
                   // Hidden on Android TV / tvOS (no document picker); desktop in
                   // force-TV mode keeps it — FilePickerService works there.
-                  if (!PlatformDetector.isTV() || PlatformDetector.isDesktopOS()) _buildBackupSection(),
+                  if (!PlatformDetector.isTV() || PlatformDetector.isDesktopOS()) _buildBackupSection(sheetContext),
 
                   const SizedBox(height: 24),
                   SettingsGroup(
@@ -793,7 +793,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     );
   }
 
-  Widget _buildBackupSection() {
+  Widget _buildBackupSection(BuildContext context) {
     return SettingsGroup(
       title: t.settings.backup,
       children: [
@@ -841,16 +841,17 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
           title: t.settings.autoExportSettings,
           subtitle: t.settings.autoExportSettingsDescription,
         ),
-        ValueListenableBuilder<bool>(
-          valueListenable: _settingsService.listenable(settings.SettingsService.syncSettings),
-          builder: (_, on, _) => FocusableSwitchListTile(
-            secondary: const AppIcon(Symbols.devices_rounded, fill: 1),
-            title: Text(t.settings.syncSettings),
-            subtitle: Text(t.settings.syncSettingsDescription),
-            value: on,
-            onChanged: _isChangingSync ? null : _handleSyncSettings,
+        if (_hasBaskServer(context))
+          ValueListenableBuilder<bool>(
+            valueListenable: _settingsService.listenable(settings.SettingsService.syncSettings),
+            builder: (_, on, _) => FocusableSwitchListTile(
+              secondary: const AppIcon(Symbols.devices_rounded, fill: 1),
+              title: Text(t.settings.syncSettings),
+              subtitle: Text(t.settings.syncSettingsDescription),
+              value: on,
+              onChanged: _isChangingSync ? null : _handleSyncSettings,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -913,7 +914,7 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
 
   /// Android sideloads and portable Windows copies update themselves from the
   /// releases; every other platform keeps the check-and-open-a-link behaviour.
-  Widget _buildInAppUpdateSection() {
+  Widget _buildInAppUpdateSection(BuildContext context) {
     final update = _appUpdate;
     final downloading = _appUpdateProgress != null;
     final subtitle = switch (null) {
@@ -942,16 +943,22 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
               ? null
               : () => update != null ? _installAppUpdate(update) : _checkAppUpdate(),
         ),
-        SettingNavigationTile(
-          icon: Symbols.devices_rounded,
-          title: t.deviceUpdates.title,
-          subtitle: t.deviceUpdates.tileDescription,
-          destinationBuilder: (_) => const DeviceUpdatesScreen(),
-        ),
+        if (_hasBaskServer(context))
+          SettingNavigationTile(
+            icon: Symbols.devices_rounded,
+            title: t.deviceUpdates.title,
+            subtitle: t.deviceUpdates.tileDescription,
+            destinationBuilder: (_) => const DeviceUpdatesScreen(),
+          ),
         _buildAutoCheckUpdatesOnStartupTile(),
       ],
     );
   }
+
+  /// Sharing settings and updating other devices both go through a Bask Media
+  /// Server, so neither is shown without one.
+  bool _hasBaskServer(BuildContext context) =>
+      context.select<MultiServerProvider?, bool>((p) => p?.serverManager.hasBaskServer ?? false);
 
   Future<void> _checkAppUpdate() async {
     setStateIfMounted(() {
@@ -1015,8 +1022,8 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
     }
   }
 
-  Widget _buildUpdateSection() {
-    if (_appUpdateService.isSupported) return _buildInAppUpdateSection();
+  Widget _buildUpdateSection(BuildContext context) {
+    if (_appUpdateService.isSupported) return _buildInAppUpdateSection(context);
     if (UpdateService.useNativeUpdater) {
       return SettingsGroup(
         title: t.settings.updates,

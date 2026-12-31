@@ -4385,8 +4385,8 @@ class Translations$about$en {
 	/// en: 'Version ${version}'
 	String versionLabel({required Object version}) => 'Version ${version}';
 
-	/// en: 'A media player for Bask Media Server, Plex, Jellyfin, and Emby'
-	String get appDescription => 'A media player for Bask Media Server, Plex, Jellyfin, and Emby';
+	/// en: 'A media player for Plex, Jellyfin, and Emby'
+	String get appDescription => 'A media player for Plex, Jellyfin, and Emby';
 
 	/// en: 'View licenses of third-party libraries'
 	String get viewLicensesDescription => 'View licenses of third-party libraries';
@@ -11327,7 +11327,7 @@ extension on Translations {
 			'about.title' => 'About',
 			'about.openSourceLicenses' => 'Open Source Licenses',
 			'about.versionLabel' => ({required Object version}) => 'Version ${version}',
-			'about.appDescription' => 'A media player for Bask Media Server, Plex, Jellyfin, and Emby',
+			'about.appDescription' => 'A media player for Plex, Jellyfin, and Emby',
 			'about.viewLicensesDescription' => 'View licenses of third-party libraries',
 			'serverSelection.noServersFoundForAccount' => ({required Object username, required Object email}) => 'No servers found for ${username} (${email})',
 			'serverSelection.failedToLoadServers' => ({required Object error}) => 'Failed to load servers: ${error}',

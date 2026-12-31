@@ -7,6 +7,7 @@ import '../../i18n/strings.g.dart';
 import '../../media/media_backend.dart';
 import '../../media/media_browser_dialect.dart';
 import '../../theme/mono_tokens.dart';
+import '../../utils/build_features.dart';
 import '../../profiles/profile.dart';
 import '../../widgets/backend_badge.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -43,27 +44,29 @@ class AddConnectionScreen extends StatelessWidget {
         subtitle: scoped ? t.addServer.signInWithPlexCardSubtitleScoped : t.addServer.signInWithPlexCardSubtitle,
         builder: (_) => AddPlexAccountScreen(targetProfile: targetProfile),
       ),
-      _BackendOption(
-        backend: null,
-        leading: const AppIcon(Symbols.account_circle_rounded, fill: 1, size: 28),
-        title: t.addServer.baskAccountCard,
-        subtitle: scoped
-            ? t.addServer.baskAccountCardSubtitleScoped(name: targetProfile!.displayName)
-            : t.addServer.baskAccountCardSubtitle,
-        builder: (_) => AddBaskAccountScreen(targetProfile: targetProfile),
-      ),
-      _BackendOption(
-        // Bask's own server is not a Plex account, so it carries no Plex
-        // badge; it speaks that dialect, which is an implementation detail
-        // and not something to label a card with.
-        backend: null,
-        leading: const AppIcon(Symbols.dns_rounded, fill: 1, size: 28),
-        title: t.addServer.connectToDirectServerCard,
-        subtitle: scoped
-            ? t.addServer.connectToDirectServerCardSubtitleScoped(name: targetProfile!.displayName)
-            : t.addServer.connectToDirectServerCardSubtitle,
-        builder: (_) => AddDirectServerScreen(targetProfile: targetProfile),
-      ),
+      if (BuildFeatures.baskServer) ...[
+        _BackendOption(
+          backend: null,
+          leading: const AppIcon(Symbols.account_circle_rounded, fill: 1, size: 28),
+          title: t.addServer.baskAccountCard,
+          subtitle: scoped
+              ? t.addServer.baskAccountCardSubtitleScoped(name: targetProfile!.displayName)
+              : t.addServer.baskAccountCardSubtitle,
+          builder: (_) => AddBaskAccountScreen(targetProfile: targetProfile),
+        ),
+        _BackendOption(
+          // Bask's own server is not a Plex account, so it carries no Plex
+          // badge; it speaks that dialect, which is an implementation detail
+          // and not something to label a card with.
+          backend: null,
+          leading: const AppIcon(Symbols.dns_rounded, fill: 1, size: 28),
+          title: t.addServer.connectToDirectServerCard,
+          subtitle: scoped
+              ? t.addServer.connectToDirectServerCardSubtitleScoped(name: targetProfile!.displayName)
+              : t.addServer.connectToDirectServerCardSubtitle,
+          builder: (_) => AddDirectServerScreen(targetProfile: targetProfile),
+        ),
+      ],
       _BackendOption(
         backend: MediaBackend.jellyfin,
         title: t.addServer.connectToMediaBrowserCard(product: jellyfinDialect.productName),
