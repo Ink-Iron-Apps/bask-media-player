@@ -6,10 +6,10 @@ abstract final class BuildFeatures {
   /// allow the permissions behind self-updating and shared storage.
   static const bool playStore = bool.fromEnvironment('PLAY_STORE');
 
-  /// Whether Bask Media Server and the Bask account can be added.
+  /// Whether Bask Media Server and the Bask account can be used.
   ///
-  /// Off while that server is paused. A device already connected to one stays
-  /// connected: this only decides what is offered.
+  /// Off while that server is paused. Nothing offers to add one, and a sign-in
+  /// a device already has is ignored but kept.
   static bool get baskServer => debugBaskServerOverride ?? const bool.fromEnvironment('BASK_SERVER');
 
   @visibleForTesting

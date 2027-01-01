@@ -9,6 +9,7 @@ import 'package:bask/media/media_backend.dart';
 import 'package:bask/media/media_browser_dialect.dart';
 import 'package:bask/services/credential_vault.dart';
 import 'package:bask/services/plex_auth_service.dart';
+import 'package:bask/utils/build_features.dart';
 
 import '../test_helpers/prefs.dart';
 
@@ -207,6 +208,26 @@ void main() {
       await registry.upsert(_jellyfin(id: 'a', createdAtMs: 5_000_000));
 
       expect((await registry.list()).single.createdAt, DateTime.fromMillisecondsSinceEpoch(5_000_000));
+    });
+  });
+
+  group('while Bask Media Server is paused', () {
+    tearDown(() => BuildFeatures.debugBaskServerOverride = null);
+
+    test('its sign-ins are ignored but kept', () async {
+      for (final id in ['plex-1', 'direct.machine', 'bask.account.machine']) {
+        await registry.upsert(_plex(id: id));
+      }
+
+      expect((await registry.list()).map((c) => c.id), ['plex-1']);
+      expect((await registry.listPlexAccounts()).map((c) => c.id), ['plex-1']);
+      expect((await registry.watchConnections().first).map((c) => c.id), ['plex-1']);
+
+      BuildFeatures.debugBaskServerOverride = true;
+      expect(
+        (await registry.list()).map((c) => c.id),
+        containsAll(['plex-1', 'direct.machine', 'bask.account.machine']),
+      );
     });
   });
 }

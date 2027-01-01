@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/media/ids.dart';
 import 'dart:convert';
 
@@ -61,6 +62,7 @@ void main() {
   late List<PlexHomeUser> fetchedHomeUsers;
 
   setUp(() async {
+    BuildFeatures.debugBaskServerOverride = true;
     resetSharedPreferencesForTest();
     db = AppDatabase.forTesting(NativeDatabase.memory());
     connections = ConnectionRegistry(db);
@@ -96,6 +98,7 @@ void main() {
   });
 
   tearDown(() async {
+    BuildFeatures.debugBaskServerOverride = null;
     binder.dispose();
     multiServerProvider.dispose();
     // Cancels retries a failed bind scheduled on the manager.
