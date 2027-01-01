@@ -16,7 +16,11 @@ class JellyfinMetadataEditAdapter extends MetadataEditAdapter {
 
   @override
   bool supportsKind(MediaKind kind) =>
-      kind == MediaKind.movie || kind == MediaKind.show || kind == MediaKind.season || kind == MediaKind.episode;
+      kind == MediaKind.movie ||
+      kind == MediaKind.show ||
+      kind == MediaKind.season ||
+      kind == MediaKind.episode ||
+      kind == MediaKind.collection;
 
   @override
   Future<MetadataEditDraft> load(MediaItem item) async {
@@ -230,8 +234,13 @@ class JellyfinMetadataEditAdapter extends MetadataEditAdapter {
     };
   }
 
-  List<MetadataEditField> _artworkFields(MediaKind kind) =>
-      metadataArtworkFields(kind, posterKey: 'Primary', backdropKey: 'Backdrop', logoKey: 'Logo');
+  List<MetadataEditField> _artworkFields(MediaKind kind) => metadataArtworkFields(
+    kind,
+    posterKey: 'Primary',
+    backdropKey: 'Backdrop',
+    logoKey: 'Logo',
+    logoKinds: const {MediaKind.movie, MediaKind.show, MediaKind.collection},
+  );
 
   void _setChangedString(Map<String, dynamic> dto, MetadataEditDraft draft, String fieldId, String dtoKey) {
     if (!draft.fieldChanged(fieldId)) return;

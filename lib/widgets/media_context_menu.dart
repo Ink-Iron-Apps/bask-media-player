@@ -697,6 +697,8 @@ class MediaContextMenuState extends State<MediaContextMenu> {
           hasAnyDownload: false,
           downloadValue: menu.isPlaylist ? 'download_playlist' : 'download_collection',
         ),
+      if (menu.canEditMetadata)
+        _MenuAction(value: 'edit_metadata', icon: Symbols.edit_rounded, label: t.metadataEdit.editMetadata),
       _MenuAction(value: 'delete', icon: Symbols.delete_rounded, label: t.common.delete, destructive: true),
     ];
   }
@@ -960,6 +962,12 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         break;
       case 'remove_sync':
         await _handleRemoveSyncRule(context);
+        break;
+      case 'edit_metadata':
+        if (menu.mediaItem case final collection?) {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => MetadataEditScreen(metadata: collection)));
+          LibraryRefreshNotifier().notifyCollectionsChanged();
+        }
         break;
       case 'delete':
         await _handleDelete(context, menu.isCollection, menu.isPlaylist);

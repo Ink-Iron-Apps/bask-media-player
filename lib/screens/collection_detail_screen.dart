@@ -8,10 +8,13 @@ import '../focus/focusable_action_bar.dart';
 import '../media/ids.dart';
 import '../media/library_query.dart';
 import '../media/media_item.dart';
+import '../metadata_edit/metadata_edit_adapters.dart';
 import '../mixins/deletion_aware.dart';
 import '../mixins/paginated_item_loader.dart';
 import '../mixins/standard_paginated_view.dart';
+import '../profiles/active_profile_provider.dart';
 import '../providers/download_provider.dart';
+import '../providers/multi_server_provider.dart';
 import '../theme/mono_tokens.dart';
 import '../utils/app_logger.dart';
 import '../utils/content_utils.dart';
@@ -22,6 +25,7 @@ import '../utils/error_message_utils.dart';
 import '../utils/download_utils.dart';
 import '../utils/desktop_window_padding.dart';
 import '../utils/layout_constants.dart';
+import '../utils/library_refresh_notifier.dart';
 import '../utils/media_image_helper.dart';
 import '../utils/media_server_http_client.dart';
 import '../utils/platform_detector.dart';
@@ -29,11 +33,13 @@ import '../utils/snackbar_helper.dart';
 import '../widgets/app_bar_back_button.dart';
 import '../widgets/collapsible_text.dart';
 import '../widgets/cycling_media_backdrop.dart';
+import '../widgets/media_context_menu.dart' show isAdminActionAllowedForMediaItem;
 import '../widgets/optimized_media_image.dart';
 import '../widgets/rasterized_gradient.dart';
 import '../i18n/strings.g.dart';
 import 'base_media_list_detail_screen.dart';
 import 'focusable_detail_screen_mixin.dart';
+import 'metadata_edit_screen.dart';
 import '../mixins/grid_focus_node_mixin.dart';
 import '../services/playlist_items_loader.dart';
 
@@ -72,13 +78,17 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   static const double _titleFadeStart = 120;
   static const double _titleFadeDistance = 80;
 
+  /// The collection as last loaded: editing it here replaces what the route
+  /// was opened with.
+  late MediaItem _collection = widget.collection;
+
   final FocusNode _summaryFocusNode = FocusNode(debugLabel: 'collection_summary');
 
   @override
-  MediaItem get mediaItem => widget.collection;
+  MediaItem get mediaItem => _collection;
 
   @override
-  String get title => widget.collection.title!;
+  String get title => _collection.title!;
 
   @override
   String get emptyMessage => t.collections.empty;
@@ -114,16 +124,16 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   @override
   Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) async {
     if (widget.isOffline) {
-      final items = context.read<DownloadProvider>().downloadedCollectionItems(widget.collection.globalKey);
+      final items = context.read<DownloadProvider>().downloadedCollectionItems(_collection.globalKey);
       return LibraryPage(items: items.skip(start).take(size).toList(), totalCount: items.length, offset: start);
     }
     return mediaClient.fetchCollectionPage(
-      widget.collection.id,
+      _collection.id,
       start: start,
       size: size,
       abort: abort,
-      libraryId: widget.collection.libraryId,
-      libraryTitle: widget.collection.libraryTitle,
+      libraryId: _collection.libraryId,
+      libraryTitle: _collection.libraryTitle,
     );
   }
 
@@ -134,7 +144,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       errorMessageFor: (error, stackTrace) =>
           localizedLoadErrorMessage(error, stackTrace, context: t.collections.collection),
       onLoaded: (loadedCount, totalCount) {
-        appLogger.d('Loaded $loadedCount of $totalCount items for collection: ${widget.collection.title}');
+        appLogger.d('Loaded $loadedCount of $totalCount items for collection: ${_collection.title}');
         autoFocusFirstItemAfterLoad();
       },
     );
@@ -168,11 +178,13 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       ...buildSyncRuleActions(
         context,
         ruleKey: ruleKey,
-        displayTitle: widget.collection.displayTitle,
+        displayTitle: _collection.displayTitle,
         hasRule: hasRule,
         showDownload: true,
         onDownload: _downloadCollection,
       ),
+      if (_canEdit(context))
+        FocusableAction(icon: Symbols.edit_rounded, tooltip: t.metadataEdit.editMetadata, onPressed: _editCollection),
       FocusableAction(
         icon: Symbols.delete_rounded,
         tooltip: t.common.delete,
@@ -185,7 +197,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   /// The offline header actions: mark the downloaded titles watched or
   /// unwatched, and delete them.
   List<FocusableAction> _downloadsFolderActions() {
-    final folderKey = widget.collection.globalKey;
+    final folderKey = _collection.globalKey;
     final allWatched = context.select<DownloadProvider, bool>(
       (provider) => provider.downloadedCollectionItems(folderKey).every((item) => item.isWatched),
     );
@@ -194,7 +206,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
         FocusableAction(
           icon: allWatched ? Symbols.remove_circle_outline_rounded : Symbols.check_circle_outline_rounded,
           tooltip: allWatched ? t.mediaMenu.markAsUnwatched : t.mediaMenu.markAsWatched,
-          onPressed: () => setDownloadsFolderWatched(context, widget.collection, watched: !allWatched),
+          onPressed: () => setDownloadsFolderWatched(context, _collection, watched: !allWatched),
         ),
       FocusableAction(
         icon: Symbols.delete_rounded,
@@ -206,13 +218,13 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   }
 
   Future<void> _deleteDownloads() async {
-    final deleted = await deleteDownloadsFolder(context, widget.collection);
+    final deleted = await deleteDownloadsFolder(context, _collection);
     if (deleted && mounted) Navigator.pop(context);
   }
 
   /// The downloaded copy of [artworkPath] in offline mode, else null.
   String? _offlineArtworkPath(String? artworkPath) {
-    final serverId = serverIdOrNull(widget.collection.serverId);
+    final serverId = serverIdOrNull(_collection.serverId);
     if (!widget.isOffline || serverId == null) return null;
     return context.read<DownloadProvider>().getArtworkLocalPath(serverId, artworkPath);
   }
@@ -229,20 +241,54 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       downloadProvider: context.read<DownloadProvider>(),
       fetchItems: () => fetchAllCollectionItemsPaged(
         mediaClient,
-        widget.collection.id,
-        libraryId: widget.collection.libraryId,
-        libraryTitle: widget.collection.libraryTitle,
+        _collection.id,
+        libraryId: _collection.libraryId,
+        libraryTitle: _collection.libraryTitle,
       ),
-      rootMetadata: widget.collection,
+      rootMetadata: _collection,
       targetType: ContentTypes.collection,
     );
+  }
+
+  /// The same gate as "Edit Metadata" in the collection's menu.
+  bool _canEdit(BuildContext context) {
+    final serverId = serverIdOrNull(_collection.serverId);
+    if (serverId == null) return false;
+    final servers = context.read<MultiServerProvider>();
+    return isAdminActionAllowedForMediaItem(
+          isOwnerOrAdmin: servers.serverManager.isOwnerOrAdmin(serverId),
+          itemBackend: _collection.backend,
+          activeProfile: Provider.of<ActiveProfileProvider?>(context, listen: false)?.active,
+        ) &&
+        supportsMetadataEdit(servers.getClientForServer(serverId), _collection.kind);
+  }
+
+  Future<void> _editCollection() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => MetadataEditScreen(metadata: _collection)));
+    LibraryRefreshNotifier().notifyCollectionsChanged();
+    if (!mounted) return;
+    try {
+      // Artwork is saved as it is picked, so look again even if nothing else was.
+      final updated = await mediaClient.fetchItem(_collection.id);
+      if (updated == null || !mounted) return;
+      setState(
+        () => _collection = updated.copyWith(
+          libraryId: updated.libraryId ?? _collection.libraryId,
+          libraryTitle: updated.libraryTitle ?? _collection.libraryTitle,
+          serverId: updated.serverId ?? _collection.serverId,
+          serverName: updated.serverName ?? _collection.serverName,
+        ),
+      );
+    } catch (e, st) {
+      appLogger.w('Failed to reload the edited collection', error: e, stackTrace: st);
+    }
   }
 
   Future<void> _deleteCollection() async {
     final confirmed = await showDeleteConfirmation(
       context,
       title: t.collections.deleteCollection,
-      message: t.collections.deleteConfirm(title: widget.collection.displayTitle),
+      message: t.collections.deleteConfirm(title: _collection.displayTitle),
     );
 
     if (!confirmed) return;
@@ -251,7 +297,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     try {
       // Backend-neutral [deleteCollection] reads `libraryId` from the
       // [MediaItem] for Plex's section-id; Jellyfin ignores it.
-      final success = await mediaClient.deleteCollection(widget.collection);
+      final success = await mediaClient.deleteCollection(_collection);
 
       if (!mounted) return;
 
@@ -273,7 +319,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   /// item is loaded, so a partially fetched collection never reports a range
   /// narrower than the truth.
   String _metaLine() {
-    final count = totalSize > 0 ? totalSize : (widget.collection.childCount ?? 0);
+    final count = totalSize > 0 ? totalSize : (_collection.childCount ?? 0);
     final parts = <String>[count == 1 ? t.playlists.oneItem : t.playlists.itemCount(count: count)];
     if (totalSize > 0 && loadedItems.length == totalSize) {
       final years = loadedItems.values.map((i) => i.year).nonNulls.toList();
@@ -283,7 +329,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
         parts.add(lo == hi ? '$lo' : '$lo–$hi');
       }
     }
-    final rating = widget.collection.contentRating;
+    final rating = _collection.contentRating;
     if (rating != null && rating.isNotEmpty) parts.add(rating);
     return parts.join('  ·  ');
   }
@@ -294,8 +340,8 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       borderRadius: BorderRadius.circular(16),
       child: OptimizedMediaImage(
         client: widget.isOffline ? null : mediaClient,
-        imagePath: widget.collection.thumbPath,
-        localFilePath: _offlineArtworkPath(widget.collection.thumbPath),
+        imagePath: _collection.thumbPath,
+        localFilePath: _offlineArtworkPath(_collection.thumbPath),
         imageType: square ? ImageType.square : ImageType.poster,
         width: square ? height : height * 2 / 3,
         height: height,
@@ -307,14 +353,14 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   Widget _buildInfo(BuildContext context, {required bool centered, required bool isTv}) {
     final theme = Theme.of(context);
     final tk = tokens(context);
-    final summary = widget.collection.summary;
+    final summary = _collection.summary;
     final align = centered ? TextAlign.center : TextAlign.start;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
         Text(
-          widget.collection.displayTitle,
+          _collection.displayTitle,
           style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, fontSize: isTv ? 34 : null),
           textAlign: align,
         ),
@@ -398,14 +444,14 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     final theme = Theme.of(context);
     final bg = theme.scaffoldBackgroundColor;
     final containerAspect = size.width / height;
-    final artPaths = widget.collection.heroArtCandidates(containerAspectRatio: containerAspect);
+    final artPaths = _collection.heroArtCandidates(containerAspectRatio: containerAspect);
     final usePoster = artPaths.isEmpty;
-    final paths = usePoster ? [?widget.collection.thumbPath] : artPaths;
+    final paths = usePoster ? [?_collection.thumbPath] : artPaths;
     if (paths.isEmpty) return const SizedBox.shrink();
 
     Widget art = CyclingMediaBackdrop(
-      mediaKey: widget.collection.globalKey,
-      imagePaths: usePoster ? paths : widget.collection.heroRotationPaths(containerAspectRatio: containerAspect),
+      mediaKey: _collection.globalKey,
+      imagePaths: usePoster ? paths : _collection.heroRotationPaths(containerAspectRatio: containerAspect),
       fallbackImagePaths: paths,
       client: widget.isOffline ? null : mediaClient,
       localArtworkPathResolver: widget.isOffline ? _offlineArtworkPath : null,
@@ -489,7 +535,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
             padding: EdgeInsets.only(top: statusBar),
             child: Center(
               child: Text(
-                widget.collection.displayTitle,
+                _collection.displayTitle,
                 style: theme.textTheme.titleLarge,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -532,7 +578,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
               itemAt: (index) => loadedItems[index],
               onRefresh: updateItem,
               onSkeletonVisible: (index) => ensureIndexLoaded(index, pageSize: _pageSize),
-              collectionId: widget.isOffline ? null : widget.collection.id,
+              collectionId: widget.isOffline ? null : _collection.id,
               onListRefresh: loadItems,
               isOffline: widget.isOffline,
               shape: _isMusic ? CardShape.square : null,
