@@ -157,6 +157,18 @@ mixin _PlexMetadataEditMethods on _PlexClientInternals {
     return result;
   }
 
+  /// Has the server download [url] and keep its own copy. [setArtworkFromUrl]
+  /// only stores the address, so a picture from another site would go missing
+  /// whenever that site did.
+  Future<bool> importArtworkFromUrl(String ratingKey, String element, String url) async {
+    final result = await _wrapBoolApiCall(
+      () => _http.post('/library/metadata/$ratingKey/$element', queryParameters: {'url': url}),
+      'Failed to import artwork from URL',
+    );
+    if (result) await _deleteMetadataEditCache(ratingKey);
+    return result;
+  }
+
   Future<bool> uploadArtwork(String ratingKey, String element, List<int> bytes) async {
     final target = _artworkTarget(element);
     final result = await _wrapBoolApiCall(

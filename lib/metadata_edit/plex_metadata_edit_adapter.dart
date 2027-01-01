@@ -23,7 +23,8 @@ class PlexMetadataEditAdapter extends MetadataEditAdapter {
       kind == MediaKind.show ||
       kind == MediaKind.season ||
       kind == MediaKind.episode ||
-      kind == MediaKind.collection;
+      kind == MediaKind.collection ||
+      kind == MediaKind.playlist;
 
   @override
   Future<MetadataEditDraft> load(MediaItem item) async {
@@ -75,6 +76,17 @@ class PlexMetadataEditAdapter extends MetadataEditAdapter {
 
   @override
   Future<bool> save(MetadataEditDraft draft) async {
+    // A playlist belongs to no library, so it has an address of its own.
+    if (draft.sourceItem.kind == MediaKind.playlist) {
+      final saved = await client.updatePlaylist(
+        draft.sourceItem.id,
+        title: _changedString(draft, 'title'),
+        summary: _changedString(draft, 'summary'),
+      );
+      if (saved) draft.acceptChanges();
+      return saved;
+    }
+
     final sectionId = int.tryParse(draft.currentItem.libraryId ?? draft.sourceItem.libraryId ?? '');
     if (sectionId == null) return false;
 
@@ -166,10 +178,21 @@ class PlexMetadataEditAdapter extends MetadataEditAdapter {
   }
 
   @override
+  Future<bool> applyArtworkOption(
+    MetadataEditDraft draft,
+    MetadataEditField field,
+    MetadataArtworkOption option,
+  ) async {
+    final element = field.artwork?.key;
+    if (element == null || option.sourceUrl.isEmpty) return false;
+    return client.setArtworkFromUrl(draft.sourceItem.id, element, option.sourceUrl);
+  }
+
+  @override
   Future<bool> applyArtworkFromUrl(MetadataEditDraft draft, MetadataEditField field, String url) async {
     final element = field.artwork?.key;
     if (element == null || url.trim().isEmpty) return false;
-    return client.setArtworkFromUrl(draft.sourceItem.id, element, url.trim());
+    return client.importArtworkFromUrl(draft.sourceItem.id, element, url.trim());
   }
 
   @override

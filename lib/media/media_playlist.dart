@@ -1,6 +1,8 @@
 import '../utils/global_key_utils.dart';
 import 'ids.dart';
 import 'media_backend.dart';
+import 'media_item.dart';
+import 'media_kind.dart';
 
 /// Backend-neutral playlist record. Holds metadata only — items are fetched
 /// separately via the client.
@@ -63,4 +65,38 @@ class MediaPlaylist {
   String get displayTitle => title;
 
   String get globalKey => serverId != null ? buildGlobalKey(ServerId(serverId!), id) : id;
+
+  /// This playlist as the metadata editor takes it.
+  MediaItem toEditableItem() => MediaItem(
+    id: id,
+    backend: backend,
+    kind: MediaKind.playlist,
+    title: title,
+    summary: summary,
+    thumbPath: thumbPath,
+    serverId: serverId,
+    serverName: serverName,
+  );
+
+  /// This playlist with what editing can change taken from [edited]. The rest
+  /// stays, as a single playlist is fetched without its server.
+  MediaPlaylist withEditsFrom(MediaPlaylist edited) => MediaPlaylist(
+    id: id,
+    backend: backend,
+    title: edited.title,
+    summary: edited.summary,
+    guid: guid,
+    smart: smart,
+    playlistType: playlistType,
+    durationMs: durationMs,
+    leafCount: leafCount,
+    viewCount: viewCount,
+    addedAt: addedAt,
+    updatedAt: edited.updatedAt ?? updatedAt,
+    lastViewedAt: lastViewedAt,
+    compositeImagePath: edited.compositeImagePath ?? compositeImagePath,
+    thumbPath: edited.thumbPath,
+    serverId: serverId,
+    serverName: serverName,
+  );
 }

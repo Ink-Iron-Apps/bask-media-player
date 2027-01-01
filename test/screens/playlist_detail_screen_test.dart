@@ -22,6 +22,7 @@ import 'package:bask/profiles/active_profile_provider.dart';
 import 'package:bask/providers/download_provider.dart';
 import 'package:bask/providers/multi_server_provider.dart';
 import 'package:bask/providers/playback_state_provider.dart';
+import 'package:bask/screens/metadata_edit_screen.dart';
 import 'package:bask/screens/playlist/playlist_detail_screen.dart';
 import 'package:bask/screens/playlist/playlist_item_card.dart';
 import 'package:bask/services/download_manager_service.dart';
@@ -30,6 +31,7 @@ import 'package:bask/services/jellyfin_api_cache.dart';
 import 'package:bask/services/multi_server_manager.dart';
 import 'package:bask/services/playlist_items_loader.dart';
 import 'package:bask/services/plex_api_cache.dart';
+import 'package:bask/services/plex_auth_service.dart';
 import 'package:bask/services/plex_client.dart';
 import 'package:bask/services/settings_service.dart';
 import 'package:bask/theme/mono_theme.dart';
@@ -46,6 +48,8 @@ import 'package:bask/widgets/overlay_sheet.dart';
 import 'package:bask/utils/media_image_helper.dart';
 import 'package:provider/provider.dart';
 
+import '../test_helpers/backend_client_fixtures.dart';
+import '../test_helpers/http_fixtures.dart';
 import '../test_helpers/media_items.dart';
 import '../test_helpers/multi_server_fixtures.dart';
 import '../test_helpers/paged_fakes.dart';
@@ -102,6 +106,55 @@ void main() {
     expect(find.textContaining('Unsupported operation'), findsNothing);
     expect(find.text(t.common.retry), findsNothing);
   });
+
+  for (final owned in [true, false]) {
+    testWidgets('editing is ${owned ? 'offered to the owner, and shows up on the page' : 'not offered to a guest'}', (
+      tester,
+    ) async {
+      final plexClient = testPlexClient(
+        serverId: ServerId('server_1'),
+        handler: (request) async => jsonResponse({
+          'MediaContainer': {
+            'totalSize': 0,
+            'Metadata': [
+              if (!request.url.path.endsWith('/items'))
+                {'ratingKey': _playlist.id, 'type': 'playlist', 'title': 'Renamed', 'playlistType': 'video'},
+            ],
+          },
+        }),
+      );
+      addTearDown(plexClient.close);
+      final harness = await _createHarness(
+        const [],
+        plexClient: plexClient,
+        plexServer: PlexServer.direct(
+          name: 'Server',
+          clientIdentifier: 'server_1',
+          accessToken: 'token',
+          endpoint: 'https://plex.example.com',
+          owned: owned,
+        ),
+      );
+
+      await tester.pumpWidget(harness.wrap(const PlaylistDetailScreen(playlist: _playlist)));
+      await tester.pumpAndSettle();
+      final edit = find.byTooltip(t.metadataEdit.editMetadata);
+      if (!owned) {
+        expect(edit, findsNothing);
+        return;
+      }
+
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+      expect(find.byType(MetadataEditScreen), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Renamed'), findsOneWidget);
+      // Still editable, so the reload kept the server it came from.
+      expect(edit, findsOneWidget);
+    });
+  }
 
   testWidgets('editable audio playlist rows render square track artwork', (tester) async {
     final harness = await _createHarness([
@@ -879,6 +932,8 @@ Future<_PlaylistHarness> _createHarness(
   bool deleteResult = false,
   MediaBackend backend = MediaBackend.plex,
   _PagedPlaylistClient? client,
+  PlexClient? plexClient,
+  PlexServer? plexServer,
 }) async {
   await SettingsService.getInstance();
 
@@ -896,7 +951,7 @@ Future<_PlaylistHarness> _createHarness(
   await downloadProvider.ensureInitialized();
 
   client ??= _PagedPlaylistClient(items, failOnceAt: failOnceAt, deleteResult: deleteResult, backend: backend);
-  final manager = MultiServerManager()..debugRegisterClientForTesting(client);
+  final manager = MultiServerManager()..debugRegisterClientForTesting(plexClient ?? client, plexServer: plexServer);
   final multiServerProvider = testMultiServerProvider(manager);
   final playbackState = PlaybackStateProvider();
   // The item context menu resolves admin gating through the active profile.
