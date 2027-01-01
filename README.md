@@ -268,7 +268,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development workflow, formatting, tes
 
 ## License
 
-Bask is licensed under [GPL-3.0](LICENSE). The license covers the code, not the Bask name or logo; forks distributed beyond personal use must follow [TRADEMARKS.md](TRADEMARKS.md).
+Bask is licensed under [GPL-3.0](LICENSE). It is a modified version of Plezy, and its source is in this repository. The license covers the code, not the Plezy name or logo: [TRADEMARKS.md](TRADEMARKS.md) has Plezy's rules for forks.
 
 ## Acknowledgments
 

@@ -4388,6 +4388,15 @@ class Translations$about$en {
 	/// en: 'A media player for Plex, Jellyfin, and Emby'
 	String get appDescription => 'A media player for Plex, Jellyfin, and Emby';
 
+	/// en: 'Based on Plezy by edde746. Bask is a modified version with its own name, and is not made or endorsed by the Plezy project.'
+	String get basedOn => 'Based on Plezy by edde746. Bask is a modified version with its own name, and is not made or endorsed by the Plezy project.';
+
+	/// en: 'Free software under the GNU General Public License, version 3. It comes with no warranty.'
+	String get freeSoftware => 'Free software under the GNU General Public License, version 3. It comes with no warranty.';
+
+	/// en: 'Source code'
+	String get sourceCode => 'Source code';
+
 	/// en: 'View licenses of third-party libraries'
 	String get viewLicensesDescription => 'View licenses of third-party libraries';
 }
@@ -11328,14 +11337,17 @@ extension on Translations {
 			'about.openSourceLicenses' => 'Open Source Licenses',
 			'about.versionLabel' => ({required Object version}) => 'Version ${version}',
 			'about.appDescription' => 'A media player for Plex, Jellyfin, and Emby',
+			'about.basedOn' => 'Based on Plezy by edde746. Bask is a modified version with its own name, and is not made or endorsed by the Plezy project.',
+			'about.freeSoftware' => 'Free software under the GNU General Public License, version 3. It comes with no warranty.',
+			'about.sourceCode' => 'Source code',
 			'about.viewLicensesDescription' => 'View licenses of third-party libraries',
 			'serverSelection.noServersFoundForAccount' => ({required Object username, required Object email}) => 'No servers found for ${username} (${email})',
 			'serverSelection.failedToLoadServers' => ({required Object error}) => 'Failed to load servers: ${error}',
+			_ => null,
+		} ?? switch (path) {
 			'serverSelection.noValidServers' => 'No usable servers were found on this account',
 			'hubDetail.title' => 'Title',
 			'hubDetail.releaseYear' => 'Release Year',
-			_ => null,
-		} ?? switch (path) {
 			'hubDetail.dateAdded' => 'Date Added',
 			'hubDetail.rating' => 'Rating',
 			'hubDetail.noItemsFound' => 'No items found',
@@ -11845,11 +11857,11 @@ extension on Translations {
 			'watchTogether.notices.waitingFor' => ({required Object name}) => 'Waiting for ${name}...',
 			'watchTogether.notices.waitingForSomeone' => 'Waiting for someone to catch up...',
 			'watchTogether.notices.finished' => 'Finished',
+			_ => null,
+		} ?? switch (path) {
 			'watchTogether.notices.hostChangedTo' => ({required Object name}) => '${name} is now the host',
 			'watchTogether.notices.youAreNowHost' => 'You are now the host',
 			'watchTogether.notices.joined' => ({required Object name}) => '${name} joined',
-			_ => null,
-		} ?? switch (path) {
 			'watchTogether.notices.left' => ({required Object name}) => '${name} left',
 			'watchTogether.notices.controlRefused' => 'Only the host can control playback',
 			'watchTogether.notices.searchFailed' => 'Some servers couldn\'t be searched for the room\'s video',
@@ -12359,11 +12371,11 @@ extension on Translations {
 			'seerr.email' => 'Email',
 			'seerr.noSignInMethods' => 'This Seerr instance offers no sign-in method Bask supports.',
 			'seerr.instance' => 'Instance',
+			_ => null,
+		} ?? switch (path) {
 			'seerr.disconnectConfirm' => 'Disconnect Seerr?',
 			'seerr.disconnectConfirmBody' => 'Bask will forget this Seerr instance. Reconnect any time.',
 			'seerr.request' => 'Request',
-			_ => null,
-		} ?? switch (path) {
 			'seerr.request4k' => 'Request in 4K',
 			'seerr.seasons' => 'Seasons',
 			'seerr.allSeasons' => 'All seasons',

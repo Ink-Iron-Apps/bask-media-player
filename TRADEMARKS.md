@@ -25,7 +25,7 @@ or a website, must be clearly a different app:
 - **Name.** Use a name that doesn't include or resemble "Plezy" for the app's display name, store listings, package and
   bundle identifiers, website and domain, and release artifacts.
 - **Logo and icons.** Replace the Plezy logo and app icons with your own.
-- **URL scheme.** Register your own scheme instead of `bask://`. With both apps installed, a shared scheme sends links
+- **URL scheme.** Register your own scheme instead of `plezy://`. With both apps installed, a shared scheme sends links
   to the wrong app.
 - **Services.** Don't use services the Plezy project runs or registered: `ice.plezy.app` (tracker OAuth proxy, log
   uploads, Discord posters), `bugs.plezy.app` (crash reports), the Discord application, and the Trakt, MyAnimeList,
