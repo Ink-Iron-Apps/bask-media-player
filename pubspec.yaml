@@ -182,6 +182,7 @@ flutter:
     - assets/bask.svg
     - assets/bask_adaptive_foreground.svg
     - assets/licenses/SpatialAudioBridge.txt
+    - LICENSE
     - assets/plex_chevron.svg
     - assets/jellyfin_icon.svg
     - assets/emby_icon.svg

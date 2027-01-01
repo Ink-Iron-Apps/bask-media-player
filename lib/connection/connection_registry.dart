@@ -9,6 +9,8 @@ import '../media/media_backend.dart';
 import '../services/credential_vault.dart';
 import '../services/jellyfin_endpoint_discovery.dart';
 import '../utils/app_logger.dart';
+import '../utils/build_features.dart';
+import 'bask_server_setup.dart';
 import 'connection.dart';
 
 /// CRUD over the persisted [Connections] table. The registry is the source
@@ -36,15 +38,20 @@ class ConnectionRegistry {
   /// `watch()` provides this for free.
   Stream<List<Connection>> watchConnections() {
     return (_db.select(_db.connections)..orderBy([(t) => OrderingTerm.asc(t.createdAt)])).watch().asyncMap(
-      (rows) async => (await Future.wait(rows.map(_rowToConnection))).whereType<Connection>().toList(),
+      (rows) async =>
+          (await Future.wait(rows.where(_isOffered).map(_rowToConnection))).whereType<Connection>().toList(),
     );
   }
 
   /// One-shot fetch of all stored connections.
   Future<List<Connection>> list() async {
     final rows = await (_db.select(_db.connections)..orderBy([(t) => OrderingTerm.asc(t.createdAt)])).get();
-    return (await Future.wait(rows.map(_rowToConnection))).whereType<Connection>().toList();
+    return (await Future.wait(rows.where(_isOffered).map(_rowToConnection))).whereType<Connection>().toList();
   }
+
+  /// A Bask Media Server sign-in is left out while that server is paused. Its
+  /// row stays, so turning [BuildFeatures.baskServer] back on restores it.
+  static bool _isOffered(ConnectionRow row) => BuildFeatures.baskServer || !BaskServerSetup.isBaskConnection(row.id);
 
   /// Lookup a connection by id.
   Future<Connection?> get(String id) async {

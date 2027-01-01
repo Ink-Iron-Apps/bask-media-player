@@ -60,11 +60,11 @@ published for them. Build those yourself with the instructions below.
 - Extras — trailers, deleted scenes, behind-the-scenes
 
 ### <img src="assets/readme_icons/explore.svg" height="20" alt="" align="center" /> Explore & Requests
-- Explore tab — watchlist, trending, popular, and recommendation rows from Plex Discover[^plex], Trakt, MyAnimeList, AniList, Simkl, and Seerr[^connect]
+- Explore tab — watchlist, trending, popular, and recommendation rows from Plex Discover[^plex] and Seerr[^connect]
 - Search any connected catalog source
 - Catalog titles matched back to your own libraries by external ID
 - Seerr — request movies and shows with per-season, 4K, and advanced destination options, and see request status inline
-- Watchlist sync — add and remove titles on Plex, Trakt, MyAnimeList, AniList, and Simkl from anywhere in the app
+- Watchlist sync — add and remove titles on Plex from anywhere in the app
 
 ### <img src="assets/readme_icons/playback.svg" height="20" alt="" align="center" /> Playback
 - Wide codec support (HEVC, AV1, VP9, and more)
@@ -118,9 +118,6 @@ published for them. Build those yourself with the instructions below.
 - Public relays by default, or point Bask at your own self-hosted relay
 
 ### <img src="assets/readme_icons/integrations.svg" height="20" alt="" align="center" /> Integrations
-- Discord Rich Presence[^desktop]
-- Trakt, MyAnimeList, AniList, and Simkl — ratings, watched sync, and real-time scrobbling[^rt]
-- Scores from connected trackers on detail pages — Trakt, Simkl, MyAnimeList, and AniList, plus Rotten Tomatoes, Metacritic, Letterboxd, IMDb, and TMDB through MDBList
 - Bask Remote — control desktop and TV from mobile
 - Move what is playing between a phone and a TV or computer running Bask, in either direction, from the same second
 - Watch Next row and tvOS Top Shelf[^shelf]
@@ -151,7 +148,6 @@ published for them. Build those yourself with the instructions below.
 [^bgaudio]: tvOS pauses music when the app is backgrounded.
 [^dl]: Not available on tvOS.
 [^desktop]: Desktop only.
-[^rt]: Real-time scrobbling on Trakt and Simkl; MyAnimeList and AniList update on completion.
 [^shelf]: Android TV / Fire TV and tvOS.
 [^links]: Android, iOS, macOS, and tvOS.
 
@@ -268,7 +264,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development workflow, formatting, tes
 
 ## License
 
-Bask is licensed under [GPL-3.0](LICENSE). The license covers the code, not the Bask name or logo; forks distributed beyond personal use must follow [TRADEMARKS.md](TRADEMARKS.md).
+Bask is licensed under [GPL-3.0](LICENSE). It is a modified version of Plezy, and its source is in this repository. The license covers the code, not the Plezy name or logo: [TRADEMARKS.md](TRADEMARKS.md) has Plezy's rules for forks.
 
 ## Acknowledgments
 

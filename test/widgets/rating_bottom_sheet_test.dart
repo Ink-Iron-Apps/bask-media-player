@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/i18n/strings.g.dart';
 import 'package:bask/media/ids.dart';
 import 'package:bask/media/media_backend.dart';
@@ -35,6 +36,9 @@ import '../test_helpers/theme.dart';
 /// itself capped at 720 on a desktop OS). Every test drives the real host so
 /// the cap under test is the production one.
 void main() {
+  setUp(() => BuildFeatures.debugTrackersOverride = true);
+  tearDown(() => BuildFeatures.debugTrackersOverride = null);
+
   setUp(() {
     resetSharedPreferencesForTest();
     LocaleSettings.setLocaleSync(AppLocale.en);

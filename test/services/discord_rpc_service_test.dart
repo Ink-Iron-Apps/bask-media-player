@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dart_discord_presence/dart_discord_presence.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/media/ids.dart';
 import 'package:bask/media/media_backend.dart';
 import 'package:bask/media/media_kind.dart';
@@ -14,6 +15,9 @@ import '../test_helpers/discord_rpc_fakes.dart';
 import '../test_helpers/media_items.dart';
 
 void main() {
+  setUp(() => BuildFeatures.debugTrackersOverride = true);
+  tearDown(() => BuildFeatures.debugTrackersOverride = null);
+
   group('posterCacheExpiryFromResponse', () {
     final receivedAt = DateTime.utc(2026, 7, 12, 12);
 

@@ -28,6 +28,7 @@ import '../services/trackers/tracker_coordinator.dart';
 import '../services/trackers/tracker_session.dart';
 import '../services/trackers/tracker_username_enricher.dart';
 import '../utils/app_logger.dart';
+import '../utils/build_features.dart';
 import '../mixins/disposable_change_notifier_mixin.dart';
 
 typedef TrackerSessionConnectPipeline =
@@ -198,7 +199,9 @@ class TrackersProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     // that races this load only suppresses its own service (whose generation
     // moves) rather than dropping the freshly-loaded sessions for the others.
     final rebinds = [for (final slot in _slots) slot.rebindGeneration];
-    final results = await Future.wait<TrackerSession?>([for (final slot in _slots) slot.store.load(userUuid)]);
+    final results = await Future.wait<TrackerSession?>([
+      for (final slot in _slots) BuildFeatures.trackers ? slot.store.load(userUuid) : Future.value(),
+    ]);
     if (!_isCurrentProfileBinding(userUuid, generation)) return;
     for (var i = 0; i < _slots.length; i++) {
       final slot = _slots[i];

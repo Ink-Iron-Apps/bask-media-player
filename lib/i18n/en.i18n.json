@@ -1652,6 +1652,9 @@
     "openSourceLicenses": "Open Source Licenses",
     "versionLabel": "Version ${version}",
     "appDescription": "A media player for Plex, Jellyfin, and Emby",
+    "basedOn": "Based on Plezy by edde746. Bask is a modified version with its own name, and is not made or endorsed by the Plezy project.",
+    "freeSoftware": "Free software under the GNU General Public License, version 3. It comes with no warranty.",
+    "sourceCode": "Source code",
     "viewLicensesDescription": "View licenses of third-party libraries"
   },
   "serverSelection": {
@@ -2837,6 +2840,7 @@
   "services": {
     "title": "Services",
     "hubSubtitle": "Sync watch progress and request new titles.",
+    "requestsOnly": "Request movies and shows through Seerr",
     "integrations": "Integrations",
     "notConnected": "Not connected",
     "connectedAs": "Connected as @${username}",

@@ -154,12 +154,16 @@ jobs:
       - name: Build the bundle
         # The build number is far above the APKs' own, which are the release run
         # number plus an ABI offset, so a store copy is always the newer one.
+        #
+        # Flutter adds x86_64 to a bundle whatever the target platforms are. With
+        # its filter off, the one in build.gradle.kts is the only one.
         env:
           PLAY_STORE: "1"
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           flutter build appbundle --release \
             --target-platform android-arm64,android-arm \
+            --android-project-arg=disable-abi-filtering=true \
             --build-name="${TAG#v}" \
             --build-number="$((100000 + GITHUB_RUN_NUMBER))" \
             --dart-define=PLAY_STORE=true \

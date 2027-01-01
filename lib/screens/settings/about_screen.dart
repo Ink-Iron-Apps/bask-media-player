@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:bask/widgets/app_icon.dart';
@@ -8,10 +10,15 @@ import '../../widgets/settings_section.dart';
 import '../../i18n/strings.g.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/app_version.dart';
+import '../../utils/external_url.dart';
 import 'licenses_screen.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
+
+  static const _sourceHost = 'github.com';
+  static const _sourcePath = 'Ink-Iron-Apps/bask-media-player';
+  static const _sourceAddress = '$_sourceHost/$_sourcePath';
 
   static final Future<AppVersion> _appVersionFuture = AppVersion.current();
 
@@ -49,6 +56,14 @@ class AboutScreen extends StatelessWidget {
                           style: Theme.of(context).textTheme.bodyLarge,
                           textAlign: TextAlign.center,
                         ),
+                        for (final notice in [t.about.basedOn, t.about.freeSoftware]) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            notice,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tokens(context).textMuted),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -66,6 +81,13 @@ class AboutScreen extends StatelessWidget {
                         onTap: () {
                           Navigator.push(context, MaterialPageRoute(builder: (context) => const LicensesScreen()));
                         },
+                      ),
+                      FocusableListTile(
+                        leading: const AppIcon(Symbols.code_rounded, fill: 1),
+                        title: Text(t.about.sourceCode),
+                        // Written out because a TV has no browser to open it in.
+                        subtitle: const Text(_sourceAddress),
+                        onTap: () => unawaited(openExternalUrl(Uri.https(_sourceHost, _sourcePath))),
                       ),
                     ],
                   ),

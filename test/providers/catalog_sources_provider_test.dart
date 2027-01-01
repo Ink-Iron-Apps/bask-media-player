@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/media/media_kind.dart';
 import 'package:bask/media/media_rating.dart';
 import 'package:bask/media/media_server_client.dart';
@@ -22,6 +23,9 @@ import '../test_helpers/media_items.dart';
 import '../test_helpers/prefs.dart';
 
 void main() {
+  setUp(() => BuildFeatures.debugTrackersOverride = true);
+  tearDown(() => BuildFeatures.debugTrackersOverride = null);
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(resetSharedPreferencesForTest);

@@ -1,3 +1,4 @@
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/connection/connection.dart';
 import 'package:bask/connection/connection_registry.dart';
 import 'package:bask/database/app_database.dart';
@@ -29,6 +30,7 @@ void main() {
   late StorageService storage;
 
   setUp(() async {
+    BuildFeatures.debugBaskServerOverride = true;
     resetSharedPreferencesForTest();
     db = AppDatabase.forTesting(NativeDatabase.memory());
     connections = ConnectionRegistry(db);
@@ -51,6 +53,7 @@ void main() {
   });
 
   tearDown(() async {
+    BuildFeatures.debugBaskServerOverride = null;
     await activeProfile.resetForTesting();
     activeProfile.dispose();
     await plexHome.dispose();
