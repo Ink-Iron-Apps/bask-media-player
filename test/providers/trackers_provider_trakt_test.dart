@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/providers/trackers_provider.dart';
 import 'package:bask/services/base_shared_preferences_service.dart';
 import 'package:bask/services/trackers/tracker_account_store.dart';
@@ -28,6 +29,9 @@ Future<void> _bindProfile(TrackersProvider provider, String? userUuid) async {
 }
 
 void main() {
+  setUp(() => BuildFeatures.debugTrackersOverride = true);
+  tearDown(() => BuildFeatures.debugTrackersOverride = null);
+
   setUp(() {
     resetSharedPreferencesForTest();
     TraktTracker.instance.rebindSession(null, onSessionInvalidated: () {});

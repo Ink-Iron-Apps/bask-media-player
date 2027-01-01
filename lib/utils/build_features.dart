@@ -14,4 +14,15 @@ abstract final class BuildFeatures {
 
   @visibleForTesting
   static bool? debugBaskServerOverride;
+
+  /// Whether Trakt, MyAnimeList, AniList, Simkl, MDBList and Discord can be
+  /// used.
+  ///
+  /// Off until Bask has its own registration with each: the ones in the source
+  /// belong to Plezy, whose TRADEMARKS.md keeps them from published forks.
+  /// Accounts already linked are ignored but kept.
+  static bool get trackers => debugTrackersOverride ?? const bool.fromEnvironment('TRACKERS');
+
+  @visibleForTesting
+  static bool? debugTrackersOverride;
 }

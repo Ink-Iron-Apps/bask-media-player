@@ -2840,6 +2840,7 @@
   "services": {
     "title": "Services",
     "hubSubtitle": "Sync watch progress and request new titles.",
+    "requestsOnly": "Request movies and shows through Seerr",
     "integrations": "Integrations",
     "notConnected": "Not connected",
     "connectedAs": "Connected as @${username}",

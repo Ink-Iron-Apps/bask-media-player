@@ -7076,6 +7076,9 @@ class Translations$services$en {
 	/// en: 'Sync watch progress and request new titles.'
 	String get hubSubtitle => 'Sync watch progress and request new titles.';
 
+	/// en: 'Request movies and shows through Seerr'
+	String get requestsOnly => 'Request movies and shows through Seerr';
+
 	/// en: 'Integrations'
 	String get integrations => 'Integrations';
 
@@ -12414,6 +12417,7 @@ extension on Translations {
 			'seerr.permissionRevoked' => 'You no longer have permission to request this',
 			'services.title' => 'Services',
 			'services.hubSubtitle' => 'Sync watch progress and request new titles.',
+			'services.requestsOnly' => 'Request movies and shows through Seerr',
 			'services.integrations' => 'Integrations',
 			'services.notConnected' => 'Not connected',
 			'services.connectedAs' => ({required Object username}) => 'Connected as @${username}',

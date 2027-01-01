@@ -1,3 +1,4 @@
+import '../../utils/build_features.dart';
 import '../../utils/formatters.dart';
 import '../../utils/storage_space.dart';
 import 'package:path_provider/path_provider.dart';
@@ -360,7 +361,11 @@ class _SettingsScreenState extends State<SettingsScreen> with FocusableTab, Moun
             if (info.isConnected(context)) info.displayName,
           if (seerr.isConnected) t.services.names.seerr,
         ];
-        final subtitle = connectedNames.isEmpty ? t.settings.servicesDescription : connectedNames.join(' · ');
+        final subtitle = connectedNames.isNotEmpty
+            ? connectedNames.join(' · ')
+            : BuildFeatures.trackers
+            ? t.settings.servicesDescription
+            : t.services.requestsOnly;
         return SettingNavigationTile(
           focusNode: _focusTracker.get(_kServices),
           icon: Symbols.sync_rounded,

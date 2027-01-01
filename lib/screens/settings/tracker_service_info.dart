@@ -11,6 +11,7 @@ import '../../services/trackers/simkl/simkl_tracker.dart';
 import '../../services/trackers/tracker.dart';
 import '../../services/trackers/tracker_constants.dart';
 import '../../services/trackers/trakt/trakt_tracker.dart';
+import '../../utils/build_features.dart';
 import 'tracker_settings_screen.dart';
 import 'trakt_settings_screen.dart';
 
@@ -59,8 +60,10 @@ class TrackerServiceInfo {
        buildSettingsScreen = (() => TrackerSettingsScreen(config: config));
 
   /// Display order shared by every list. Built per call because [displayName]
-  /// reads the active locale.
-  static List<TrackerServiceInfo> get all => [
+  /// reads the active locale. Empty in a build without [BuildFeatures.trackers].
+  static List<TrackerServiceInfo> get all => BuildFeatures.trackers ? _all : const [];
+
+  static List<TrackerServiceInfo> get _all => [
     TrackerServiceInfo(
       service: TrackerService.trakt,
       displayName: t.trakt.title,

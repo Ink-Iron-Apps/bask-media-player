@@ -8,6 +8,7 @@ import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
 import '../media/playback_timeline.dart';
 import '../utils/app_logger.dart';
+import '../utils/build_features.dart';
 import '../utils/media_image_helper.dart';
 import '../utils/platform_detector.dart';
 import '../utils/media_server_http_client.dart';
@@ -109,7 +110,7 @@ class DiscordRPCService {
   final DiscordRPC Function() _rpcFactory;
 
   static bool get isAvailable {
-    if (!PlatformDetector.isDesktopOS()) {
+    if (!BuildFeatures.trackers || !PlatformDetector.isDesktopOS()) {
       return false;
     }
     return DiscordRPC.isAvailable;

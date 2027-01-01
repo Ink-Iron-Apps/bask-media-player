@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:bask/utils/build_features.dart';
 import 'package:bask/models/trackers/tracker_context.dart';
 import 'package:bask/providers/trackers_provider.dart';
 import 'package:bask/services/base_shared_preferences_service.dart';
@@ -86,6 +87,9 @@ TrackerWriteQueueItem _queuedItem(TrackerService service) {
 }
 
 void main() {
+  setUp(() => BuildFeatures.debugTrackersOverride = true);
+  tearDown(() => BuildFeatures.debugTrackersOverride = null);
+
   setUp(() {
     resetSharedPreferencesForTest();
     _resetTrackerBindings();
@@ -644,6 +648,20 @@ void main() {
         });
       }
     });
+  });
+
+  test('a build without trackers ignores linked accounts but keeps them', () async {
+    BuildFeatures.debugTrackersOverride = false;
+    await _traktStore.save('profile-a', _trakt(username: 'someone'));
+    final provider = TrackersProvider();
+    addTearDown(provider.dispose);
+
+    await provider.onActiveProfileChanged('profile-a');
+    expect(provider.isTraktConnected, isFalse);
+
+    BuildFeatures.debugTrackersOverride = true;
+    await provider.onActiveProfileChanged('profile-a');
+    expect(provider.isTraktConnected, isTrue);
   });
 }
 
