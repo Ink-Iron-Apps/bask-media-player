@@ -178,7 +178,7 @@ List<MetadataEditField> metadataBasicFields(
       MetadataEditField(id: 'titleSort', label: t.metadataEdit.sortTitle, type: MetadataEditFieldType.text),
     if (kind == MediaKind.movie || kind == MediaKind.show)
       MetadataEditField(id: 'originalTitle', label: t.metadataEdit.originalTitle, type: MetadataEditFieldType.text),
-    if (kind != MediaKind.season)
+    if (kind != MediaKind.season && kind != MediaKind.collection)
       MetadataEditField(
         id: 'originallyAvailableAt',
         label: t.metadataEdit.releaseDate,
@@ -219,7 +219,7 @@ List<MetadataEditField> metadataArtworkFields(
           )
         : metadataArtworkField(posterKey, t.metadataEdit.poster, t.metadataEdit.selectPoster, 40, 60, 3, 2 / 3),
   ];
-  if (kind == MediaKind.movie || kind == MediaKind.show || kind == MediaKind.episode) {
+  if (kind != MediaKind.season) {
     fields.add(
       metadataArtworkField(
         backdropKey,

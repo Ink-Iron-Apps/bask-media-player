@@ -27,6 +27,9 @@ class PlexMetadataType {
   static const int album = 9;
   static const int track = 10;
 
+  /// Not in [forKind]: only an edit names a collection by type.
+  static const int collection = 18;
+
   /// `type=1,2,3,4` — the standard "everything except music" filter used
   /// by the All / shared-library views, where music libraries surface as
   /// their own top-level kind.

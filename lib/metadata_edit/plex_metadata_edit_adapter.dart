@@ -19,7 +19,11 @@ class PlexMetadataEditAdapter extends MetadataEditAdapter {
 
   @override
   bool supportsKind(MediaKind kind) =>
-      kind == MediaKind.movie || kind == MediaKind.show || kind == MediaKind.season || kind == MediaKind.episode;
+      kind == MediaKind.movie ||
+      kind == MediaKind.show ||
+      kind == MediaKind.season ||
+      kind == MediaKind.episode ||
+      kind == MediaKind.collection;
 
   @override
   Future<MetadataEditDraft> load(MediaItem item) async {
@@ -33,7 +37,7 @@ class PlexMetadataEditAdapter extends MetadataEditAdapter {
     }
 
     late final Map<String, String> preferences;
-    if (fullItem.kind == MediaKind.episode) {
+    if (_advancedFields(fullItem.kind).isEmpty) {
       preferences = const {};
     } else {
       try {
@@ -64,7 +68,7 @@ class PlexMetadataEditAdapter extends MetadataEditAdapter {
       if (_tagFields(kind).isNotEmpty)
         MetadataEditSection(id: 'tags', title: t.metadataEdit.tags, fields: _tagFields(kind)),
       MetadataEditSection(id: 'artwork', title: t.metadataEdit.artwork, fields: _artworkFields(kind)),
-      if (kind != MediaKind.episode)
+      if (_advancedFields(kind).isNotEmpty)
         MetadataEditSection(id: 'advanced', title: t.metadataEdit.advancedSettings, fields: _advancedFields(kind)),
     ];
   }
@@ -87,8 +91,9 @@ class PlexMetadataEditAdapter extends MetadataEditAdapter {
     final success = await client.updateMetadata(
       sectionId: sectionId,
       ratingKey: draft.sourceItem.id,
-      // supportsKind restricts drafts to the four video kinds.
-      typeNumber: PlexMetadataType.forKind(draft.sourceItem.kind) ?? 0,
+      typeNumber: draft.sourceItem.kind == MediaKind.collection
+          ? PlexMetadataType.collection
+          : PlexMetadataType.forKind(draft.sourceItem.kind) ?? 0,
       title: _changedString(draft, 'title'),
       titleSort: _changedString(draft, 'titleSort'),
       originalTitle: _changedString(draft, 'originalTitle'),

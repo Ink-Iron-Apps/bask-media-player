@@ -19,11 +19,13 @@ import 'package:bask/media/server_capabilities.dart';
 import 'package:bask/providers/download_provider.dart';
 import 'package:bask/providers/multi_server_provider.dart';
 import 'package:bask/screens/collection_detail_screen.dart';
+import 'package:bask/screens/metadata_edit_screen.dart';
 import 'package:bask/services/download_manager_service.dart';
 import 'package:bask/services/download_storage_service.dart';
 import 'package:bask/services/jellyfin_api_cache.dart';
 import 'package:bask/services/multi_server_manager.dart';
 import 'package:bask/services/plex_api_cache.dart';
+import 'package:bask/services/plex_auth_service.dart';
 import 'package:bask/services/settings_service.dart';
 import 'package:bask/theme/mono_theme.dart';
 import 'package:bask/utils/media_server_http_client.dart';
@@ -34,6 +36,8 @@ import 'package:bask/widgets/media_card.dart';
 import 'package:bask/widgets/media_card_sliver_layout.dart';
 import 'package:provider/provider.dart';
 
+import '../test_helpers/backend_client_fixtures.dart';
+import '../test_helpers/http_fixtures.dart';
 import '../test_helpers/media_items.dart';
 import '../test_helpers/multi_server_fixtures.dart';
 import '../test_helpers/paged_fakes.dart';
@@ -213,6 +217,63 @@ void main() {
     final focused = FocusManager.instance.primaryFocus!.context!.widget;
     expect(find.ancestor(of: find.byWidget(focused), matching: find.byType(FocusableActionBar)), findsOneWidget);
   });
+
+  for (final owned in [true, false]) {
+    testWidgets('editing is ${owned ? 'offered to the owner, and shows up on the page' : 'not offered to a guest'}', (
+      tester,
+    ) async {
+      final client = testPlexClient(
+        serverId: ServerId('server_1'),
+        handler: (request) async => jsonResponse({
+          'MediaContainer': {
+            'totalSize': request.url.path.startsWith('/library/collections') ? 0 : 1,
+            'Metadata': [
+              if (!request.url.path.startsWith('/library/collections'))
+                {
+                  'ratingKey': 'collection_2',
+                  'type': 'collection',
+                  'title': 'Renamed',
+                  'summary': 'A new description',
+                  'librarySectionID': 8,
+                },
+            ],
+          },
+        }),
+      );
+      addTearDown(client.close);
+      final harness = await _createHarness(
+        const [],
+        client: client,
+        plexServer: PlexServer.direct(
+          name: 'Server',
+          clientIdentifier: 'server_1',
+          accessToken: 'token',
+          endpoint: 'https://plex.example.com',
+          owned: owned,
+        ),
+      );
+
+      await tester.pumpWidget(harness.wrap(CollectionDetailScreen(collection: _movieCollection)));
+      await tester.pumpAndSettle();
+      final edit = find.byTooltip(t.metadataEdit.editMetadata);
+      if (!owned) {
+        expect(edit, findsNothing);
+        return;
+      }
+
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+      expect(find.byType(MetadataEditScreen), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      // The reload goes through the real cache database.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Renamed'), findsWidgets);
+      expect(find.text('A new description'), findsOneWidget);
+    });
+  }
 }
 
 final _collection = MediaItem(
@@ -248,7 +309,12 @@ MediaItem _movie(String id, String title, {required int year}) => testMediaItem(
 
 /// [pageSize] caps the first page; later pages never resolve, which pins the
 /// screen in a partially loaded state for as long as the test needs.
-Future<_CollectionHarness> _createHarness(List<MediaItem> items, {int? pageSize}) async {
+Future<_CollectionHarness> _createHarness(
+  List<MediaItem> items, {
+  int? pageSize,
+  MediaServerClient? client,
+  PlexServer? plexServer,
+}) async {
   await SettingsService.getInstance();
 
   final database = AppDatabase.forTesting(NativeDatabase.memory());
@@ -264,8 +330,8 @@ Future<_CollectionHarness> _createHarness(List<MediaItem> items, {int? pageSize}
   final downloadProvider = DownloadProvider.forTesting(downloadManager: downloadManager, database: database);
   await downloadProvider.ensureInitialized();
 
-  final client = _CollectionClient(items, pageSize: pageSize);
-  final manager = MultiServerManager()..debugRegisterClientForTesting(client);
+  final manager = MultiServerManager()
+    ..debugRegisterClientForTesting(client ?? _CollectionClient(items, pageSize: pageSize), plexServer: plexServer);
   final multiServerProvider = testMultiServerProvider(manager);
 
   addTearDown(() async {

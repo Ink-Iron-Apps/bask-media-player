@@ -22,6 +22,56 @@ void main() {
     addTearDown(database.close);
   });
 
+  test('a collection is edited as a collection', () async {
+    final requests = <http.Request>[];
+    final client = testPlexClient(
+      serverId: ServerId('server-1'),
+      handler: (request) async {
+        requests.add(request);
+        if (request.method == 'PUT') return http.Response('', 200);
+        return jsonResponse({
+          'MediaContainer': {
+            'Metadata': [
+              {
+                'ratingKey': '900',
+                'type': 'collection',
+                'title': 'Thor',
+                'librarySectionID': 8,
+                'thumb': '/library/collections/900/composite/1',
+              },
+            ],
+          },
+        });
+      },
+    );
+    addTearDown(client.close);
+    final adapter = PlexMetadataEditAdapter(client);
+    final item = testMediaItem(id: '900', backend: MediaBackend.plex, kind: MediaKind.collection, serverId: 'server-1');
+
+    expect(adapter.supportsKind(MediaKind.collection), isTrue);
+    final draft = await adapter.load(item);
+    expect(adapter.buildSchema(draft).expand((s) => s.fields).map((f) => f.id), [
+      'title',
+      'titleSort',
+      'contentRating',
+      'summary',
+      'artwork:posters',
+      'artwork:arts',
+      'artwork:clearLogos',
+      'artwork:squareArts',
+    ]);
+
+    draft.values['summary'] = 'Every Thor film';
+    expect(await adapter.save(draft), isTrue);
+
+    final save = requests.singleWhere((r) => r.method == 'PUT').url;
+    expect(save.path, '/library/sections/8/all');
+    expect(save.queryParameters, containsPair('type', '18'));
+    expect(save.queryParameters, containsPair('id', '900'));
+    expect(save.queryParameters, containsPair('summary.value', 'Every Thor film'));
+    expect(save.queryParameters, isNot(contains('title.value')));
+  });
+
   test('label suggestions come from the section label filter facet', () async {
     final client = testPlexClient(
       serverId: ServerId('server-1'),
