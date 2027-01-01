@@ -186,6 +186,25 @@ List<_MenuAction> _syncDownloadMenuActions({
   ];
 }
 
+/// Whether a page may offer to edit what it shows: the same gate as "Edit
+/// Metadata" in the item's menu.
+bool canEditMetadataOf(
+  BuildContext context, {
+  required String? serverId,
+  required MediaBackend backend,
+  required MediaKind kind,
+}) {
+  final id = serverIdOrNull(serverId);
+  if (id == null) return false;
+  final servers = context.read<MultiServerProvider>();
+  return isAdminActionAllowedForMediaItem(
+        isOwnerOrAdmin: servers.serverManager.isOwnerOrAdmin(id),
+        itemBackend: backend,
+        activeProfile: Provider.of<ActiveProfileProvider?>(context, listen: false)?.active,
+      ) &&
+      supportsMetadataEdit(servers.getClientForServer(id), kind);
+}
+
 bool isAdminActionAllowedForMediaItem({
   required bool isOwnerOrAdmin,
   required MediaBackend? itemBackend,
@@ -588,7 +607,8 @@ class MediaContextMenuState extends State<MediaContextMenu> {
     final itemServerOnline =
         _itemServerId != null && multiServerProvider.serverManager.isClientOnline(ServerId(_itemServerId!));
     final canRemoveFromContinueWatching = mediaClient?.capabilities.continueWatchingRemoval ?? false;
-    final canEditMetadata = isAdmin && supportsMetadataEdit(mediaClient, mediaKind);
+    final canEditMetadata =
+        isAdmin && supportsMetadataEdit(mediaClient, playlist != null ? MediaKind.playlist : mediaKind);
 
     // Watchlist (movies and shows), backed by the connected catalog sources
     // (Trakt, Plex, MAL, ...). Whether THIS item resolves in a source needs
@@ -964,9 +984,13 @@ class MediaContextMenuState extends State<MediaContextMenu> {
         await _handleRemoveSyncRule(context);
         break;
       case 'edit_metadata':
-        if (menu.mediaItem case final collection?) {
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => MetadataEditScreen(metadata: collection)));
-          LibraryRefreshNotifier().notifyCollectionsChanged();
+        if (menu.playlist?.toEditableItem() ?? menu.mediaItem case final list?) {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => MetadataEditScreen(metadata: list)));
+          if (menu.isPlaylist) {
+            LibraryRefreshNotifier().notifyPlaylistsChanged();
+          } else {
+            LibraryRefreshNotifier().notifyCollectionsChanged();
+          }
         }
         break;
       case 'delete':

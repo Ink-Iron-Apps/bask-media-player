@@ -172,19 +172,20 @@ List<MetadataEditField> metadataBasicFields(
   MediaKind kind, {
   MetadataEditFieldType studioType = MetadataEditFieldType.text,
 }) {
+  final isPlaylist = kind == MediaKind.playlist;
   return [
     MetadataEditField(id: 'title', label: t.metadataEdit.title, type: MetadataEditFieldType.text),
-    if (kind != MediaKind.season)
+    if (kind != MediaKind.season && !isPlaylist)
       MetadataEditField(id: 'titleSort', label: t.metadataEdit.sortTitle, type: MetadataEditFieldType.text),
     if (kind == MediaKind.movie || kind == MediaKind.show)
       MetadataEditField(id: 'originalTitle', label: t.metadataEdit.originalTitle, type: MetadataEditFieldType.text),
-    if (kind != MediaKind.season && kind != MediaKind.collection)
+    if (kind != MediaKind.season && kind != MediaKind.collection && !isPlaylist)
       MetadataEditField(
         id: 'originallyAvailableAt',
         label: t.metadataEdit.releaseDate,
         type: MetadataEditFieldType.date,
       ),
-    if (kind != MediaKind.season)
+    if (kind != MediaKind.season && !isPlaylist)
       MetadataEditField(id: 'contentRating', label: t.metadataEdit.contentRating, type: MetadataEditFieldType.text),
     if (kind == MediaKind.movie || kind == MediaKind.show)
       MetadataEditField(id: 'studio', label: t.metadataEdit.studio, type: studioType),

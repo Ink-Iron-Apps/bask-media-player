@@ -8,13 +8,10 @@ import '../focus/focusable_action_bar.dart';
 import '../media/ids.dart';
 import '../media/library_query.dart';
 import '../media/media_item.dart';
-import '../metadata_edit/metadata_edit_adapters.dart';
 import '../mixins/deletion_aware.dart';
 import '../mixins/paginated_item_loader.dart';
 import '../mixins/standard_paginated_view.dart';
-import '../profiles/active_profile_provider.dart';
 import '../providers/download_provider.dart';
-import '../providers/multi_server_provider.dart';
 import '../theme/mono_tokens.dart';
 import '../utils/app_logger.dart';
 import '../utils/content_utils.dart';
@@ -33,7 +30,7 @@ import '../utils/snackbar_helper.dart';
 import '../widgets/app_bar_back_button.dart';
 import '../widgets/collapsible_text.dart';
 import '../widgets/cycling_media_backdrop.dart';
-import '../widgets/media_context_menu.dart' show isAdminActionAllowedForMediaItem;
+import '../widgets/media_context_menu.dart' show canEditMetadataOf;
 import '../widgets/optimized_media_image.dart';
 import '../widgets/rasterized_gradient.dart';
 import '../i18n/strings.g.dart';
@@ -183,7 +180,12 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
         showDownload: true,
         onDownload: _downloadCollection,
       ),
-      if (_canEdit(context))
+      if (canEditMetadataOf(
+        context,
+        serverId: _collection.serverId,
+        backend: _collection.backend,
+        kind: _collection.kind,
+      ))
         FocusableAction(icon: Symbols.edit_rounded, tooltip: t.metadataEdit.editMetadata, onPressed: _editCollection),
       FocusableAction(
         icon: Symbols.delete_rounded,
@@ -248,19 +250,6 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       rootMetadata: _collection,
       targetType: ContentTypes.collection,
     );
-  }
-
-  /// The same gate as "Edit Metadata" in the collection's menu.
-  bool _canEdit(BuildContext context) {
-    final serverId = serverIdOrNull(_collection.serverId);
-    if (serverId == null) return false;
-    final servers = context.read<MultiServerProvider>();
-    return isAdminActionAllowedForMediaItem(
-          isOwnerOrAdmin: servers.serverManager.isOwnerOrAdmin(serverId),
-          itemBackend: _collection.backend,
-          activeProfile: Provider.of<ActiveProfileProvider?>(context, listen: false)?.active,
-        ) &&
-        supportsMetadataEdit(servers.getClientForServer(serverId), _collection.kind);
   }
 
   Future<void> _editCollection() async {

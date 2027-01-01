@@ -97,6 +97,14 @@ mixin _PlexPlaylistMethods on _PlexClientInternals {
     return createPlaylistFromUri(title: title, uri: uri, type: items.first.kind.isMusic ? 'audio' : 'video');
   }
 
+  /// Changes a playlist's own details; null leaves one as it is.
+  Future<bool> updatePlaylist(String playlistId, {String? title, String? summary}) {
+    return _wrapBoolApiCall(
+      () => _http.put('/playlists/$playlistId', queryParameters: {'title': ?title, 'summary': ?summary}),
+      'Failed to update playlist',
+    );
+  }
+
   Future<MediaPlaylist?> createPlaylistFromUri({
     required String title,
     String? uri,

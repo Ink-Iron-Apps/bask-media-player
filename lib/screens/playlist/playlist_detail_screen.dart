@@ -6,12 +6,14 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../focus/focusable_action_bar.dart';
 import '../../media/library_query.dart';
 import '../../media/media_item.dart';
+import '../../media/media_kind.dart';
 import '../../media/media_playlist.dart';
 import '../../services/media_list_playback_launcher.dart';
 import '../../services/playlist_items_loader.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/error_message_utils.dart';
 import '../../utils/continuation_pagination_coordinator.dart';
+import '../../utils/library_refresh_notifier.dart';
 import '../../utils/music_navigation.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/desktop_app_bar.dart';
@@ -28,9 +30,11 @@ import '../../utils/download_utils.dart';
 import '../../utils/scroll_utils.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/listenable_selector.dart';
+import '../../widgets/media_context_menu.dart' show canEditMetadataOf;
 import '../base_media_list_detail_screen.dart';
 import '../focusable_detail_screen_mixin.dart';
 import '../libraries/content_state_builder.dart';
+import '../metadata_edit_screen.dart';
 import '../../mixins/grid_focus_node_mixin.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/system_bottom_inset.dart';
@@ -49,11 +53,15 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     with GridFocusNodeMixin<PlaylistDetailScreen>, FocusableDetailScreenMixin<PlaylistDetailScreen> {
   static const int _pageSize = playlistItemsPageSize;
 
-  @override
-  Object get mediaItem => widget.playlist;
+  /// The playlist as last loaded: editing it here replaces what the route was
+  /// opened with.
+  late MediaPlaylist _playlist = widget.playlist;
 
   @override
-  String get title => widget.playlist.title;
+  Object get mediaItem => _playlist;
+
+  @override
+  String get title => _playlist.title;
 
   @override
   String get emptyMessage => t.playlists.emptyPlaylist;
@@ -67,11 +75,11 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
   /// True when the playlist can't be reordered or have items removed.
   /// Currently only Plex smart playlists (server-side rule-based; managed via
   /// filter rules, not direct edits). Jellyfin has no equivalent concept.
-  bool get _isReadOnly => widget.playlist.smart;
+  bool get _isReadOnly => _playlist.smart;
 
   /// Audio playlists play through the music session (mini-player /
   /// now-playing) instead of the video play-queue launcher.
-  bool get _isAudioPlaylist => widget.playlist.playlistType == 'audio';
+  bool get _isAudioPlaylist => _playlist.playlistType == 'audio';
 
   @override
   Future<void> playItems() => _isAudioPlaylist ? _playAudioPlaylist(shuffle: false) : super.playItems();
@@ -90,12 +98,12 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     await playAudioPlaylist(
       context,
       client: mediaClient,
-      playlist: widget.playlist,
+      playlist: _playlist,
       shuffle: shuffle,
       startTrack: startTrack,
       preloadedItems: _isPlaylistFullyLoaded ? items : null,
       onError: (e, stackTrace) =>
-          showErrorSnackBar(context, localizedLoadErrorMessage(e, stackTrace, context: widget.playlist.title)),
+          showErrorSnackBar(context, localizedLoadErrorMessage(e, stackTrace, context: _playlist.title)),
     );
   }
 
@@ -103,7 +111,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
   List<FocusableAction> getAppBarActions() {
     // Video AND audio playlists download (tracks queue through the same list
     // pipeline); photo/mixed playlists keep the affordance hidden.
-    final isDownloadablePlaylist = widget.playlist.playlistType == 'video' || _isAudioPlaylist;
+    final isDownloadablePlaylist = _playlist.playlistType == 'video' || _isAudioPlaylist;
     final ruleKey = syncRuleKey;
     // Select the specific bool we care about so unrelated DownloadProvider
     // ticks (e.g. active download progress) don't rebuild the app bar.
@@ -117,16 +125,23 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
       ...buildSyncRuleActions(
         context,
         ruleKey: ruleKey,
-        displayTitle: widget.playlist.title,
+        displayTitle: _playlist.title,
         hasRule: hasRule,
         showDownload: isDownloadablePlaylist && (items.isNotEmpty || hasRule),
         onDownload: _downloadPlaylist,
       ),
+      if (canEditMetadataOf(
+        context,
+        serverId: _playlist.serverId,
+        backend: _playlist.backend,
+        kind: MediaKind.playlist,
+      ))
+        FocusableAction(icon: Symbols.edit_rounded, tooltip: t.metadataEdit.editMetadata, onPressed: _editPlaylist),
       // Delete works on both backends now (Jellyfin uses /Items/{id} DELETE,
       // wrapped in the neutral [MediaServerClient.deletePlaylist]). Smart
       // playlists are still skipped — they're a Plex concept and are
       // managed server-side via filter rules, not via DELETE.
-      if (!widget.playlist.smart)
+      if (!_playlist.smart)
         FocusableAction(
           icon: Symbols.delete_rounded,
           tooltip: t.playlists.delete,
@@ -206,7 +221,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     try {
       LibraryPage<MediaItem>? firstPage;
       final applied = await _continuation.runNewGeneration(() async {
-        firstPage = await mediaClient.fetchPlaylistPage(widget.playlist.id, start: 0, size: _pageSize);
+        firstPage = await mediaClient.fetchPlaylistPage(_playlist.id, start: 0, size: _pageSize);
       });
       if (!mounted || !applied) return;
       final page = firstPage!;
@@ -218,12 +233,12 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
         isLoading = false;
       });
 
-      appLogger.d('Loaded ${page.items.length} of ${page.totalCount} items for playlist: ${widget.playlist.title}');
+      appLogger.d('Loaded ${page.items.length} of ${page.totalCount} items for playlist: ${_playlist.title}');
       _autoFocusAfterLoad();
 
       if (_continuation.hasMore) unawaited(_continuation.loadRemaining());
     } catch (e, stackTrace) {
-      final message = localizedLoadErrorMessage(e, stackTrace, context: widget.playlist.title);
+      final message = localizedLoadErrorMessage(e, stackTrace, context: _playlist.title);
       if (!mounted) return;
       setState(() {
         errorMessage = message;
@@ -233,7 +248,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
   }
 
   Future<ContinuationPage<MediaItem>> _fetchPlaylistContinuationPage(int startIndex) async {
-    final page = await mediaClient.fetchPlaylistPage(widget.playlist.id, start: startIndex, size: _pageSize);
+    final page = await mediaClient.fetchPlaylistPage(_playlist.id, start: startIndex, size: _pageSize);
     return ContinuationPage(items: page.items, totalCount: page.totalCount, consumedCount: page.items.length);
   }
 
@@ -297,13 +312,26 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     context,
     client: mediaClient,
     downloadProvider: Provider.of<DownloadProvider>(context, listen: false),
-    playlist: widget.playlist,
+    playlist: _playlist,
   );
+
+  Future<void> _editPlaylist() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => MetadataEditScreen(metadata: _playlist.toEditableItem())),
+    );
+    LibraryRefreshNotifier().notifyPlaylistsChanged();
+    if (!mounted) return;
+    // Artwork is saved as it is picked, so look again even if nothing else was.
+    final edited = await mediaClient.fetchPlaylistMetadata(_playlist.id);
+    if (edited == null || !mounted) return;
+    setState(() => _playlist = _playlist.withEditsFrom(edited));
+  }
 
   Future<void> _deletePlaylist() => deletePlaylistWithConfirm(
     context,
     client: mediaClient,
-    playlist: widget.playlist,
+    playlist: _playlist,
     confirmTitle: t.playlists.deleteConfirm,
     // Signal the parent list to refresh.
     onDeleted: () => Navigator.pop(context, true),
@@ -359,7 +387,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     try {
       try {
         success = await mediaClient.movePlaylistItem(
-          playlistId: widget.playlist.id,
+          playlistId: _playlist.id,
           item: movedItem,
           newIndex: newIndex,
           afterItem: afterItem,
@@ -404,7 +432,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     var success = false;
     try {
       try {
-        success = await mediaClient.removeFromPlaylist(playlistId: widget.playlist.id, item: item);
+        success = await mediaClient.removeFromPlaylist(playlistId: _playlist.id, item: item);
       } catch (e, stackTrace) {
         failure = e;
         appLogger.e('Failed to remove playlist item', error: e, stackTrace: stackTrace);
@@ -444,7 +472,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     if (!mounted || !_canMutatePlaylist) return;
     setState(() => _isPlaylistMutationPending = true);
     try {
-      final playlistId = widget.playlist.id;
+      final playlistId = _playlist.id;
       if (!await mediaClient.addToPlaylist(playlistId: playlistId, items: [item])) {
         if (mounted) showErrorSnackBar(context, t.playlists.errorAdding);
         return;
@@ -503,9 +531,9 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
       await _playAudioPlaylist(shuffle: false, startTrack: selectedItem);
       return;
     }
-    final launcher = MediaListPlaybackLauncher.forItem(context, widget.playlist);
+    final launcher = MediaListPlaybackLauncher.forItem(context, _playlist);
     await launcher.launchFromCollectionOrPlaylist(
-      item: widget.playlist,
+      item: _playlist,
       shuffle: false,
       startItem: selectedItem,
       showLoadingIndicator: true,
@@ -754,8 +782,8 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
           title: Column(
             crossAxisAlignment: .start,
             children: [
-              Text(widget.playlist.title, style: const TextStyle(fontSize: 16)),
-              if (widget.playlist.smart)
+              Text(_playlist.title, style: const TextStyle(fontSize: 16)),
+              if (_playlist.smart)
                 Row(
                   mainAxisSize: .min,
                   children: [
@@ -797,7 +825,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
               error: _continuation.error,
               onRetry: _retryPlaylistContinuation,
               retryFocusNode: _continuationRetryFocusNode,
-              errorContext: widget.playlist.title,
+              errorContext: _playlist.title,
               onNavigateUp: _isReadOnly ? navigateToGrid : _listFocusNode.requestFocus,
               onBack: handleBackFromContent,
             ),
