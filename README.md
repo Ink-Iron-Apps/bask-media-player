@@ -80,7 +80,7 @@ published for them. Build those yourself with the instructions below.
 - Chapter navigation with thumbnail scrub previews
 - Cast to a Chromecast or a TV with casting built in, from Android, Windows, macOS, and Linux, with subtitles drawn into the picture
 - Subtitles that line themselves up with the speech, when a subtitle file was timed for another release
-- A check over whole libraries for subtitles that are off, missing or made for something else, with one button to fix them
+- A check over whole libraries for subtitles that are off, missing or made for something else, with one button to fix them[^plex]
 - Playback speed from 0.25x to 8x, audio sync offset, sleep timer (fixed durations or end of video) that fades out and offers the way back if you fell asleep
 - Video zoom 50-200% with pinch, presets, and hotkeys
 - Audio passthrough[^pass], output channel limit (5.1 or stereo, with center-channel boost), and loudness normalization
@@ -113,7 +113,7 @@ published for them. Build those yourself with the instructions below.
 
 ### <img src="assets/readme_icons/watch-together.svg" height="20" alt="" align="center" /> Watch Together
 - Rooms on [Open Watch Party](https://openwatch.party) — share a six-character code; friends join from Bask or another Open Watch Party app
-- Everyone plays their own copy from their own server — Plex, Jellyfin, or Emby — matched by catalogue IDs, with a picker when several copies fit
+- Watch from the same shared server, or each play your own copy from your own — Plex, Jellyfin, or Emby — matched by catalogue IDs, with a picker when several copies fit
 - Synchronized play / pause / seek, host or shared control, room lock, and host handoff
 - Public relays by default, or point Bask at your own self-hosted relay
 
@@ -130,7 +130,8 @@ published for them. Build those yourself with the instructions below.
 - Jellyfin and Emby local-server discovery and multiple URLs per server; Quick Connect sign-in[^jf]
 - TV layout options — corner spotlight backdrop, full-card artwork, and Force TV mode on desktop
 - Customizable keyboard shortcuts[^desktop]
-- Metadata and artwork editing
+- Metadata and artwork editing, including Plex collections and playlists
+- Pick several titles and add them all to a playlist or collection at once
 - Settings import/export
 - Localized in English plus 21 translations
 
