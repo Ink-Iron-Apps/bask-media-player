@@ -43,6 +43,9 @@ class SettingsHandoffProvider : ContentProvider() {
     /** Matches `SettingsExportService.automaticFilePrefix`. */
     private const val AUTOMATIC_PREFIX = "bask-settings-auto-"
 
+    /** The prefix written through 2.72.1, still on disk until rotated out. */
+    private const val LEGACY_AUTOMATIC_PREFIX = "plezy-settings-auto-"
+
     /** The `call` method a successor invokes. */
     const val METHOD_READ_SETTINGS = "readSettingsExport"
 
@@ -202,7 +205,9 @@ class SettingsHandoffProvider : ContentProvider() {
   private fun newestAutomaticBackup(context: Context): File? {
     val dir = documentsDir(context)
     val candidates = dir.listFiles { file: File ->
-      file.isFile && file.name.startsWith(AUTOMATIC_PREFIX) && file.name.endsWith(".json")
+      file.isFile &&
+        (file.name.startsWith(AUTOMATIC_PREFIX) || file.name.startsWith(LEGACY_AUTOMATIC_PREFIX)) &&
+        file.name.endsWith(".json")
     } ?: return null
     return candidates.maxByOrNull { it.lastModified() }
   }
