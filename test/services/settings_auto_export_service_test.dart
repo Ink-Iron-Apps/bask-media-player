@@ -168,6 +168,21 @@ void main() {
       expect(manual.existsSync(), isTrue);
     });
 
+    test('backups under the old name are still found and rotated out', () async {
+      final documents = Directory(p.join(root.path, 'documents'))..createSync(recursive: true);
+      final old = File(p.join(documents.path, 'plezy-settings-auto-2026-11-18T10-04-51-620948Z.json'))
+        ..writeAsStringSync('{}')
+        ..setLastModifiedSync(DateTime(2026, 11, 18));
+
+      expect((await SettingsExportService.newestAutomaticBackup())?.path, old.path);
+
+      final current = await SettingsExportService.writeAutomaticBackup(keep: 1);
+
+      expect(p.basename(current!), startsWith('bask-settings-auto-'));
+      expect(old.existsSync(), isFalse);
+      expect((await SettingsExportService.newestAutomaticBackup())?.path, current);
+    });
+
     test('the newest automatic backup is the one reported', () async {
       await SettingsExportService.writeAutomaticBackup();
       await Future<void>.delayed(const Duration(milliseconds: 5));

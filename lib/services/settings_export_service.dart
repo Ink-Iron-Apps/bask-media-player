@@ -476,7 +476,7 @@ class SettingsExportService {
     final y = padNumber(now.year, 4);
     final m = padNumber(now.month, 2);
     final d = padNumber(now.day, 2);
-    return 'plezy-settings-$y$m$d.$fileExtension';
+    return 'bask-settings-$y$m$d.$fileExtension';
   }
 
   /// Serializes the current user's settings and writes them to a location of
@@ -652,7 +652,14 @@ class SettingsExportService {
   /// Distinct from a manual export's name so rotation only ever deletes the
   /// app's own files: a viewer who exported to this directory on a TV keeps
   /// that file forever.
-  static const String automaticFilePrefix = 'plezy-settings-auto-';
+  static const String automaticFilePrefix = 'bask-settings-auto-';
+
+  /// The prefix used through 2.72.1. Backups under it are still on devices, so
+  /// they are restored from and rotated out like the current ones.
+  static const String _legacyAutomaticFilePrefix = 'plezy-settings-auto-';
+
+  static bool _isAutomaticBackup(String fileName) =>
+      fileName.startsWith(automaticFilePrefix) || fileName.startsWith(_legacyAutomaticFilePrefix);
 
   /// Writes a settings-only backup into the app's documents directory and
   /// prunes older automatic ones, keeping [keep].
@@ -684,7 +691,7 @@ class SettingsExportService {
     final automatic = <File>[];
     for (final entity in dir.listSync()) {
       if (entity is! File) continue;
-      if (!p.basename(entity.path).startsWith(automaticFilePrefix)) continue;
+      if (!_isAutomaticBackup(p.basename(entity.path))) continue;
       automatic.add(entity);
     }
     if (automatic.length <= keep) return;
@@ -703,7 +710,7 @@ class SettingsExportService {
   static Future<LocalExportFile?> newestAutomaticBackup() async {
     final all = await listLocalExports();
     for (final candidate in all) {
-      if (candidate.fileName.startsWith(automaticFilePrefix)) return candidate;
+      if (_isAutomaticBackup(candidate.fileName)) return candidate;
     }
     return null;
   }
