@@ -102,6 +102,24 @@ void main() {
     expect(sheetSize.width, 700);
   });
 
+  // 601 to 732 is where the padded viewport is narrower than the 700 cap, so the
+  // sheet fills it exactly: phones on their side and narrow desktop windows.
+  for (final width in const [610.0, 731.0, 732.0, 733.0, 900.0]) {
+    testWidgets('the sheet is centred in a $width wide viewport', (tester) async {
+      tester.view.physicalSize = Size(width, 411);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final controller = await _pumpIdleHost(tester);
+      unawaited(controller.show<void>(builder: (_) => ListView(children: const [Text('Row')])));
+      await tester.pumpAndSettle();
+
+      final sheet = tester.getRect(find.byType(ListView));
+      expect(sheet.left, greaterThanOrEqualTo(16));
+      expect(sheet.left, moreOrLessEquals(width - sheet.right));
+    });
+  }
+
   testWidgets('a tall desktop window clamps the sheet to the absolute ceiling, a tall phone does not', (tester) async {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
