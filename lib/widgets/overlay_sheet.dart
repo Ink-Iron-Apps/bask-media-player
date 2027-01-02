@@ -976,9 +976,11 @@ class _OverlaySheetLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final hasHorizontalPadding = edgePadding > 0 && size.width > childSize.width + edgePadding * 2;
-    final minLeft = hasHorizontalPadding ? edgePadding : 0.0;
-    final maxLeft = hasHorizontalPadding ? size.width - childSize.width - edgePadding : minLeft;
+    // Split whatever room is left evenly once it no longer covers the padding on
+    // both sides, so a sheet that fills the padded width stays centred.
+    final freeWidth = math.max(0.0, size.width - childSize.width);
+    final minLeft = math.min(edgePadding, freeWidth / 2);
+    final maxLeft = freeWidth - minLeft;
     final left = horizontalAnchor == null
         ? minLeft + (maxLeft - minLeft) * (alignment.x + 1) / 2
         : (horizontalAnchor! - childSize.width / 2).clamp(minLeft, maxLeft).toDouble();
